@@ -662,6 +662,7 @@ html[data-theme='dark'] {
     --face-funexp-atom: #b3ee3a;
     --face-type-assrt: #1e90ff;
     --face-prop-assrt: #1e90ff;
+    --face-entry-assrt: #ff8c69;
     --face-trust-assrt: #ff7f50;
     --face-false-assrt: #ff0000;
     --face-true-assrt: #32cd32;
@@ -777,8 +778,8 @@ span.ciao-face-error-mess   { color: var(--face-error-mess); font-weight: 700; t
 span.ciao-face-error-mess a { color: var(--face-error-mess); font-weight: 700; text-decoration: underline; }
 span.ciao-face-warning-mess { color: var(--face-warning-mess); font-weight: 700; text-decoration: none; }
 span.ciao-face-warning-mess a { color: var(--face-warning-mess); font-weight: 700; text-decoration: underline; }
-span.ciao-face-other-mess { color: var(--face-other-mess); font-weight: 700; text-decoration: none; }
-span.ciao-face-other-mess a { color: var(--face-other-mess); font-weight: 700; text-decoration: underline; }
+span.ciao-face-other-mess { color: var(--face-other-mess); font-weight: 500; text-decoration: none; }
+span.ciao-face-other-mess a { color: var(--face-other-mess); font-weight: 500; text-decoration: underline; }
 span.ciao-face-no-answer { color: var(--face-no-answer); font-weight: 700; text-decoration: none; }
 span.ciao-face-no-answer a { color: var(--face-no-answer); font-weight: 700; text-decoration: underline; }
 span.ciao-face-yes-answer { color: var(--face-yes-answer); font-weight: 700; text-decoration: none; }
