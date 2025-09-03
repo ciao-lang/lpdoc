@@ -189,10 +189,6 @@ s(_).
     :: T(A) 
     => gnd(A) 
     #  "This is a @em{parametric mode definition}.".
-:- modedef revmode(og(T,A)) 
-    :: T(A) 
-    => gnd(A) 
-    #  "This is a @em{parametric mode definition}.".
 
 :- pred t(+A,-B,?C,@D,og(E)) 
     :: list * list * int * int * list 

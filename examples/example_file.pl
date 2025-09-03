@@ -112,10 +112,6 @@ long(L) :-
     :: regtype(T,A) 
     => ground(A) 
     # "This is a @em{parametric mode definition}.".
-:- modedef revmode(og(T,A))
-    :: regtype(T,A) 
-    => ground(A) 
-    # "This is a @em{parametric mode definition}.".
 
 :- pred t(+A,-B,?C,@D,og(E)) 
     :: list * list * integer * integer * list 
