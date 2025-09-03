@@ -185,7 +185,7 @@ s(_).
 
 :- doc(doinclude,og/2).
 
-:- modedef og(A,T) 
+:- modedef og(T,A) 
     :: T(A) 
     => gnd(A) 
     #  "This is a @em{parametric mode definition}.".

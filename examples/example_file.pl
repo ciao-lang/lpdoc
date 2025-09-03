@@ -108,8 +108,8 @@ long(L) :-
     #  "This is a @em{mode} definition: the output is ground.".
 
 :- doc(doinclude,og/2).
-:- modedef og(A,T) 
-    :: regtype(A,T) 
+:- modedef og(T,A) 
+    :: regtype(T,A) 
     => ground(A) 
     # "This is a @em{parametric mode definition}.".
 :- modedef revmode(og(T,A))

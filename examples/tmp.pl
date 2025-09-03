@@ -157,8 +157,8 @@ long(L) :-
 
 :- doc(doinclude,og/2).
 
-:- modedef og(A,T) 
-    :: regtype(A,T) 
+:- modedef og(T,A) 
+    :: regtype(T,A) 
     => gnd(A) 
     #  "This is a @em{parametric mode definition}.".
 :- modedef revmode(og(T,A))
