@@ -131,7 +131,7 @@ const cssString = `
 ```ciao_runnable
 %! \begin{jseval}
 async(pgcell) => {
-  if (main_doc !== pgcell.pgset.main_doc) toggle_presentation(main_doc.pgset.cells[0]);
+  if (main_doc !== pgcell.pgset.main_doc) main_doc.pgset.cells[0].toggle_presentation();
 }
 %! \end{jseval}
 ```
