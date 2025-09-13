@@ -1351,6 +1351,8 @@ div.dropdown-content a:hover {
 @media print {
   @page {
     size: auto;
+    /* TODO: CropBox vs MediaBox issues makes the generated PDF do not
+       cover the whole screen in macOS preview. Any fix? */
     /* margin: 0; */ /* hide headers and footers */
   }
   @page landscape-page {
@@ -1366,6 +1368,9 @@ div.dropdown-content a:hover {
   body {
     margin: 0;
     padding: 0;
+    /* make sure that color is not changed, the main use is print to PDF */
+    -webkit-print-color-adjust: exact; /* Chrome, Safari, Edge */
+    print-color-adjust: exact; /* Modern standard */
   }
 
   .lpdoc-slide-mode .lpdoc-slide-hide {

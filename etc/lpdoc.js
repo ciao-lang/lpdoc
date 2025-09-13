@@ -646,9 +646,10 @@ class SlideShow {
         this.base_el.style.overflowX = 'auto';
       }
       let slides = this.#slide_els();
-      for (let i = 0; i < slides.length; i++) {
-        slides[i].style.display = "block";  
-      }
+      // TODO: not needed! we use 'lpdoc-slide-hide'
+//      for (let i = 0; i < slides.length; i++) {
+//        slides[i].style.display = "block";  
+//      }
       // Disable slide container scaling
       let div = this.base_el.getElementsByClassName("lpdoc-main")[0];
       div.style.removeProperty('zoom');
