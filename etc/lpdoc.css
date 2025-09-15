@@ -1164,6 +1164,8 @@ div.dropdown-content a:hover {
 /* --------------------------------------------------------------------------- */
 /* Playgroung editing and toplevel */
 
+/* TODO: move to ciao_playground.css? */
+
 .playground {
   overflow: hidden;
   margin: 0px;
