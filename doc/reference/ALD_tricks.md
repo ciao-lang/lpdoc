@@ -10,10 +10,10 @@ TODO: write a self-contained example, keep code in a runnable
 ```ciao_runnable
 %! \begin{dynpreview}
 {
-  render_pred: 'bundles_dyn:render',
-  state_hash: true,
-  depends: ['ciaowasm', 'website', 'lpdoc'],
-  on_init: ['use_module(catalog_ui(bundles_dyn))']
+  "render_pred": "bundles_dyn:render",
+  "state_hash": true,
+  "depends": ["ciaowasm", "website", "lpdoc"],
+  "on_init": ["use_module(catalog_ui(bundles_dyn))"]
 }
 %! \end{dynpreview}
 ```
@@ -144,6 +144,18 @@ async(pgcell) => {
 %! \begin{jseval}
 async(pgcell) => {
   pgcell.pgset.main_doc.set_slide_mode(true);
+}
+%! \end{jseval}
+```
+~~~
+
+# Enable MathJax (for LaTeX)
+
+~~~
+```ciao_runnable
+%! \begin{jseval}
+async(pgcell) => {
+  globalThis.setup_mathjax();
 }
 %! \end{jseval}
 ```
