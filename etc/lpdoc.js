@@ -779,35 +779,34 @@ class PlainView {
 }
 
 // TODO: avoid globals?
-let main_doc = null;
+window.main_doc = null;
 
 window.addEventListener("resize", () => {
-  if (main_doc) main_doc.update_dimensions();
+  if (window.main_doc) window.main_doc.update_dimensions();
 });
 
 // ---------------------------------------------------------------------------
 
-// Heuristic for main_doc
-if (typeof lpdocPG !== 'undefined') {
-  if (lpdocPG === 'runnable') {
-    main_doc = new SlideShow(); // optional slideshow viewer
-  } else {
-    main_doc = new PlainView(); // plain viewer (e.g. full playground)
-  }
-} else {
-  main_doc = new SlideShow(); // optional slideshow viewer
-}
-
 // Wait for document to be loaded, prepare, and load playground if needed
 document.addEventListener("DOMContentLoaded", function() {
-  main_doc.prepare(document.body);
-  // Force 'runnable' mode if runnables are detected
-  // TODO: needed now? lpdoc emits lpdocPG='runnable' when needed? good for custom HTML?
-  // TODO: add some attribute to body instead?
-  if (typeof lpdocPG === 'undefined' &&
+  // Force dynamic mode if dynamic blocks are detected
+  // TODO: set (statically) from lpdoc? add some attribute to body instead?
+  if (window.lpdocCfg?.mode === undefined &&
       document.getElementsByClassName("lpdoc-codeblock-dynamic").length > 0) {
-    lpdocPG = 'runnable';
+    window.lpdocCfg = Object.assign({}, window.lpdocCfg, { mode: 'runnable' });
   }
+  // Heuristic for main_doc
+  if (window.lpdocCfg?.mode !== undefined) {
+    if (window.lpdocCfg?.mode === 'runnable') {
+      window.main_doc = new SlideShow(); // optional slideshow viewer
+    } else {
+      window.main_doc = new PlainView(); // plain viewer (e.g. full playground)
+    }
+  } else {
+    // TODO: no window.lpdocCfg?!
+    window.main_doc = new SlideShow(); // optional slideshow viewer
+  }
+  window.main_doc.prepare(document.body);
   // Enable playground if needed
-  if (typeof lpdocPG !== 'undefined') load_playground();
+  if (window.lpdocCfg?.mode !== undefined) load_playground();
 });

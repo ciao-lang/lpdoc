@@ -892,7 +892,7 @@ get_script(X) :-
     % option is turned on by default if a lpdoc-codeblock-dynamic is
     % detected dynamically)
     setting_value(allow_runnable, yes), % (default is 'no')
-    X = script('text/javascript', inline("var lpdocPG='runnable';")).
+    X = script('text/javascript', inline("window.lpdocCfg = { mode: 'runnable' };")).
 get_script(script('text/javascript', url(URL))) :-
     asset_file(js, F), path_basename(F, URL).
 get_script(X) :-
