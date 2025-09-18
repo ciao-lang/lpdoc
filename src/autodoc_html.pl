@@ -887,12 +887,6 @@ get_css_url(Layout, URL) :-
     layout_css_url(Layout, URL).
 
 % (nondet)
-get_script(X) :-
-    % Enable runnable code blocks (ciao_playground.js) explitly (this
-    % option is turned on by default if a lpdoc-codeblock-dynamic is
-    % detected dynamically)
-    setting_value(allow_runnable, yes), % (default is 'no')
-    X = script('text/javascript', inline("window.lpdocCfg = { mode: 'runnable' };")).
 get_script(script('text/javascript', url(URL))) :-
     asset_file(js, F), path_basename(F, URL).
 get_script(X) :-
