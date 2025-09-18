@@ -401,23 +401,25 @@ sec_is_cover(SecProps) :-
 
 % ---------------------------------------------------------------------------
 
-fmt_codeblock(Lang, _Attr, Text, DocSt, R) :- Lang = "ciao_runnable", !, % TODO: document
-    % (special case for blocks runnable by ciao_playground)
-    R = htmlenv(pre, [class="lpdoc-codeblock-runnable", 'data-lang'=Lang], TextR),
-    escape_string(normal, Text, DocSt, NText),
-    TextR = raw_string(NText).
+fmt_codeblock(Lang, _Attr, Text, DocSt, R) :- Lang = "ciao_runnable", !, % TODO: (deprecate, use "ciao {runnable}" instead)
+    fmt_codeblock("ciao", "runnable", Text, DocSt, R).
 fmt_codeblock(Lang, Attr, Text, DocSt, R) :-
-    R = htmlenv(pre, [class="lpdoc-codeblock", 'data-lang'=Lang, 'data-attr'=Attr], TextR),
-    ( try_highlight(Lang, Text, TextR0) ->
+    ( Attr = "" ->
+        Class = "lpdoc-codeblock"
+    ; Class = "lpdoc-codeblock-dynamic" % TODO: assume dynamic if Attr is not empty; improve!
+    ),
+    R = htmlenv(pre, [class=Class, 'data-lang'=Lang, 'data-attr'=Attr], TextR),
+    ( try_highlight(Lang, Attr, Text, TextR0) ->
         TextR = TextR0
     ; % TODO: sometimes type should be 'verb'? (forbid 'verbatim'?)
       escape_string(normal, Text, DocSt, NText),
       TextR = raw_string(NText)
     ).
 
-try_highlight(Lang, Text, TextR) :-
+try_highlight(Lang, Attr, Text, TextR) :-
     ( atom_codes(LangAtm, Lang),
       \+ LangAtm = 'text',
+      Attr = "", % TODO: highlight statically only if attributes are empty
       can_highlight(LangAtm),
       \+ setting_value(syntax_highlight, no) -> % (default is 'yes')
         ( highlight_string_to_html_string(LangAtm, Text, HtmlStr) ->
@@ -887,7 +889,7 @@ get_css_url(Layout, URL) :-
 % (nondet)
 get_script(X) :-
     % Enable runnable code blocks (ciao_playground.js) explitly (this
-    % option is turned on by default if a lpdoc-codeblock-runnable is
+    % option is turned on by default if a lpdoc-codeblock-dynamic is
     % detected dynamically)
     setting_value(allow_runnable, yes), % (default is 'no')
     X = script('text/javascript', inline("var lpdocPG='runnable';")).

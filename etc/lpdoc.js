@@ -803,8 +803,9 @@ document.addEventListener("DOMContentLoaded", function() {
   main_doc.prepare(document.body);
   // Force 'runnable' mode if runnables are detected
   // TODO: needed now? lpdoc emits lpdocPG='runnable' when needed? good for custom HTML?
+  // TODO: add some attribute to body instead?
   if (typeof lpdocPG === 'undefined' &&
-      document.getElementsByClassName("lpdoc-codeblock-runnable").length > 0) {
+      document.getElementsByClassName("lpdoc-codeblock-dynamic").length > 0) {
     lpdocPG = 'runnable';
   }
   // Enable playground if needed

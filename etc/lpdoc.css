@@ -849,11 +849,9 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
 }
 
 /* --------------------------------------------------------------------------- */
-/* LPdoc runnable code blocks (see ciao_playground) */
+/* LPdoc dynamic (runnable, etc.) code blocks (see ciao_playground) */
 
-.lpdoc-codeblock-runnable {
-    display: none;
-}
+.lpdoc-codeblock-dynamic { display: none; } /* (hidden by default) */
 
 .lpdoc-runnable-container {
     position: relative;
