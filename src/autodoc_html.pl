@@ -57,8 +57,8 @@ rw_command(sp(_), _, R) :- !, R = raw("<p>").
 %       html_blank_lines(N1, NewCommand),
 %       R = raw(NewCommand).
 rw_command(p(""),                _, raw("<p>")) :- !.
-rw_command(codeblock(Lang, Text), DocSt, R) :- !,
-    fmt_codeblock(Lang, Text, DocSt, R).
+rw_command(codeblock(Lang, Attr, Text), DocSt, R) :- !,
+    fmt_codeblock(Lang, Attr, Text, DocSt, R).
 rw_command(mathenv(S),           _, R) :- !,
     % environment using MathJax (in-line formula)
     R = htmlenv(script, [type="math/tex"], raw(S)).
@@ -401,13 +401,13 @@ sec_is_cover(SecProps) :-
 
 % ---------------------------------------------------------------------------
 
-fmt_codeblock(Lang, Text, DocSt, R) :- Lang = "ciao_runnable", !, % TODO: document
+fmt_codeblock(Lang, _Attr, Text, DocSt, R) :- Lang = "ciao_runnable", !, % TODO: document
     % (special case for blocks runnable by ciao_playground)
-    R = htmlenv(pre, [class="lpdoc-codeblock-runnable"], TextR),
+    R = htmlenv(pre, [class="lpdoc-codeblock-runnable", 'data-lang'=Lang], TextR),
     escape_string(normal, Text, DocSt, NText),
     TextR = raw_string(NText).
-fmt_codeblock(Lang, Text, DocSt, R) :-
-    R = htmlenv(pre, [class="lpdoc-codeblock"], TextR),
+fmt_codeblock(Lang, Attr, Text, DocSt, R) :-
+    R = htmlenv(pre, [class="lpdoc-codeblock", 'data-lang'=Lang, 'data-attr'=Attr], TextR),
     ( try_highlight(Lang, Text, TextR0) ->
         TextR = TextR0
     ; % TODO: sometimes type should be 'verb'? (forbid 'verbatim'?)

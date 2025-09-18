@@ -1340,10 +1340,11 @@ stringcommand('}'               ).
 stringcommand(include(B)        ) :- string(B).
 stringcommand(includecode(B)    ) :- string(B).
 stringcommand(includecode(A,B)  ) :- string(A), string(B).
+stringcommand(includecode(A,B,C)  ) :- string(A), string(B), string(C).
 stringcommand(includeverbatim(B)) :- string(B).
 stringcommand(includefact(B)    ) :- string(B).
 stringcommand(includedef(B)     ) :- string(B).
-stringcommand(codeblock(A,B)    ) :- string(A), string(B). % TODO: internal for markdown
+stringcommand(codeblock(A,B,C)    ) :- string(A), string(B), string(C). % TODO: internal for markdown
 
 % (see autodoc_doctree.pl)
 stringcommand(bibitem(A,B)      ) :- string(A), string(B).

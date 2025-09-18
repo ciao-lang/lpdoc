@@ -69,9 +69,10 @@ cmd_type(include(s)) :- !.
 cmd_type(includeverbatim(s)) :- !. % TODO: deprecate (at least direct use)
 cmd_type(includecode(s)) :- !.
 cmd_type(includecode(s,s)) :- !.
+cmd_type(includecode(s,s,s)) :- !.
 cmd_type(includefact(p)) :- !.
 cmd_type(includedef(p)) :- !.
-cmd_type(codeblock(s,s)) :- !. % TODO: internal for markdown
+cmd_type(codeblock(s,s,s)) :- !. % TODO: internal for markdown
 cmd_type(cite(s)) :- !.
 % the following are translated during parsing to idx_env
 cmd_type(index(d)) :- !.
@@ -795,7 +796,7 @@ rewrite_command_(L, _DocSt, L) :- ( var(L) ; primitive_icmd(L) ), !.
 rewrite_command_(A, DocSt, B) :- ( A = [] ; A = [_|_] ), !,
     rewrite_commands(A, DocSt, B).
 % Rewrite a codeblock if not supported by the backend
-rewrite_command_(codeblock(_Lang,Content), DocSt, R) :-
+rewrite_command_(codeblock(_Lang,_Attr,Content), DocSt, R) :-
     docst_backend(DocSt, Backend),
     \+ Backend = html,
     !,
