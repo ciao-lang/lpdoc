@@ -1,13 +1,12 @@
 \title A minimal Active Logic Document (ALD)
 
-
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 p(a).
 ```
 
-```ciao_runnable
+```ciao {runnable}
   ?- p(X).
 ```
 

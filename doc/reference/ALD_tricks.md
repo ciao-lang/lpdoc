@@ -7,7 +7,7 @@
 TODO: write a self-contained example, keep code in a runnable
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 %! \begin{dynpreview}
 {
   "render_pred": "bundles_dyn:render",

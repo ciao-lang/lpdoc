@@ -24,9 +24,9 @@ at [ICLP 2024](https://www.iclp24.utdallas.edu/).
 \end{note}
 
 
-# A tradtional example - family relations.
+# A traditional example - family relations.
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -45,13 +45,13 @@ grandmother_of(X,Y) :-
 
 We can load (clicking on \key{?}) and get answers to questions in different modes:
 
-```ciao_runnable
+```ciao {runnable}
 ?- mother_of(susan,Y).
 ```
-```ciao_runnable
+```ciao {runnable}
 ?- mother_of(X,mary).
 ```
-```ciao_runnable
+```ciao {runnable}
 ?- grandmother_of(X,Y).
 ```
 
@@ -61,7 +61,7 @@ All is good! However, things can quickly get more complicated...
 
 # Non-termination rears its ugly head
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -81,13 +81,13 @@ ancestor(X,Y) :- parent(X,Y).
 
 Now, for _any_ query, standard Prolog hangs:
 
-```ciao_runnable
+```ciao {runnable}
 ?- ancestor(X,Y).
 ```
 
 # Non-termination rears its ugly head
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -107,7 +107,7 @@ ancestor(X,Y) :- ancestor(X,Z), parent(Z,Y).
 
 **Changing the order of the ancestor/2 clauses**:
 
-```ciao_runnable
+```ciao {runnable}
 ?- ancestor(X,Y).
 ```
 
@@ -115,7 +115,7 @@ Now standard Prolog obtains all the answers... but then hangs.
 
 # More complex cases
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -135,19 +135,19 @@ nat_square(X,Y) :- natural(X), natural(Y), mult(X,X,Y).
 Standard Prolog execution provides useful answers for, e.g.,
 mode `nat_square(+,-)`.
 
-```ciao_runnable
+```ciao {runnable}
 ?- nat_square(s(s(0)), X).
 ```
 
 and even for mode `nat_square(-,+)` which is really nice: 
 
-```ciao_runnable
+```ciao {runnable}
 ?- nat_square(X,s(s(s(s(0))))).
 ```
 
 - The next obvious temptation is to try:
 
-```ciao_runnable
+```ciao {runnable}
 ?- nat_square(X,Y).
 ```
 
@@ -179,7 +179,7 @@ and even for mode `nat_square(-,+)` which is really nice:
 For example, our problematic query will now enumerate the infinite set
 of correct answers.
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -196,7 +196,7 @@ nat_square(X,Y) :- natural(X), natural(Y), mult(X,X,Y).
 %! \end{focus}
 ```
 
-```ciao_runnable
+```ciao {runnable}
 ?- nat_square(X,Y).
 ```
 
@@ -208,7 +208,7 @@ nat_square(X,Y) :- natural(X), natural(Y), mult(X,X,Y).
 
 - For example, for the Peano example, in depth-first search:
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -225,7 +225,7 @@ mult(s(X),Y,Z) :- add(W,Y,Z), mult(X,Y,W).
 %! \end{focus}
 ```
 
-```ciao_runnable
+```ciao {runnable}
 ?- mult(X,Y,Z).
 ```
 
@@ -240,7 +240,7 @@ mult(s(X),Y,Z) :- add(W,Y,Z), mult(X,Y,W).
 
 - While in breadth-first search:
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -257,7 +257,7 @@ mult(s(X),Y,Z) :- add(W,Y,Z), mult(X,Y,W).
 %! \end{focus}
 ```
 
-```ciao_runnable
+```ciao {runnable}
 ?- mult(X,Y,Z).
 ```
   
@@ -303,7 +303,7 @@ and/or inductively.
 
 For example: 
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -322,7 +322,7 @@ colorlist([H|T]) :- color(H), colorlist(T).
 %! \end{focus}
 ```
 
-```ciao_runnable
+```ciao {runnable}
 ?- colorlist(L).
 ```
 
@@ -344,7 +344,7 @@ colorlist([H|T]) :- color(H), colorlist(T).
 
 For example (in Ciao's *functional notation*): 
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_,_).
 
 %! \begin{focus}
@@ -362,7 +362,7 @@ colorlist := [] | [~color|~colorlist].
 %! \end{focus}
 ```
 
-```ciao_runnable
+```ciao {runnable}
 ?- colorlist(L).
 ```
 

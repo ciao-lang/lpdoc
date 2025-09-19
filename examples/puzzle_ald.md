@@ -11,7 +11,7 @@ E.g.:
 
 `[1,9,1,2,1,8,2,4,6,2,7,9,4,5,8,6,3,4,7,5,3,9,6,8,3,5,7]`
 
-```ciao_runnable
+```ciao {runnable}
 % Headers (hidden):
 :- module(_,_).
 :- use_package([assertions,nativeprops]).
@@ -68,7 +68,7 @@ sublist( Y, XYZ ) :-
 - To run your solution load it by pressing the question mark above,
   and use the following query: 
 
-```ciao_runnable
+```ciao {runnable}
 ?- solution(S).
 ```
 

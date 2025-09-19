@@ -1,7 +1,7 @@
 \title Exercise: factorial using ISO-Prolog arithmetic 
 
 Consider again the factorial example, using Peano arithmetic:
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions,sr/bfall]).
 %! \begin{focus}
 factorial(0,s(0)).
@@ -22,11 +22,11 @@ plus(s(X),Y,s(Z)) :- plus(X,Y,Z).
 
 Some facts to note about this version:
   - It is fully reversible!
-```ciao_runnable
+```ciao {runnable}
 ?- factorial(X,s(s(s(s(s(s(0))))))).
 ```
   - But also inefficient...
-```ciao_runnable
+```ciao {runnable}
 ?- factorial(s(s(s(s(0)))),Y).
 ```
 
@@ -41,7 +41,7 @@ But it provides a (large!) performance gain.  Also, meta-logical
 tests (see later) allow using it in more modes.
 
 Try to encode the factorial program using `is/2`:
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions]).
 
 :- test factorial(A, B) : (A = 0) => (B = 1) + (not_fails, is_det).
