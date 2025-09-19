@@ -7,12 +7,6 @@
 
 :- doc(module,"
 
-The combination of @tt{```ciao_runnable} and @tt{```} results in an
-interactive panel in the output. This panel displays editable and
-executable code. The type of executability varies depending on the
-directives employed. Below, we provide an overview of the available
-types along with a brief explanation for each:
-
 @begin{itemize}
 
 @item Code @bf{focus}:
@@ -20,7 +14,7 @@ types along with a brief explanation for each:
 By utilizing the begin focus and end focus directives:
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 :- module(_, [qsort/2], []).
 %! \\begin{focus}
 qsort(Data, Out) :-
@@ -54,7 +48,7 @@ enables you to reload the code at any time.
 @item @bf{Queries}: You have the option to include one or multiple queries.
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 ?- qsort([1,5,4,2,3],X).
 ```
 ~~~
@@ -75,7 +69,7 @@ requested, the hint segment will be replaced with the corresponding
 solution, indicated by the solution directives.
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 %! \\begin{hint}
 Proposed exercise
 %! \\end{hint}
@@ -94,7 +88,7 @@ the playground but includes only the debugger feature, omitting other
 functionalities.
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions,sr/bfall]).
 %! \\begin{miniplayground}
 :- module(_, [qsort/2], []).
@@ -120,7 +114,7 @@ partition([X|L],Y,L1,[X|L2]) :-
 
 Result:
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions,sr/bfall]).
 %! \\begin{miniplayground}
 :- module(_, [qsort/2], []).
@@ -144,37 +138,34 @@ partition([X|L],Y,L1,[X|L2]) :-
 ```
 @end{itemize}
 
-The `ciao_runnable` language tag also allows the following additional
-annotations to interact with the browser using Javascript and/or
-Prolog code running through WebAssembly.
+Language tags allow the following additional annotations to interact
+with the browser using Javascript and/or Prolog code running through
+WebAssembly.
 
 @begin{alert}
-These are experimental features whose API may change in future
+The following are experimental features whose API may change in future
 versions. Usage requires knowledge of HTML, Javascript (and some
 internals of `ciao_playground.js`).
 @end{alert}
 
 @begin{itemize}
 
-@item @bf{jseval}: Escape mechanism to allow execution of arbitrary
-  Javascript code. The text within `jseval` is executed at document
-  initialization (following the sequential order of playground cells)
-  as a Javascript asynchronous function. Typically this is done as:
-
+@item @bf{js @{exec@}}: Escape mechanism to allow execution of
+  arbitrary Javascript code. The text within code block is executed at
+  document initialization (following the sequential order of
+  playground cells) as a Javascript asynchronous function with
+  implicit argument @tt{pg} to access the parent playground cell.
+  Typically this is done as:
 ~~~
-```ciao_runnable
-%! \\begin{jseval}
-async() => { <<JSCODE>> }
-%! \\end{jseval}
+```js {exec}
+<<JSCODE>>
 ```
 ~~~
-Example (when included, the HTML document will turn upside-down):
 
+Example (when included, the HTML document will turn upside-down):
 ~~~
-```ciao_runnable
-%! \\begin{jseval}
-async() => { document.body.style.transform = \"rotate(180deg);\" }
-%! \\end{jseval}
+```js {exec}
+document.body.style.transform = \"rotate(180deg);\";
 ```
 ~~~
 
@@ -185,7 +176,7 @@ async() => { document.body.style.transform = \"rotate(180deg);\" }
   `ciao_playground.js`). For example:
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 %! \\begin{dynpreview}
 {
   \"render_pred\": \"bundles_dyn:render\",

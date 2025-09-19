@@ -22,11 +22,9 @@ TODO: write a self-contained example, keep code in a runnable
 # Inline HTML
 
 ~~~
-```ciao_runnable
-%! \begin{jseval}
-async (pg) => {
-  let e = pg.preview_el;
-  e.innerHTML = `
+```js {exec}
+let e = pg.preview_el;
+e.innerHTML = `
 <table style="border: 1px solid red">
   <tr style="background-color: #444;">
     <td style="color: red;">Red</td>
@@ -39,20 +37,16 @@ async (pg) => {
     <td style="font-size: 20px;">10</td>
   </tr>
 </table>
-  `;
-  pg.show_preview(true);
-  pg.update_inner_layout();
-}
-%! \end{jseval}
+`;
+pg.show_preview(true);
+pg.update_inner_layout();
 ```
 ~~~
 
 # Change slide fonts with custom CSS
 
 ~~~
-```ciao_runnable
-%! \begin{jseval}
-async(pgcell) => {
+```js {exec}
 const cssString = `
 @import url(https://fonts.googleapis.com/css?family=PT+Sans);
 @import url(https://fonts.googleapis.com/css?family=Yanone+Kaffeesatz);
@@ -69,11 +63,9 @@ const cssString = `
   margin-bottom: 0;
 }
 `;
-  const style_el = document.createElement("style");
-  style_el.textContent = cssString;
-  document.head.appendChild(style_el);
-}
-%! \end{jseval}
+const style_el = document.createElement("style");
+style_el.textContent = cssString;
+document.head.appendChild(style_el);
 ```
 ~~~
 
@@ -81,9 +73,7 @@ const cssString = `
 
 Make the Ciao logo swing.
 ~~~
-```ciao_runnable
-%! \begin{jseval}
-async(pgcell) => {
+```js {exec}
 const cssString = `
 @keyframes rotate {
   from {
@@ -97,67 +87,49 @@ const cssString = `
   animation: rotate 1s ease infinite alternate;
 }
 `;
-  const style_el = document.createElement("style");
-  style_el.textContent = cssString;
-  document.head.appendChild(style_el);
-}
-%! \end{jseval}
+const style_el = document.createElement("style");
+style_el.textContent = cssString;
+document.head.appendChild(style_el);
 ```
 ~~~
 
 # Change width in pixels (before scaling)
 
 ~~~
-```ciao_runnable
-%! \begin{jseval}
-async(pgcell) => {
+```js {exec}
 const cssString = `
 .lpdoc-slide-mode .lpdoc-main {
   width: 1000px;
 }
 `;
-  const style_el = document.createElement("style");
-  style_el.textContent = cssString;
-  document.head.appendChild(style_el);
-  pgcell.pgset.main_doc.update_dimensions();
-}
-%! \end{jseval}
+const style_el = document.createElement("style");
+style_el.textContent = cssString;
+document.head.appendChild(style_el);
+pg.pgset.main_doc.update_dimensions();
 ```
 ~~~
 
 # Automatic presentation mode (even from playground)
 
 ~~~
-```ciao_runnable
-%! \begin{jseval}
-async(pgcell) => {
-  if (main_doc !== pgcell.pgset.main_doc) main_doc.pgset.cells[0].toggle_presentation();
-}
-%! \end{jseval}
+```js {exec}
+if (main_doc !== pg.pgset.main_doc) main_doc.pgset.cells[0].toggle_presentation();
 ```
 ~~~
 
 # Automatic slide mode 
 
 ~~~
-```ciao_runnable
-%! \begin{jseval}
-async(pgcell) => {
-  pgcell.pgset.main_doc.set_slide_mode(true);
-}
-%! \end{jseval}
+```js {exec}
+pg.pgset.main_doc.set_slide_mode(true);
 ```
 ~~~
 
 # Enable MathJax (for LaTeX)
 
 ~~~
-```ciao_runnable
-%! \begin{jseval}
-async(pgcell) => {
-  globalThis.setup_mathjax();
-}
-%! \end{jseval}
+```js {exec}
+globalThis.setup_mathjax();
 ```
 ~~~
 

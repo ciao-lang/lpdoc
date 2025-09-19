@@ -17,11 +17,11 @@ embedded in the document or be loaded into the Prolog playground.
 @section{Runnable Code Blocks}
 
 A @em{runnable} code block is a special documentation code block where
-the language is marked as @tt{ciao_runnable}, as follows:
+the language is marked as @tt{ciao @{runnable@}}, as follows:
 
 ~~~
-```ciao_runnable
-
+```ciao {runnable}
+<<code>>
 ```
 ~~~
 
@@ -47,7 +47,7 @@ available commands along with a brief explanation for each:
 
   Example:
 ~~~
-```ciao_runnable
+```ciao {runnable}
 :- module(_, [qsort/2], []).
 %! \\begin{focus}
 qsort(Data, Out) :-
@@ -71,7 +71,7 @@ partition([X|L],Y,L1,[X|L2]) :-
 
   Which produces the following cell:
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_, [qsort/2], []).
 %! \\begin{focus}
 qsort(Data, Out) :-
@@ -97,14 +97,14 @@ partition([X|L],Y,L1,[X|L2]) :-
   where the code begins with `?-`. Example:
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 ?- qsort([1,5,4,2,3],X).
 ```
 ~~~
 
   Which produces: 
 
-```ciao_runnable
+```ciao {runnable}
 ?- qsort([1,5,4,2,3],X).
 ```
 
@@ -139,7 +139,7 @@ partition([X|L],Y,L1,[X|L2]) :-
 
   Example:
 ~~~
-```ciao_runnable
+```ciao {runnable}
 %! \\begin{hint}
 Proposed exercise
 %! \\end{hint}
@@ -159,9 +159,11 @@ Solution
   retains the structure of the playground but includes only the
   debugger feature, omitting other functionalities.}
 
-The `ciao_runnable` language tag also allows the following additional
-annotations to interact with the browser using Javascript and/or
-Prolog code running through WebAssembly.
+@section{Other Dynamic Blocks}
+
+Language tags allow the following additional annotations to interact
+with the browser using Javascript and/or Prolog code running through
+WebAssembly.
 
 @begin{alert}
 The following are experimental features whose API may change in future
@@ -171,24 +173,22 @@ internals of `ciao_playground.js`).
 
 @begin{itemize}
 
-@item @bf{jseval}: Escape mechanism to allow execution of arbitrary
-  Javascript code. The text within `jseval` is executed at document
-  initialization (following the sequential order of playground cells)
-  as a Javascript asynchronous function. Typically this is done as:
+@item @bf{js @{exec@}}: Escape mechanism to allow execution of
+  arbitrary Javascript code. The text within code block is executed at
+  document initialization (following the sequential order of
+  playground cells) as a Javascript asynchronous function with
+  implicit argument @tt{pg} to access the parent playground cell.
+  Typically this is done as:
 ~~~
-```ciao_runnable
-%! \\begin{jseval}
-async() => { <<JSCODE>> }
-%! \\end{jseval}
+```js {exec}
+<<JSCODE>>
 ```
 ~~~
 
 Example (when included, the HTML document will turn upside-down):
 ~~~
-```ciao_runnable
-%! \\begin{jseval}
-async() => { document.body.style.transform = \"rotate(180deg);\" }
-%! \\end{jseval}
+```js {exec}
+document.body.style.transform = \"rotate(180deg);\";
 ```
 ~~~
 
@@ -199,7 +199,7 @@ async() => { document.body.style.transform = \"rotate(180deg);\" }
   `ciao_playground.js`). For example:
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 %! \\begin{dynpreview}
 {
   \"render_pred\": \"bundles_dyn:render\",
@@ -226,7 +226,7 @@ hints, a valid solution (there may be others), and some tests
 to validate the user code:
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions]).
 
 :- test factorial(A, B) : (A = 0) => (B = 1) + (not_fails, is_det).
@@ -263,7 +263,7 @@ factorial(N,F) :-
 
 This produces the following cell:
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions]).
 
 :- test factorial(A, B) : (A = 0) => (B = 1) + (not_fails, is_det).
@@ -303,7 +303,7 @@ use of @tt{\\@begin\\{focus\\}} and @tt{\\@end\\{focus\\}} directives
 to show only some parts of the code:
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions,sr/bfall]).
 %! \\begin{focus}
 factorial(0,s(0)).
@@ -325,7 +325,7 @@ plus(s(X),Y,s(Z)) :- plus(X,Y,Z).
 
 results in:
 
-```ciao_runnable
+```ciao {runnable}
 :- module(_, _, [assertions,sr/bfall]).
 %! \\begin{focus}
 factorial(0,s(0)).
@@ -352,14 +352,14 @@ etc.) are shown in the output or not.
 Finally, the following are examples of runnable and editable queries:
 
 ~~~
-```ciao_runnable
+```ciao {runnable}
 ?- factorial(X,s(s(s(s(s(s(0))))))).
 ```
 ~~~
 
 resulting in: 
 
-```ciao_runnable 
+```ciao {runnable}
 ?- factorial(X,s(s(s(s(s(s(0))))))).
 ``` 
 
