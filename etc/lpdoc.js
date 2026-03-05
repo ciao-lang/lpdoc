@@ -461,7 +461,7 @@ function update_github_stars_theme() {
 /* Load playground functionality if needed */
 
 var urlPREFIX = null; /* global */
-var urlVERS = "?v=5"; /* NOTE: 1.25.0 -> 5; internal patch number, increment on every change to avoid unwanted browser cache problems */
+var urlVERS = "?v=6"; /* NOTE: 1.25.0 -> 5; internal patch number, increment on every change to avoid unwanted browser cache problems */
 
 /* resolve a URL: add urlPREFIX for different roots, and urlVERS
    version suffix to avoid browser caching */
