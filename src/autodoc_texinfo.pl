@@ -96,7 +96,7 @@ rw_command(p(""),        _, [raw_fc, raw_nleb]) :- !.
 rw_command(noindent(""), _, infocmd("noindent")) :- !.
 rw_command(mathenv(S),          _, [infoenv("tex", [raw("$"), raw(S), raw("$")])]) :- !.
 rw_command(mathenv(display,S),  _, [infoenv("tex", [raw("$$"), raw(S), raw("$$"), raw_nl])]) :- !. % this one is new in our texinfo
-rw_command(defmathcmd_(Cmd,NS,Def), _, R) :- number_codes(N, NS), !,
+rw_command(defmathcmd_(Cmd,NS,Def), _, R) :- number_codes(N, 10, NS), !,
     % new math command (MathJax)
     def_cmd_args(1, N, Args),
     R = infoenv("tex", [

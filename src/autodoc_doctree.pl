@@ -1149,7 +1149,7 @@ parse_changelog_version(Vers) -->
 
 parse_nat(Num) -->
     digits(Ds),
-    { number_codes(Num, Ds) }.
+    { number_codes(Num, 10, Ds) }.
 
 digits([C|Cs]) --> digit(C), !, digits(Cs).
 digits([]) --> [].
