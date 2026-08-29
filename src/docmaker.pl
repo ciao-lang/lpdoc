@@ -106,6 +106,7 @@ doc_cmd__(clean(Mode)) :- clean(Mode).
 clean_tmp_db :-
     clean_fs_db,
     clean_image_cache,
+    docst_gdata_reset,
     reset_output_dir_db.
 
 gen(Format) :-

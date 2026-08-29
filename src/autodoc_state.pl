@@ -369,27 +369,44 @@ docst_mdata_save(DocSt) :-
 % Obtain all module-scope data that can be reached by following
 % refs_link/1 items.
 
-:- export(docst_gdata/3). % TODO: Remove
-:- data docst_gdata/3.
-% docst_gdata(Entry, Base, Name)
+:- export(docst_gdata/2). % TODO: Remove
+:- data docst_gdata/2.
+% docst_gdata(Entry, Base)
 %   Entry is a datum appearing in Base
 
+% The document and backend whose references are currently loaded (if
+% any). The contents reachable from the main file do not change while
+% a document is being generated: all the .rr files are written in the
+% doctree phase, before any translation takes place. Thus they are
+% read once and kept in memory (they used to be read again, and thrown
+% away, for each translated file, which made generation quadratic on
+% the number of files).
+%
+% Note that each backend writes its own .rr files, and that a single
+% run can generate several formats (e.g., 'lpdoc -t all'), so the
+% backend is part of the key.
+:- data gdata_loaded/2.
+
 :- export(docst_gdata_query/2).
-docst_gdata_query(DocSt, Entry) :-
-    docst_currmod(DocSt, Name),
-    docst_gdata(Entry, _Base, Name).
+docst_gdata_query(_DocSt, Entry) :-
+    docst_gdata(Entry, _Base).
 
 :- export(docst_gdata_query/3).
 % (like docst_gdata_query/2 but returns the Base where the Entry comes from)
-docst_gdata_query(DocSt, Base, Entry) :-
-    docst_currmod(DocSt, Name),
-    docst_gdata(Entry, Base, Name).
+docst_gdata_query(_DocSt, Base, Entry) :-
+    docst_gdata(Entry, Base).
 
 :- export(docst_gdata_restore/1).
 docst_gdata_restore(DocSt) :-
-%       docst_currmod(DocSt, Name),
     get_mainmod(MainName),
-    docst_gdata_restore_(MainName, DocSt).
+    docst_backend(DocSt, Backend),
+    ( gdata_loaded(MainName, Backend) ->
+        true % already in memory
+    ; % Not loaded yet, or loaded for another document or backend
+      docst_gdata_reset,
+      docst_gdata_restore_(MainName, DocSt),
+      assertz_fact(gdata_loaded(MainName, Backend))
+    ).
 
 % (fails if the refs file does not exist)
 docst_gdata_restore_(Base, DocSt) :-
@@ -397,7 +414,6 @@ docst_gdata_restore_(Base, DocSt) :-
     absfile_for_subtarget(Base, Backend, rr, RefsFile),
     file_exists(RefsFile),
     !,
-    docst_currmod(DocSt, Name),
     open(RefsFile, read, RefsOS),
     ( repeat,
       ( read(RefsOS, Entry) -> true ; fail ),
@@ -405,7 +421,7 @@ docst_gdata_restore_(Base, DocSt) :-
          !
       ; ( Entry = refs_link(Base2) ->
             docst_gdata_restore_(Base2, DocSt)
-        ; assertz_fact(docst_gdata(Entry, Base, Name))
+        ; assertz_fact(docst_gdata(Entry, Base))
         ),
         fail
       )
@@ -418,10 +434,13 @@ docst_gdata_restore_(Base, _DocSt) :-
     % docst_currmod(DocSt, Name),
     % assertz_fact(docst_gdata(Entry, Name, Name)).
 
-:- export(docst_gdata_clean/1).
-docst_gdata_clean(DocSt) :-
-    docst_currmod(DocSt, Name),
-    retractall_fact(docst_gdata(_, _, Name)).
+:- export(docst_gdata_reset/0).
+:- pred docst_gdata_reset # "Forget the references loaded by
+   @pred{docst_gdata_restore/1}. To be done when finishing the
+   generation of a document, not between files.".
+docst_gdata_reset :-
+    retractall_fact(docst_gdata(_, _)),
+    retractall_fact(gdata_loaded(_, _)).
 
 :- use_module(library(system), [file_exists/1]).
 
