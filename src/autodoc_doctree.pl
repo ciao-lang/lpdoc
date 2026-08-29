@@ -656,11 +656,14 @@ scan_subfile(SubSuffix, X, DocSt, SubName) :-
 
 % ---------------------------------------------------------------------------
 
+:- use_module(lpdoc(autodoc_timing), [timed_sub/3]).
+
 :- export(doctree_prepare_docst_translate_and_write/3).
 doctree_prepare_docst_translate_and_write(ModR, DocSt, OS) :-
-    prepare_current_refs(DocSt),
-    doctree_translate_and_write(ModR, DocSt, OS),
-    clean_current_refs(DocSt),
+    docst_currmod(DocSt, Name),
+    timed_sub(prep_refs, Name, prepare_current_refs(DocSt)),
+    timed_sub(xlate, Name, doctree_translate_and_write(ModR, DocSt, OS)),
+    timed_sub(clean_refs, Name, clean_current_refs(DocSt)),
     !.
 doctree_prepare_docst_translate_and_write(_ModR, _DocSt, _OS) :-
     throw(error(unknown, doctree_prepare_docst_translate_and_write/3)).

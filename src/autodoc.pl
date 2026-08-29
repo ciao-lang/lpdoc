@@ -35,6 +35,7 @@
     use_pkg/2
 ]).
 :- use_module(library(compiler/c_itf)).
+:- use_module(lpdoc(autodoc_timing), [timed_sub/3]).
 :- use_module(library(pathnames),
     [path_basename/2, path_dirname/2, path_splitext/3, path_concat/3]).
 :- use_module(library(lists),
@@ -173,20 +174,22 @@ warn_if_empty(X, Msg) :-
 
 autodoc_gen_doctree(Backend, FileBase, FileExt, Opts, Mod) :-
     autodoc_message(progress,"Generating ~w documentation for ~w", [Backend, FileBase]),
-    docst_new_with_src(Backend, FileBase, FileExt, Opts, DocSt),
+    timed_sub(read_src, FileBase,
+              docst_new_with_src(Backend, FileBase, FileExt, Opts, DocSt)),
     %
     docst_filetype(DocSt, FileType),
     autodoc_message(verbose, "File being documented as '~w'", [FileType]),
     get_mod_comment(DocSt, ModCommentR, Changes),
     get_last_version(Changes, Version, GlobalVers, DocSt),
     %
-    ModuleR = ~fmt_module(DocSt, ModCommentR, Changes, Version, GlobalVers),
+    timed_sub(fmt_module, FileBase,
+              fmt_module(DocSt, ModCommentR, Changes, Version, GlobalVers, ModuleR)),
     % Register document info
     register_main_logo(DocSt),
     register_main_title(Version, DocSt),
     register_main_version(GlobalVers, DocSt),
     %
-    doctree_scan_and_save(ModuleR, Mod, DocSt),
+    timed_sub(save_dr, FileBase, doctree_scan_and_save(ModuleR, Mod, DocSt)),
     % TODO: This generates the infoindex if necessary; generalize for other formats
     ( % FileExt = '.pl',
       docst_currmod_is_main(DocSt),
@@ -2647,9 +2650,10 @@ doctree_restore_and_write(Mod, OutFile, DocSt) :-
     % doctree, references, and translate.
     docst_backend(DocSt, Backend),
     absfile_for_subtarget(Mod, Backend, dr, RFile),
-    doctree_restore(RFile, R),
+    timed_sub(restore_dr, Mod, doctree_restore(RFile, R)),
     open(OutFile, write, OS),
-    doctree_prepare_docst_translate_and_write(R, DocSt, OS),
+    timed_sub(write_out, Mod,
+              doctree_prepare_docst_translate_and_write(R, DocSt, OS)),
     close(OS).
 
 % TODO: For infoindex generation. Is it worth a special case?
