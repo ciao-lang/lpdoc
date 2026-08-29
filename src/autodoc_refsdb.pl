@@ -35,8 +35,7 @@ compute_refs_and_biblio(DocSt) :-
         MVars = [biblio_pairs, biblio_doctree]
     ; MVars = []
     ),
-    docst_gvar_save(DocSt, MVars),
-    docst_gdata_clean(DocSt).
+    docst_gvar_save(DocSt, MVars).
 
 % ---------------------------------------------------------------------------
 
@@ -71,12 +70,6 @@ prepare_current_refs(DocSt) :-
         timed_sub(nav, CurrName, prepare_nav(DocSt))
     ; true
     ).
-
-:- export(clean_current_refs/1).
-:- pred clean_current_refs/1 :: docstate
-   # "Clean the data stored by @pred{prepare_current_refs/1}.".
-clean_current_refs(DocSt) :-
-    docst_gdata_clean(DocSt).
 
 % Compute navigation links and table of contents for the current file
 prepare_nav(DocSt) :-
