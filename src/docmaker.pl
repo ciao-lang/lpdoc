@@ -25,6 +25,7 @@
 :- use_module(lpdoc(autodoc_filesystem)).
 :- use_module(lpdoc(autodoc_texinfo), [infodir_base/2]).
 :- use_module(lpdoc(autodoc_messages)).
+:- use_module(lpdoc(autodoc_timing), [timed/3, clean_timing/0, report_timing/0]).
 
 % Holder for doc_module
 :- use_module(lpdoc(docmod_holder)).
@@ -109,12 +110,14 @@ clean_tmp_db :-
 
 gen(Format) :-
     load_doc_modules,
+    clean_timing,
     % report_cmd('Starting', Format),
     ( Format=nil ->
         autodoc_check_doc
     ; gen_actions(Format, Actions),
       fsmemo_call(Actions)
-    ).
+    ),
+    report_timing.
     % report_cmd('Finished', Format).
 
 % (disabled, too verbose)
@@ -228,7 +231,7 @@ autodoc_check_doc :-
     add_settings_dep(AbsFile,Deps).
 'fsmemo.run'(gen_doctree(Backend, Spec)) :- !,
     % autodoc_message(simple, "Generating doctree for ~w",[Spec]),
-    gen_doctree(Backend, Spec).
+    timed(doctree, Spec, gen_doctree(Backend, Spec)).
 
 gen_doctree(Backend, FileBase) :-
     query_source(FileBase, FileAbs), % TODO: only for FileExt; simplify?
@@ -267,7 +270,7 @@ add_settings_dep(SpecF) := ['SOURCE'(SpecF)|Fs] :-
     Deps = [gen_doctree(Backend,Spec)|FdrComps].
 'fsmemo.run'(compute_grefs(Backend)) :- !,
     autodoc_message(verbose, "Computing globally resolved references"),
-    compute_grefs(Backend).
+    timed(grefs, Backend, compute_grefs(Backend)).
 
 compute_grefs(Backend) :-
     Mod = ~get_mainmod,
@@ -285,7 +288,7 @@ compute_grefs(Backend) :-
     Deps = [gen_doctree(Backend,Spec),compute_grefs(Backend)].
 'fsmemo.run'(translate_doctree(Backend,Spec)) :- !,
     % autodoc_message(simple, "Translating doctree for ~w",[Spec]),
-    translate_doctree(Backend,Spec).
+    timed(translate, Spec, translate_doctree(Backend,Spec)).
 
 translate_doctree(Backend, FileBase) :-
     path_basename(FileBase, Base),
@@ -306,7 +309,7 @@ translate_doctree(Backend, FileBase) :-
     Deps = [translate_doctree(Backend,Spec)|FcrComps].
 'fsmemo.run'(autodoc_finish(Backend)) :- !,
     autodoc_message(verbose, "Post-processing the document"),
-    autodoc_finish(Backend).
+    timed(finish, Backend, autodoc_finish(Backend)).
 
 % ---------------------------------------------------------------------------
 % (extra) Alternative final results (e.g. PDF, PS, etc.)
@@ -318,7 +321,7 @@ translate_doctree(Backend, FileBase) :-
     Deps = [autodoc_finish(Backend)].
 'fsmemo.run'(autodoc_gen_alternative(Backend,Alt)) :- !,
     autodoc_message(verbose, "Generating document in ~w format",[Alt]),
-    autodoc_gen_alternative(Backend,Alt).
+    timed(alt(Alt), Backend, autodoc_gen_alternative(Backend,Alt)).
 
 % ---------------------------------------------------------------------------
 

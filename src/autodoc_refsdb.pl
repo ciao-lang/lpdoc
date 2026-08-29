@@ -44,8 +44,11 @@ compute_refs_and_biblio(DocSt) :-
 :- pred prepare_current_refs/1 :: docstate
    # "Prepare references for the translation of the current file.".
 % Restore biblio if necessary and compute navigation and contents
+:- use_module(lpdoc(autodoc_timing), [timed_sub/3]).
+
 prepare_current_refs(DocSt) :-
-    docst_gdata_restore(DocSt),
+    docst_currmod(DocSt, CurrName),
+    timed_sub(gdata_restore, CurrName, docst_gdata_restore(DocSt)),
     ( % docst_currmod_is_main(DocSt),
       % TODO: optimize, keep in memory for several passes...
       % TODO: do not load all biblio (just biblio_pairs?)
@@ -57,7 +60,7 @@ prepare_current_refs(DocSt) :-
             MVars = [biblio_pairs, biblio_doctree]
         ; MVars = []
         ),
-        docst_gvar_restore(DocSt, MVars),
+        timed_sub(biblio_restore, CurrName, docst_gvar_restore(DocSt, MVars)),
         ( \+ docst_opt(no_biblio, DocSt) ->
             true
         ; % Fill bibliography with empty data
@@ -65,12 +68,7 @@ prepare_current_refs(DocSt) :-
           docst_mvar_lookup(DocSt, biblio_doctree, [])
         ),
         % Compute navigation links and table of contents for the current file
-        docst_currmod(DocSt, Name),
-        get_secttree(DocSt, SectTree),
-        get_nav(SectTree, Name, Nav, CurrTree),
-        docst_mvar_lookup(DocSt, full_toc_tree, SectTree),
-        docst_mvar_lookup(DocSt, curr_toc_tree, CurrTree),
-        docst_mvar_lookup(DocSt, nav, Nav)
+        timed_sub(nav, CurrName, prepare_nav(DocSt))
     ; true
     ).
 
@@ -79,6 +77,15 @@ prepare_current_refs(DocSt) :-
    # "Clean the data stored by @pred{prepare_current_refs/1}.".
 clean_current_refs(DocSt) :-
     docst_gdata_clean(DocSt).
+
+% Compute navigation links and table of contents for the current file
+prepare_nav(DocSt) :-
+    docst_currmod(DocSt, Name),
+    get_secttree(DocSt, SectTree),
+    get_nav(SectTree, Name, Nav, CurrTree),
+    docst_mvar_lookup(DocSt, full_toc_tree, SectTree),
+    docst_mvar_lookup(DocSt, curr_toc_tree, CurrTree),
+    docst_mvar_lookup(DocSt, nav, Nav).
 
 % ---------------------------------------------------------------------------
 

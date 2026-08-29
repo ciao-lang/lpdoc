@@ -79,6 +79,9 @@ Options to control messaging during execution:
 
   --trace-deps           Trace dependencies (for debugging)
 
+  --timing               Report the wall time spent on each generation
+                             step (for diagnosing slow manuals)
+
 ").
 % TODO: MH: --trace-deps does nothing!
 
@@ -267,6 +270,10 @@ handle_option0('-v') :-
 is_option0('--trace-deps').
 handle_option0('--trace-deps') :-
     assertz_fact(opt_autodoc_option('--trace-deps')).
+
+is_option0('--timing').
+handle_option0('--timing') :-
+    assertz_fact(opt_autodoc_option('--timing')).
 
 is_option1('-t').
 handle_option1('-t', Target) :-
