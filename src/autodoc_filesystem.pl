@@ -101,6 +101,7 @@ subtarget(cr). % intermediate results in the specified format
 subtarget(dr). % doctree representation (almost format agnostic)
 subtarget(rr). % local references (joint later as global refs)
 subtarget(gr). % globally resolved references (including biblio)
+subtarget(rd). % witness of the references of all the files (see docmaker)
 
 % Use the output name for this subtarget?
 % TODO: Base on some backend option?
@@ -136,6 +137,9 @@ target_ext(Backend, Subtarget, Ext) :-
     ; Subtarget = rr -> % local references
         backend_comp_ext(Backend, Ext0),
         atom_concat(Ext0, '_rr', Ext)
+    ; Subtarget = rd -> % witness of all the local references
+        backend_comp_ext(Backend, Ext0),
+        atom_concat(Ext0, '_rd', Ext)
     ; Subtarget = gr -> % global references
         backend_comp_ext(Backend, Ext0),
         atom_concat(Ext0, '_gr', Ext)
