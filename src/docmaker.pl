@@ -14,6 +14,7 @@
 %% Ciao packages and libraries
 :- use_module(library(lists), [member/2, list_concat/2, append/3]).
 :- use_module(library(stream_utils)).
+:- use_module(engine(io_basic), [nl/1]).
 :- use_module(library(pathnames), [path_concat/3, path_dirname/2, path_splitext/3]).
 
 %% LPdoc libraries
@@ -286,7 +287,8 @@ compute_grefs(Backend) :-
     path_basename(Spec,Name),
     absfile_for_subtarget(Name, Backend, cr, Target).
 'fsmemo.deps'(translate_doctree(Backend,Spec),Deps) :- !,
-    Deps = [gen_doctree(Backend,Spec),compute_grefs(Backend)].
+    Deps = [gen_doctree(Backend,Spec),compute_grefs(Backend),
+            compute_refs_digest(Backend)].
 'fsmemo.run'(translate_doctree(Backend,Spec)) :- !,
     % autodoc_message(simple, "Translating doctree for ~w",[Spec]),
     timed(translate, Spec, translate_doctree(Backend,Spec)).
@@ -297,6 +299,70 @@ translate_doctree(Backend, FileBase) :-
     get_autodoc_opts(Backend, Base, Opts),
     ensure_output_dir_prepared(Backend, Opts),
     autodoc_translate_doctree(Backend, Opts, Base).
+
+% ---------------------------------------------------------------------------
+% 3b) Witness of the references of all the files
+%
+% Translating a file uses the references (sections, labels, index
+% entries) of *all* the files of the document, and not only its own:
+% e.g., to compute its navigation links, or to resolve a reference to
+% a section of another file. Those references are the .rr files
+% written when the doctrees are generated.
+%
+% They are collected here into a single file so that they can be
+% named as a dependency of every translation. Note that this file only
+% changes when some reference changes, which is what keeps editing the
+% text of a file from translating all the others again (while
+% renaming a section, which does change the references, still does).
+
+'fsmemo.key'(compute_refs_digest(Backend), Target) :- !,
+    get_mainmod(Mod),
+    absfile_for_subtarget(Mod, Backend, rd, Target).
+'fsmemo.deps'(compute_refs_digest(Backend),Deps) :- !,
+    get_mainmod_spec(Spec),
+    components_target(Backend,dr,FdrComps),
+    Deps = [gen_doctree(Backend,Spec)|FdrComps].
+'fsmemo.run'(compute_refs_digest(Backend)) :- !,
+    autodoc_message(verbose, "Collecting the references of all the files"),
+    timed(refs_digest, Backend, compute_refs_digest(Backend)).
+
+compute_refs_digest(Backend) :-
+    get_mainmod(Mod),
+    absfile_for_subtarget(Mod, Backend, rd, Target),
+    refs_files(Backend, Files),
+    open(Target, write, OS),
+    once_port_reify(write_refs_files(Files, OS), Port),
+    close(OS),
+    port_call(Port).
+
+% The .rr files of the main file and of all the components
+refs_files(Backend, Files) :-
+    get_mainmod(Mod),
+    ( backend_ignores_components(Backend) ->
+        Names = [Mod]
+    ; all_component_specs(Specs),
+      comp_names(Specs, CompNames),
+      Names = [Mod|CompNames]
+    ),
+    refs_files_(Names, Backend, Files).
+
+comp_names([], []).
+comp_names([Spec|Specs], [Name|Names]) :-
+    path_basename(Spec, Name),
+    comp_names(Specs, Names).
+
+refs_files_([], _, []).
+refs_files_([Name|Names], Backend, [File|Files]) :-
+    absfile_for_subtarget(Name, Backend, rr, File),
+    refs_files_(Names, Backend, Files).
+
+write_refs_files([], _OS).
+write_refs_files([File|Files], OS) :-
+    % (a missing .rr is written as such, so that it is noticed if it appears)
+    ( file_exists(File) -> file_to_string(File, Str) ; Str = "" ),
+    write_string(OS, Str),
+    nl(OS),
+    write_refs_files(Files, OS).
 
 % ---------------------------------------------------------------------------
 % 4) Backend-specific final result
@@ -318,8 +384,16 @@ translate_doctree(Backend, FileBase) :-
 'fsmemo.key'(autodoc_gen_alternative(Backend,Alt), Target) :- !,
     get_mainmod(Mod),
     absfile_for_subtarget(Mod, Backend, fr_alt(Alt), Target).
+% Note: the alternative formats are produced by external tools (e.g.,
+% tex, makeinfo) that read the final result *and* the files of all the
+% components (the .texi file is little more than a list of @include's
+% of them). They must be listed here: the final result alone does not
+% change when the contents of a component do, so depending only on it
+% would leave, e.g., a stale PDF.
 'fsmemo.deps'(autodoc_gen_alternative(Backend,_Alt),Deps) :- !,
-    Deps = [autodoc_finish(Backend)].
+    get_mainmod_spec(Spec),
+    components_target(Backend,cr,FcrComps),
+    Deps = [autodoc_finish(Backend),translate_doctree(Backend,Spec)|FcrComps].
 'fsmemo.run'(autodoc_gen_alternative(Backend,Alt)) :- !,
     autodoc_message(verbose, "Generating document in ~w format",[Alt]),
     timed(alt(Alt), Backend, autodoc_gen_alternative(Backend,Alt)).
