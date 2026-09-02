@@ -252,6 +252,18 @@ span.lpdoc-predtag {
     /* float: right; */ /* on the right (unused) */
 }
 
+/* MathJax: its HTML-CSS output ends every expression with a zero-width
+   "strut" span carrying border-left-style:solid in the text colour.
+   The width computes to 0, so it should never paint, but under
+   sub-pixel rounding (slide mode scales the page with CSS zoom) it can
+   show up as a hairline to the right of each formula. Removing the
+   border style leaves the strut's metrics, and the expression, intact.
+   !important is required: the strut carries the border in an inline
+   style attribute, which otherwise wins over this rule. */
+.MathJax span[style*="border-left"] {
+    border-left-style: none !important;
+}
+
 /* --------------------------------------------------------------------------- */
 /* Special blocks */
 
