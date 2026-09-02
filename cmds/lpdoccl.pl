@@ -27,6 +27,7 @@ available when invoking @apl{lpdoc}:
 :- use_module(engine(runtime_control), [set_prolog_flag/2]).
 
 :- use_module(lpdoc(docmaker), [doc_cmd/3]).
+:- use_module(lpdoc(autodoc_messages), [reset_error_count/0, error_count/1]).
 
 % TODO: (MH) Should print at the end the Name=Value options
 usage_message("\
@@ -88,7 +89,21 @@ Options to control messaging during execution:
 % Invocation from the command-line interface
 :- export(main/1).
 main(Args) :-
-    catch(main_(Args), E, (handle_lpdoc_error(E), halt(1))).
+    reset_error_count,
+    catch(main_(Args), E, (handle_lpdoc_error(E), halt(1))),
+    exit_on_errors.
+
+% Error-level messages do not abort the run (see autodoc_messages), so
+% without this LPdoc would report them and still exit 0, leaving broken
+% output that looks like a successful build.
+exit_on_errors :-
+    error_count(N),
+    ( N > 0 ->
+        error_message("~w error(s) reported; documentation may be "||
+                      "incomplete or incorrect", [N]),
+        halt(1)
+    ; true
+    ).
 
 main_(Args) :-
     reset_opts,
