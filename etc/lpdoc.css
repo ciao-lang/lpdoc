@@ -252,6 +252,18 @@ span.lpdoc-predtag {
     /* float: right; */ /* on the right (unused) */
 }
 
+/* Images: keep one that is wider than the text column from making the
+   whole page scroll sideways. lpdoc does not wrap images inside
+   anything (would be heavier), so without this the overflow
+   propagates out to the document body.  The forms that leave a
+   dimension empty emit no height attribute at all, so they keep their
+   aspect ratio under this rule; only when both dimensions are given
+   the image is distorted when clamped; this is a price to pay when
+   asking for an exact size in a window too narrow for it. */
+.lpdoc-main img {
+    max-width: 100%;
+}
+
 /* MathJax: its HTML-CSS output ends every expression with a zero-width
    "strut" span carrying border-left-style:solid in the text colour.
    The width computes to 0, so it should never paint, but under
