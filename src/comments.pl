@@ -1183,16 +1183,32 @@ escapeseq --> "@{"
    they were part of the documentation string. @cindex{including a
    predicate definition}
 
-   @item{@tt{@@image@{}@em{epsfile}@tt{@}}} @cindex{@@image command}
+   @item{@tt{@@image@{}@em{imagefile}@tt{@}}} @cindex{@@image command}
    @index{including an image} at point, @cindex{images, inserting}
-   contained in file @em{epsfile}. The @index{image file} should be in
-   @index{encapsulated postscript} format.
+   contained in file @em{imagefile}, whose name must be given
+   @em{without} extension. The @index{image file} may be in @tt{.png},
+   @tt{.jpg}, @tt{.eps} or @tt{.pdf} format: each back-end looks first
+   for the format it uses directly (@tt{.png} or @tt{.jpg} for html,
+   @tt{.eps} for texinfo) and, failing that, converts whichever of the
+   others it finds. Conversion needs @apl{ImageMagick} to be installed
+   (command @tt{magick}, or @tt{convert} in older versions). For the
+   info and man back-ends a @tt{.txt} file is used instead, if one is
+   provided; no conversion into it is attempted.
 
    @item{@cindex{images, scaling}
-   @tt{@@image@{}@em{epsfile}@tt{@}@{}@em{width}@tt{@}@{}@em{height}@tt{@}}}
+   @tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{}@em{height}@tt{@}}}
    @cindex{@@image command} same as above, but @em{width} and
    @em{height} should be integers which provide a size (in points) to
-   which the image will be scaled. 
+   which the image will be scaled. Giving both fixes the size exactly,
+   which may distort the image.
+
+   @item{@cindex{images, aspect ratio}
+   @tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{@}} and
+   @tt{@@image@{}@em{imagefile}@tt{@}@{@}@{}@em{height}@tt{@}}}
+   @cindex{@@image command} either dimension may be left empty, in
+   which case only the other one is imposed and the remaining one is
+   derived from it, so that the @index{aspect ratio} of the image is
+   preserved. 
 
    @end{description}
    

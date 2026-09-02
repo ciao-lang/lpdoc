@@ -414,9 +414,17 @@ build_texinfo_image_command(IFile,Opts,NBody) :-
     ( Opts = [] ->
         NBody = [raw("@image{"), raw(IFile), raw("}")]
     ; Opts = [Width, Height] ->
-        NBody = [raw("@image{"), raw(IFile), raw(","), raw(Width),
-                 raw("pt,"), raw(Height), raw("pt}")]
+        texinfo_img_size(Width, WidthR),
+        texinfo_img_size(Height, HeightR),
+        NBody = [raw("@image{"), raw(IFile), raw(","), WidthR,
+                 raw(","), HeightR, raw("}")]
     ).
+
+% An empty width or height is passed on empty (without the unit), which
+% is how texinfo is told to derive it from the other one and keep the
+% aspect ratio.
+texinfo_img_size("", R) :- !, R = raw("").
+texinfo_img_size(Value, R) :- R = [raw(Value), raw("pt")].
 
 
 def_cmd_args(I, N, []) :- I >= N, !.
