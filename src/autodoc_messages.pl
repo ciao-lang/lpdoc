@@ -3,7 +3,7 @@
         autodoc_message/2,
         autodoc_message/3,
         autodoc_message/4
-    ], [assertions, regtypes, fsyntax]).
+    ], [assertions, regtypes, fsyntax, datafacts]).
 
 :- doc(title, "Messages library for lpdoc").
 :- doc(author, "Manuel Hermenegildo").
@@ -166,9 +166,39 @@ autodoc_message(Type, Loc, Message, A, Module) :-
     # "Does the work.".
  % TODO: use location_t(Loc), use loc(unknown,0,0) as unknown location?
 optional_show_message__(Type, Loc, Message, A, Module) :-
+    note_message(Type),
     ( message_should_show(Type,LibType) -> 
       show_message__(LibType, Loc, Message, A, Module)
     ; true ).
+
+% ---------------------------------------------------------------------------
+% Counting errors (so that the exit code can reflect them)
+%
+% Error-level messages are reported but do not stop the run: LPdoc
+% keeps going so that as many problems as possible are shown in a
+% single pass. Counting them here lets the caller (e.g., the
+% command-line interface) exit with a non-zero status instead of
+% silently producing a broken document.
+
+:- data error_count_/1.
+
+note_message(error) :- !,
+    ( retract_fact(error_count_(N0)) -> N is N0 + 1 ; N = 1 ),
+    asserta_fact(error_count_(N)).
+note_message(_).
+
+:- pred reset_error_count # "Forget any errors counted so far.".
+:- export(reset_error_count/0).
+reset_error_count :-
+    retractall_fact(error_count_(_)).
+
+:- pred error_count(N) => int # "@var{N} is the number of error
+   messages reported since the last @pred{reset_error_count/0}.".
+:- export(error_count/1).
+error_count(N) :-
+    ( error_count_(N0) -> N = N0 ; N = 0 ).
+
+% ---------------------------------------------------------------------------
 
 :- pred message_should_show(Type,LibType)
     : autodoc_message_t(Type) => message_t(LibType).
