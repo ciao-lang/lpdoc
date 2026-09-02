@@ -157,13 +157,22 @@ rw_command(image_auto(IFile0, Opts), DocSt, NBody) :- !,
         ( Opts = [] ->
             NBody = [raw("<img src="""), raw(IFile), raw(""">")]
         ; Opts = [Width, Height] ->
-            NBody = [raw("<img src="""), raw(IFile), raw(""" width="), raw(Width),
-                     raw(" height="), raw(Height), raw(">")]
+            html_img_size("width", Width, WidthR),
+            html_img_size("height", Height, HeightR),
+            NBody = [raw("<img src="""), raw(IFile), raw(""""),
+                     WidthR, HeightR, raw(">")]
         )
     ; autodoc_message(error, "-> Adding dummy text for missing image ~w in html", [IFile0]),
       NBody = [htmlenv(tt, [raw("[ Image: "),raw(IFile0),raw(" ]<br //>")])]
       % NBody = [raw("[ Image: "),raw(IFile0),raw(" ]<br //>")]
     ).
+% An empty width or height is left out of the tag altogether, so that
+% the browser derives it from the other one and the image keeps its
+% aspect ratio. Giving both fixes the size, even if that distorts it.
+html_img_size(_Name, "", R) :- !, R = [].
+html_img_size(Name, Value, R) :-
+    R = [raw(" "), raw(Name), raw("="""), raw(Value), raw("""")].
+
 rw_command(bf(Body),  _DocSt, R) :- !, R = htmlenv(strong, Body).
 rw_command(em(Body),  _DocSt, R) :- !, R = htmlenv(em, Body).
 rw_command(tt(Body),  _DocSt, R) :- !, R = htmlenv(tt, Body).
