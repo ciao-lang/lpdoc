@@ -688,26 +688,32 @@ class SlideShow {
     this.base_el.addEventListener("keydown", (event) => {
       if (!this.enabled) return;
       if (this.has_focus()) return; // exit if some element has the focus
-      if (event.code === "Escape") { // turn off slide mode
+      // Match on event.code or event.key. A physical key press always
+      // sets code, but synthetic events (browser automation,
+      // accessibility tooling, some remote presenters and on-screen
+      // keyboards) may carry only key.
+      const pressed = (code, ...keys) =>
+        event.code === code || keys.includes(event.key);
+      if (pressed("Escape", "Escape")) { // turn off slide mode
         this.set_slide_mode(false);
         return;
       }
       let prev_slide = this.curr_slide;
       let nslides = this.get_num_slides();
       if (!event.altKey && !event.ctrlKey && !event.metaKey) { // no modifier keys
-        if (event.code === "ArrowLeft") { // event.code === "ArrowUp"
+        if (pressed("ArrowLeft", "ArrowLeft")) { // event.code === "ArrowUp"
           this.curr_slide -= 1;
-        } else if (event.code === "ArrowRight") { // event.code === "ArrowDown"
+        } else if (pressed("ArrowRight", "ArrowRight")) { // event.code === "ArrowDown"
           this.curr_slide += 1;
-        } else if (event.code === "Space") {
+        } else if (pressed("Space", " ")) {
           this.curr_slide += 1;
-        } else if (event.code === "KeyN") {
+        } else if (pressed("KeyN", "n", "N")) {
           this.curr_slide += 1;
-        } else if (event.code === "KeyP") {
+        } else if (pressed("KeyP", "p", "P")) {
           this.curr_slide -= 1;
-        } else if (event.code === "Comma") { // Actually, we mean < but same as , 
+        } else if (pressed("Comma", ",", "<")) { // Actually, we mean < but same as ,
           this.curr_slide = 0;
-        } else if (event.code === "Period") { // Actually, we mean > but same as .
+        } else if (pressed("Period", ".", ">")) { // Actually, we mean > but same as .
           this.curr_slide = nslides - 1;
         }
       }
