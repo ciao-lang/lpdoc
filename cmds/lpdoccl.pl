@@ -83,6 +83,21 @@ Options to control messaging during execution:
   --timing               Report the wall time spent on each generation
                              step (for diagnosing slow manuals)
 
+Exit status:
+
+  0                      No errors were reported
+
+  1                      Errors were reported, and the documentation may
+                             therefore be missing or incorrect; or the
+                             command line could not be understood
+
+Errors do not stop the run: LPdoc carries on so that a single pass
+reports as many problems as possible, and reflects them in the exit
+status at the end. Warnings and notes do not affect it, whatever the
+--warning level is. Note also that the status covers the files actually
+processed: on an up-to-date cache, files that are not regenerated are
+not checked again.
+
 ").
 % TODO: MH: --trace-deps does nothing!
 
