@@ -75,6 +75,31 @@ This paragraph ends here.
 The last new paragraph. This paragraph ends here.
 @end{note}
 
+@subsection{Quotations}
+
+Lines beginning with @tt{>} are set as a quotation. Consecutive lines
+belong to the same quotation and flow together, as in a paragraph; a
+line holding just @tt{>} separates paragraphs within it:
+
+```
+> Aristotle likes cookies, and
+> Plato is a friend of anyone who likes cookies
+>
+> implies that Plato is a friend of Aristotle.
+```
+
+produces the following result:
+
+@begin{note}
+> Aristotle likes cookies, and
+> Plato is a friend of anyone who likes cookies
+>
+> implies that Plato is a friend of Aristotle.
+@end{note}
+
+A @tt{>} that is not meant to begin a quotation can be escaped as
+@tt{@@>}. Lines inside code blocks are of course left alone.
+
 @subsection{Lists}
 
 Lists are composed of lines beginning with @tt{-} items, which can be
