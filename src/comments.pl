@@ -901,6 +901,15 @@ escapeseq --> "@{"
    @item{@tt{@@end@{alert@}}} @cindex{@@end@{alert@} command}
    marks the end of the alert message.
 
+   @item{@tt{@@begin@{quotation@}}} @cindex{@@begin@{quotation@}
+   command} marks the beginning of a @index{quotation}: a passage
+   quoted from elsewhere, set off from the surrounding text. Unlike a
+   cartouche it is not framed, since it is part of the discourse rather
+   than an aside.
+
+   @item{@tt{@@end@{quotation@}}} @cindex{@@end@{quotation@} command}
+   marks the end of the quotation.
+
    @item{@tt{@@section@{}@em{text}@tt{@}}} @cindex{@@section command}
    starts a @index{section} whose title is @em{text}. Due to a limitation of
    the @apl{info} format, do not use @tt{:} or @tt{-} or @tt{,} in
@@ -1289,6 +1298,8 @@ stringcommand(begin("note")).
 stringcommand(end("note")  ).
 stringcommand(begin("alert")).
 stringcommand(end("alert")  ).
+stringcommand(begin("quotation")).
+stringcommand(end("quotation")  ).
 stringcommand(section(B)        ) :- string(B).
 stringcommand(subsection(B)     ) :- string(B).
 stringcommand(subsubsection(B)  ) :- string(B).
