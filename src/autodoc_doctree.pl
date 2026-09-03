@@ -721,8 +721,32 @@ doctree_to_rawtext_(X, _DocSt, Ys, Zs) :- accent_cmd(X), !,
     % TODO: This should be optional...
     arg(1, X, Y),
     append(Y, Zs, Ys).
+% Use raw text so the ordinary markup (@pred, @cindex, @concept,
+% @file, @apl, @lib, ...) be also be used in a section title.
+doctree_to_rawtext_(idx_env(_Mode, _Type, _IdxLabel, _Ref, Body), DocSt, Ys, Zs) :- !,
+    doctree_to_rawtext_(Body, DocSt, Ys, Zs).
+% A citation contributes its keys, as they are written.
+doctree_to_rawtext_(idx_cite(Cs), DocSt, Ys, Zs) :- !,
+    Ys = "["||Ys1,
+    cite_items_rawtext(Cs, DocSt, Ys1, "]"||Zs).
+% Mathematics contributes its source: a label cannot be typeset.
+doctree_to_rawtext_(math(X), _DocSt, Ys, Zs) :- !,
+    append(X, Zs, Ys).
+doctree_to_rawtext_(mathenv(X), _DocSt, Ys, Zs) :- !,
+    append(X, Zs, Ys).
+doctree_to_rawtext_(mathenv(_, X), _DocSt, Ys, Zs) :- !,
+    append(X, Zs, Ys).
 doctree_to_rawtext_(X, _, _, _) :-
     throw(error(domain_error(X), doctree_to_rawtext_/4-1)).
+
+cite_items_rawtext([], _DocSt, Ys, Ys).
+cite_items_rawtext([cite_item(_IdxLabel, Ref)|Cs], DocSt, Ys, Zs) :-
+    append(Ref, Ys1, Ys),
+    ( Cs = [] ->
+        Ys1 = Zs
+    ; Ys1 = ","||Ys2,
+      cite_items_rawtext(Cs, DocSt, Ys2, Zs)
+    ).
 
 accent_cmd('`'(_)).
 accent_cmd(''''(_)).
@@ -743,6 +767,8 @@ plaintext_ignore(bf(_)).
 plaintext_ignore(tt(_)).
 plaintext_ignore(em(_)).
 plaintext_ignore(email(_)).
+plaintext_ignore(key(_)).
+plaintext_ignore(footnote(_)).
 
 :- use_module(library(lists), [list_concat/2, append/3]).
 
