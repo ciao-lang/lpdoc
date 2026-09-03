@@ -1,0 +1,78 @@
+:- module('autodoc_doctree.test', _, [assertions, nativeprops]).
+
+:- doc(title, "Tests for doctree operations").
+
+:- doc(module, "Regression tests for @pred{doctree_to_rawtext/3}.
+
+   Raw text is what a doctree becomes when it has to be reduced to a
+   plain string: section labels and anchors, and index keys. Commands
+   with no clause there used to reach a catch-all that throws
+   @tt{domain_error/1}, and since nothing catches it the whole run
+   died with no document and no line number. That made most ordinary
+   markup unusable in a section title.").
+
+:- use_module(lpdoc(autodoc_doctree), [doctree_to_rawtext/3]).
+:- use_module(lpdoc(autodoc_state), [docst_new_no_src/4]).
+
+% ---------------------------------------------------------------------------
+
+:- pred rawtext(Doctree, Text) # "@var{Text} is @var{Doctree} reduced to
+   raw text, as a section label would be.".
+
+rawtext(Doctree, Text) :-
+    docst_new_no_src(html, 'test', [], DocSt),
+    doctree_to_rawtext(Doctree, DocSt, Text).
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Commands that used to abort the run").
+
+% @pred{f/2}, @cindex{...}, @concept{...}, @file{...}, @apl{...},
+% @lib{...} and `name/arity' in markdown all become idx_env/5.
+:- test rawtext(D, T) : (
+       D = [string_esc("a "),
+            idx_env(use, pred, localnum_label(_), [string_esc("f/2")],
+                    [string_esc("f/2")]),
+            string_esc(" b")]
+   ) => (T = "a f/2 b") + not_fails
+   # "An index entry contributes the text it displays.".
+
+:- test rawtext(D, T) : (
+       D = idx_env(use, cindex, localnum_label(_), [string_esc("k")], [])
+   ) => (T = "") + not_fails
+   # "An index-only entry displays nothing, and contributes nothing.".
+
+:- test rawtext(D, T) : (
+       D = [string_esc("x "), math("x^2"), string_esc(" y")]
+   ) => (T = "x x^2 y") + not_fails
+   # "Mathematics contributes its source, which cannot be typeset here.".
+
+:- test rawtext(D, T) : (D = mathenv("x^2")) => (T = "x^2") + not_fails
+   # "Likewise once rewritten into mathenv/1.".
+
+:- test rawtext(D, T) : (
+       D = idx_cite([cite_item(localnum_label(_), "knuth84")])
+   ) => (T = "[knuth84]") + not_fails
+   # "A citation contributes its key.".
+
+:- test rawtext(D, T) : (
+       D = idx_cite([cite_item(localnum_label(_), "a"),
+                     cite_item(localnum_label(_), "b")])
+   ) => (T = "[a,b]") + not_fails
+   # "Several citations are separated by commas.".
+
+:- test rawtext(D, T) : (D = key([string_esc("RET")])) => (T = "RET") + not_fails
+   # "@key contributes its text.".
+
+:- test rawtext(D, T) : (D = footnote([string_esc("n")])) => (T = "n") + not_fails
+   # "@footnote contributes its text.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Commands that already worked").
+
+:- test rawtext(D, T) : (D = string_esc("plain")) => (T = "plain") + not_fails
+   # "Plain text.".
+
+:- test rawtext(D, T) : (D = [bf([string_esc("b")]), em([string_esc("e")]),
+                              tt([string_esc("t")]), var([string_esc("V")])])
+   => (T = "betV") + not_fails
+   # "Font commands contribute their argument.".
