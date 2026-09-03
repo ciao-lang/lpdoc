@@ -112,6 +112,7 @@ rw_command(env_('description', X), _, [infocmd("table", raw("@asis")), X, infocm
 rw_command(env_('cartouche', X),   _, [infocmd("cartouche", []), X, infocmd("end", raw("cartouche"))]) :- !.
 rw_command(env_('note', X),        _, [infocmd("cartouche", []), X, infocmd("end", raw("cartouche"))]) :- !.
 rw_command(env_('alert', X),       _, [infocmd("cartouche", []), X, infocmd("end", raw("cartouche"))]) :- !.
+rw_command(env_('quotation', X),   _, quotation(X)) :- !.
 rw_command(env_('verbatim', X),    _, [infocmd("smallexample", []), X, infocmd("end", raw("smallexample"))]) :- !.
 rw_command(item(S), _, R) :- !, % (for lists and descriptions)
     % TODO: use item_env

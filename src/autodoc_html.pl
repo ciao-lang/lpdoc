@@ -83,6 +83,7 @@ rw_command(env_('description', X), _, htmlenv(dl, X)) :- !.
 rw_command(env_('cartouche', X),   _, cartouche(X)) :- !.
 rw_command(env_('note', X), _, note(X)) :- !.
 rw_command(env_('alert', X), _, alert(X)) :- !.
+rw_command(env_('quotation', X), _, quotation(X)) :- !.
 rw_command(env_('verbatim', X),     _, htmlenv(pre, [class="lpdoc-codeblock"], X)) :- !.
 rw_command(item(S), _DocSt, NBody) :- !, % (items for lists and descriptions)
     % TODO: use item_env
@@ -273,7 +274,7 @@ rw_command(authors(AuthorRs), _DocSt, R) :- !,
 rw_command(backend_comment(_String), _DocSt, R) :- !,
     R = nop.
 rw_command(quotation(X), _DocSt, R) :- !,
-    R = htmlenv(div, X).
+    R = htmlenv(blockquote, [class="lpdoc-quote"], X).
 rw_command(left_and_right(Left, Right), _DocSt, R) :- !,
     R = [htmlenv(span, [class="lpdoc-on-right"], Right),
          htmlenv(span, Left)].
