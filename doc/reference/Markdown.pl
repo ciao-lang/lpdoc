@@ -48,6 +48,15 @@ produces the following results:
 Text can be _emphasized_ (*emphasized*) or __bold__ (**bold**).
 @end{note}
 
+Emphasis can be nested, either way round:
+```
+  *Aristotle **likes** cookies, and* **Plato *approves*, too**.
+```
+
+@begin{note}
+*Aristotle **likes** cookies, and* **Plato *approves*, too**.
+@end{note}
+
 @subsection{Paragraphs}
 
 Paragraphs are break by blank lines, as follows:
