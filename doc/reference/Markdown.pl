@@ -145,6 +145,56 @@ produces the following result:
 A @tt{>} that is not meant to begin a quotation can be escaped as
 @tt{@@>}. Lines inside code blocks are of course left alone.
 
+@subsection{Tables}
+
+A line beginning with @tt{|} is a table row, whose cells are separated
+by @tt{|}; a trailing @tt{|} is optional. A row made up of dashes,
+such as @tt{|---|---|}, is a separator row: it turns the row above it
+into the header of the table, and sets the alignment of each column,
+written @tt{:---} for left, @tt{:---:} for centered and @tt{---:} for
+right:
+
+```
+| Name  | Age | Score |
+|-------|:---:|------:|
+| Alice | 30  | 95    |
+| Bob   | 25  | 88    |
+```
+
+produces the following result:
+
+@begin{note}
+| Name  | Age | Score |
+|-------|:---:|------:|
+| Alice | 30  | 95    |
+| Bob   | 25  | 88    |
+@end{note}
+
+Only the html back-end renders the alignment: texinfo and man have no
+notion of column width or alignment, and set every cell flush left.
+
+The cells hold markdown of their own. A literal @tt{|} inside a cell
+is written with a backslash before it, as in the last row below:
+
+```
+| Who   | Note                |
+|-------|---------------------|
+| Alice | **bold** and `code` |
+| Bob   | a \\| inside a cell   |
+```
+
+@begin{note}
+| Who   | Note                |
+|-------|---------------------|
+| Alice | **bold** and `code` |
+| Bob   | a \\| inside a cell   |
+@end{note}
+
+The separator row can be left out, in which case the table has no
+header row and all columns are left-aligned. A row may also have more
+or fewer cells than the header; the cells are used as written, and no
+attempt is made to pad the row.
+
 @subsection{Lists}
 
 Lists are composed of lines beginning with @tt{-} items, which can be
