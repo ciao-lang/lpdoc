@@ -36,7 +36,7 @@ rw_command(sp(NS), _, NewAll) :- !,
     N1 is N+1,
     ascii_blank_lines(N1, NewCommand),
     NewAll = raw(NewCommand).
-rw_command(linebreak,              _, [raw_fc, raw_nleb]) :- !.
+rw_command(linebreak,              _, [raw_fc, raw(".br"), raw_nl]) :- !.
 rw_command(p(""),                  _, [raw_fc, raw_nleb]) :- !.
 rw_command(noindent(""),           _, []) :- !.
 rw_command(mathenv(S),             _, [raw(S)]) :- !. % TODO: not supported
@@ -76,6 +76,25 @@ rw_command(today(""),              _, raw("\*(td")) :- !.
 rw_command(hfill(""),              _, []) :- !.
 rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     ascii_hrule(Rule).
+% Plain, unaligned text: there is no column width to compute here
+% (same reason texinfo cannot either. Because of texinfo the
+% header/body row choice has to be made at the row level rather than
+% per cell.
+rw_command(table_grouped(X), _, [raw_fc, X, raw_nl]) :- !.
+rw_command(row(X0),    _, R) :- !, man_sep_join(X0, X), R = [raw_fc, X, raw_nl].
+rw_command(hrow(X0), _, R) :- !, man_sep_join(X0, X), R = [raw_fc, X, raw_nl].
+rw_command(cell(X),   _, X) :- !.
+rw_command(cellc(X),  _, X) :- !.
+rw_command(cellr(X),  _, X) :- !.
+rw_command(hcell(X),  _, X) :- !.
+rw_command(hcellc(X), _, X) :- !.
+rw_command(hcellr(X), _, X) :- !.
+
+% Join a row's already-rewritten cell results with two spaces between
+% them (not before the first or after the last).
+man_sep_join([], []).
+man_sep_join([X], [X]) :- !.
+man_sep_join([X|Xs], [X, raw("  ")|Ys]) :- man_sep_join(Xs, Ys).
 rw_command('`'([X]),               _, raw([X, 0'\\, 0'*, 0'`])) :- !.
 rw_command(''''([X]),              _, raw([X, 0'\\, 0'*, 0''])) :- !.
  % NOTE: Escaped ^ due to fsyntax!
