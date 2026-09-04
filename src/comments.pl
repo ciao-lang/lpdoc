@@ -910,6 +910,29 @@ escapeseq --> "@{"
    @item{@tt{@@end@{quotation@}}} @cindex{@@end@{quotation@} command}
    marks the end of the quotation.
 
+   @item{@tt{@@begin@{table@}}} @cindex{@@begin@{table@} command}
+   marks the beginning of a @index{table}. Rows are written one after
+   another: a row that starts with @tt{@@hrow} is a @index{header row},
+   any other row needs no marker of its own, and every row is ended by
+   @tt{@@br}. Within a row, cells are separated by @tt{@@&}. Cell text
+   needs no command either (it becomes an @tt{@@cell}, or an
+   @tt{@@hcell} in a header row): write
+   @tt{@@cellc@{}@em{text}@tt{@}} or @tt{@@cellr@{}@em{text}@tt{@}}
+   (and @tt{@@hcellc}, @tt{@@hcellr} in a header row) only to center or
+   right-align an individual cell. Alignment is honoured by the html
+   back-end; texinfo and man have no notion of column alignment and set
+   every cell flush left. There are worked examples in
+   @tt{examples/example_tables.pl} in the @apl{lpdoc} distribution.
+
+   @item{@tt{@@hrow}} @cindex{@@hrow command} starts a @index{header
+   row} in a table. Takes no argument, and is written without braces.
+
+   @item{@tt{@@&}} @cindex{@@& command} separates two @index{cells in a
+   table row}. Takes no argument, and is written without braces.
+
+   @item{@tt{@@end@{table@}}} @cindex{@@end@{table@} command} marks
+   the end of a table.
+
    @item{@tt{@@section@{}@em{text}@tt{@}}} @cindex{@@section command}
    starts a @index{section} whose title is @em{text}. Due to a limitation of
    the @apl{info} format, do not use @tt{:} or @tt{-} or @tt{,} in
@@ -956,6 +979,13 @@ escapeseq --> "@{"
    on both sides. Takes no argument. In markdown, a line on its own
    made up of three or more @tt{-} or @tt{*} characters (and nothing
    else) has the same effect.
+
+   @item{@tt{@@br}} @cindex{@@br command} forces a @index{line break}
+   without starting a new paragraph: the text that follows continues on
+   the next line, with none of the vertical space or indentation that a
+   new paragraph would introduce. Takes no argument, and is written
+   without braces. Inside a table it marks instead the end of a row
+   (see @tt{@@begin@{table@}} above).
 
    @item{@tt{@@p}} @cindex{@@p command} forces a @index{paragraph
    break}, in the same way as leaving one or more blank lines.
