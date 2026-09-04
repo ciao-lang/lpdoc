@@ -11,7 +11,7 @@
 :- use_module(lpdoc(autodoc_state)).
 :- use_module(lpdoc(autodoc_doctree)).
 :- use_module(lpdoc(autodoc_images)).
-:- use_module(lpdoc(autodoc_aux), [ascii_blank_lines/2]).
+:- use_module(lpdoc(autodoc_aux), [ascii_blank_lines/2, ascii_hrule/1]).
 :- use_module(lpdoc(comments), [stringcommand/1]).
 %:- use_module(lpdoc(autodoc), 
 %     [version_date/2, version_numstr/2]).
@@ -74,6 +74,8 @@ rw_command('@',                    _, raw("@")) :- !.
 rw_command('\\',                   _, raw("\\")) :- !.
 rw_command(today(""),              _, raw("\*(td")) :- !.
 rw_command(hfill(""),              _, []) :- !.
+rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
+    ascii_hrule(Rule).
 rw_command('`'([X]),               _, raw([X, 0'\\, 0'*, 0'`])) :- !.
 rw_command(''''([X]),              _, raw([X, 0'\\, 0'*, 0''])) :- !.
  % NOTE: Escaped ^ due to fsyntax!

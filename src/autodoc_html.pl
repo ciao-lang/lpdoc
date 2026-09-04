@@ -109,6 +109,7 @@ rw_command('@',                   _, raw("@")) :- !.
 rw_command('\\',                  _, raw("\\")) :- !.
 rw_command(today(""),             _, R) :- !, fmt_date(R).
 rw_command(hfill(""),             _, raw("")) :- !.
+rw_command(hrule(_),              _, raw("<hr>")) :- !.
 rw_command('`'([X]),              _, raw("&"||([X|"grave;"]))) :- !.
 rw_command(''''([X]),             _, raw("&"||([X|"acute;"]))) :- !.
 % NOTE: Escaped ^ due to fsyntax!

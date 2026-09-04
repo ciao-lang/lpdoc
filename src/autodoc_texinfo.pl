@@ -21,7 +21,7 @@
 :- use_module(lpdoc(autodoc_doctree)).
 :- use_module(lpdoc(autodoc_images)).
 :- use_module(lpdoc(autodoc_settings)).
-:- use_module(lpdoc(autodoc_aux), [autodoc_process_call/3, cmd_logbase/3]).
+:- use_module(lpdoc(autodoc_aux), [autodoc_process_call/3, cmd_logbase/3, ascii_hrule/1]).
 :- use_module(library(lists),      [list_concat/2, append/3]).
 :- use_module(library(terms),      [atom_concat/2]).
 :- use_module(library(format),     [format/3]).
@@ -142,6 +142,10 @@ rw_command(item_num(S), _, R) :- !, % (for enumerations)
 % TODO: is @today here a tex command? 'infocmd' broke pdf alignment
 rw_command(today(""),       _, [raw("@today"), raw_nl]) :- !.
 %rw_command(today(""),       _, infocmd("today", [])) :- !.
+rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
+    % Texinfo has no rule primitive; a dashed line reads as one both
+    % in info (plain text) and in the tex/pdf path.
+    ascii_hrule(Rule).
 % rw_command(hfill(""),_,[if(tex, infocmd("hfill", []))]) :- !.
 rw_command(hfill(""), _, infocmd("hfill", [])) :- !.
 rw_command(iso(""),   _, raw("@key{ @bullet{} ISO @bullet{} }")) :- !.

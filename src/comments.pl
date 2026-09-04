@@ -951,6 +951,12 @@ escapeseq --> "@{"
    @em{N} @index{blank lines} of space. @cindex{space, extra lines}
    Forces also a paragraph break.
 
+   @item{@tt{@@hrule@{@}}} @cindex{@@hrule command} draws a
+   @index{horizontal rule} across the page, forcing a paragraph break
+   on both sides. Takes no argument. In markdown, a line on its own
+   made up of three or more @tt{-} or @tt{*} characters (and nothing
+   else) has the same effect.
+
    @item{@tt{@@p}} @cindex{@@p command} forces a @index{paragraph
    break}, in the same way as leaving one or more blank lines.
 
