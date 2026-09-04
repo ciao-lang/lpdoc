@@ -36,7 +36,9 @@ rw_command(sp(NS), _, NewAll) :- !,
     N1 is N+1,
     ascii_blank_lines(N1, NewCommand),
     NewAll = raw(NewCommand).
-rw_command(linebreak,              _, [raw_fc, raw(".br"), raw_nl]) :- !.
+rw_command(linebreak,              _, [raw_fc, raw_nleb]) :- !.
+% roff's .br request must sit alone on its own line.
+rw_command(br(_),                  _, [raw_fc, raw(".br"), raw_nl]) :- !.
 rw_command(p(""),                  _, [raw_fc, raw_nleb]) :- !.
 rw_command(noindent(""),           _, []) :- !.
 rw_command(mathenv(S),             _, [raw(S)]) :- !. % TODO: not supported

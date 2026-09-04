@@ -974,7 +974,11 @@ rewrite_cmd(idx_cite(Cs), DocSt, R) :- !,
 rewrite_cmd(ref(Ref), DocSt, R) :- !,
     fmt_ref(Ref, DocSt, R).
 % TODO: include here general shared internal commands
-rewrite_cmd(br(_), _DocSt, R) :- !, R = linebreak. % (a table row's own @br is consumed earlier, by table_group_rows/2)
+% (@br is rendered per backend; a table row's own @br never gets this
+% far, it is consumed earlier by table_group_rows/2. It is deliberately
+% not mapped to the linebreak icmd: linebreak is also emitted
+% internally in places that are in vertical mode, where texinfo's @*
+% would be an error.)
 rewrite_cmd('&'(_), _DocSt, R) :- !, R = raw("&"). % stray @& outside a table
 rewrite_cmd(string_esc(X), DocSt, R) :- !,
     R = raw_string(X2),

@@ -564,8 +564,19 @@ fmt_module_(DocSt, ModCommentR, Changes, Version, GlobalVers, SecProps00, DocR) 
     ( docst_filetype(DocSt, FileType),
       docst_backend(DocSt, texinfo),
       FileType = part ->
-        % TODO: Good idea?
-        CommentR = optional_cartouche(CommentR2)
+        ( has_section_env(CommentR2) ->
+            % A texinfo sectioning command cannot appear inside an
+            % environment, and the cartouche is one: boxing this
+            % comment would make tex fail on its first section.
+            docst_currmod(DocSt, CurrMod),
+            autodoc_message(warning,
+                "the comment of part ~w contains sections, so it is not "||
+                "enclosed in a cartouche (a texinfo section cannot appear "||
+                "inside an environment)", [CurrMod]),
+            CommentR = CommentR2
+        ; % TODO: Good idea?
+          CommentR = optional_cartouche(CommentR2)
+        )
     ; CommentR = CommentR2
     ),
     % Show subparts (first level of TOC subtree)
@@ -1116,13 +1127,12 @@ gen_changes_([change(Version, ChangeTextR0)|Changes], NoPatches, Cs) :-
     ),
     gen_changes_(Changes, NoPatches, Cs0).
 
-% The lower headings of a changelog entry ("### Added" and friends)
-% are nested under the version line, which is rendered as a
-% description item rather than a section. Previously these lower
-% headings were rendered as numbered subsubsections which left a hole
-% in the section numbering (e.g. 2.2.0.1) and also polluted the index
-% in texinfo/pdf. We now render them as plain headings instead:
-% unnumbered, and out of the table of contents.
+%% Version entries are rendered as items in a description (not as a
+%% section). However, the headings below ("### Added" etc.) were
+%% previously rendered as numbered subsubsections which left a hole in
+%% the section numbering (e.g. 2.2.0.1) and also polluted the index in
+%% texinfo/pdf. We now render them as plain headings instead: unnumbered,
+%% and out of the table of contents.
 mark_heading_only(R0, R) :- ( R0 = [] ; R0 = [_|_] ), !,
     mark_heading_only_(R0, R).
 mark_heading_only(section_env(SecProps, Label, TitleR, Body0), R) :- !,
@@ -1181,6 +1191,17 @@ nonbody_props(Special, Sub, DocSt, SecProps, SectLabel) :-
 %       later)
 add_lines(R0) := R :- doctree_is_empty(R0), !, R = R0.
 add_lines(R0) := R :- R = [raw_nl, R0, linebreak].
+
+% Does this doctree contain a section anywhere inside it? (see the use
+% of optional_cartouche/1 in fmt_module_/7)
+has_section_env(R) :- var(R), !, fail.
+has_section_env(section_env(_,_,_,_)) :- !.
+has_section_env([X|Xs]) :- !,
+    ( has_section_env(X) -> true ; has_section_env(Xs) ).
+has_section_env(R) :-
+    functor(R, _, A), A > 0,
+    R =.. [_|Args],
+    has_section_env(Args).
 
 % Remove the text detailing the author contribution
 % TODO: Not documented!
