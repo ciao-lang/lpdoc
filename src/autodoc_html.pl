@@ -177,13 +177,6 @@ rw_command(image_auto(IFile0, Opts), DocSt, NBody) :- !,
       NBody = [htmlenv(tt, [raw("[ Image: "),raw(IFile0),raw(" ]<br //>")])]
       % NBody = [raw("[ Image: "),raw(IFile0),raw(" ]<br //>")]
     ).
-% An empty width or height is left out of the tag altogether, so that
-% the browser derives it from the other one and the image keeps its
-% aspect ratio. Giving both fixes the size, even if that distorts it.
-html_img_size(_Name, "", R) :- !, R = [].
-html_img_size(Name, Value, R) :-
-    R = [raw(" "), raw(Name), raw("="""), raw(Value), raw("""")].
-
 rw_command(bf(Body),  _DocSt, R) :- !, R = htmlenv(strong, Body).
 rw_command(em(Body),  _DocSt, R) :- !, R = htmlenv(em, Body).
 rw_command(tt(Body),  _DocSt, R) :- !, R = htmlenv(tt, Body).
@@ -346,6 +339,13 @@ rw_command(simple_link(Style, Label, Link, Title), DocSt, R) :- !,
 rw_command(X, DocSt, _R) :- !,
     docst_currmod(DocSt, Name),
     throw(error(not_in_domain_rw_command(html, Name, X), rw_command/3)).
+
+% An empty width or height is left out of the tag altogether, so that
+% the browser derives it from the other one and the image keeps its
+% aspect ratio. Giving both fixes the size, even if that distorts it.
+html_img_size(_Name, "", R) :- !, R = [].
+html_img_size(Name, Value, R) :-
+    R = [raw(" "), raw(Name), raw("="""), raw(Value), raw("""")].
 
 fmt_usage_decl(HeadR, UsageDecl) :-
     ( doctree_is_empty(HeadR) -> UsageDecl = []

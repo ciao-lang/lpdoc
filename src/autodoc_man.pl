@@ -89,12 +89,6 @@ rw_command(cellr(X),  _, X) :- !.
 rw_command(hcell(X),  _, X) :- !.
 rw_command(hcellc(X), _, X) :- !.
 rw_command(hcellr(X), _, X) :- !.
-
-% Join a row's already-rewritten cell results with two spaces between
-% them (not before the first or after the last).
-man_sep_join([], []).
-man_sep_join([X], [X]) :- !.
-man_sep_join([X|Xs], [X, raw("  ")|Ys]) :- man_sep_join(Xs, Ys).
 rw_command('`'([X]),               _, raw([X, 0'\\, 0'*, 0'`])) :- !.
 rw_command(''''([X]),              _, raw([X, 0'\\, 0'*, 0''])) :- !.
  % NOTE: Escaped ^ due to fsyntax!
@@ -170,6 +164,12 @@ rw_command_body(key(Body), "B",          Body) :- !.
 rw_command_body(var(Body), "I",          Body) :- !.
 rw_command_body(missing_link(Text), "I", R) :- !, R = raw(Text).
 rw_command_body(ref_link(_Link, Text), "I", R) :- !, R = raw(Text).
+
+% Join a row's already-rewritten cell results with two spaces between
+% them (not before the first or after the last).
+man_sep_join([], []).
+man_sep_join([X], [X]) :- !.
+man_sep_join([X|Xs], [X, raw("  ")|Ys]) :- man_sep_join(Xs, Ys).
 
 fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, CopyrightR, DocSt, R) :-
     ( version_date(Version, Date),
