@@ -277,7 +277,14 @@ rw_command(hfill, _DocSt, R) :- !, % vertical space
 % @* is texinfo's own forced-line-break-without-new-paragraph command;
 % a plain newline in the generated .texi would not do (texinfo fills
 % and reflows ordinary prose regardless of source line breaks).
-rw_command(linebreak,        _, [raw("@*"), raw_nl]) :- !.
+rw_command(linebreak,        _, [raw_fc, raw_nleb]) :- !.
+% @* is texinfo's forced line break within a paragraph (a plain newline
+% in the .texi would be reflowed away). Note it is only valid in
+% horizontal mode, which is why the linebreak icmd above does not use
+% it: that one is also emitted after block environments, i.e. in
+% vertical mode, where @* raises "You can't use @unskip in vertical
+% mode".
+rw_command(br(_),            _, [raw("@*"), raw_nl]) :- !.
 rw_command(subsection_title(Xs), _DocSt, R) :- !,
     R = infoenv("strong", Xs).
 rw_command(twocolumns(X), _DocSt, R) :- !, R = X. % ignore
