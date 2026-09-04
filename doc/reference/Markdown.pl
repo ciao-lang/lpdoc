@@ -84,6 +84,42 @@ This paragraph ends here.
 The last new paragraph. This paragraph ends here.
 @end{note}
 
+@subsection{Dashes and rules}
+
+@tt{--} produces an en-dash and @tt{---} an em-dash. A sequence of
+more than three @tt{-} is also treated as an em-dash.  A single
+@tt{-}, as in a hyphenated word, is left as is.  Can be escaped
+(@tt{@@-})
+
+```
+An en--dash, an em---dash, and a plain, hyphenated well-known word.
+Escaped: @-@-@- stays three literal hyphens.
+```
+
+@begin{note}
+An en--dash, an em---dash, and a plain, hyphenated well-known word.
+Escaped: @-@-@- stays three literal hyphens.
+@end{note}
+
+A line on its own made up of three or more @tt{-} or @tt{*} characters
+(and nothing else) is a horizontal rule:
+
+```
+Above the rule.
+
+---
+
+Below the rule.
+```
+
+@begin{note}
+Above the rule.
+
+---
+
+Below the rule.
+@end{note}
+
 @subsection{Quotations}
 
 Lines beginning with @tt{>} are set as a quotation. Consecutive lines

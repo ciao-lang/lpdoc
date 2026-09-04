@@ -50,6 +50,16 @@ ascii_blank_lines(N,[0'\n | R]) :-
     N1 is N-1,
     ascii_blank_lines(N1,R).
 
+% A line of N dashes (for backends with no rule primitive of their
+% own, e.g., texinfo/info, man).
+:- export(ascii_hrule/1).
+ascii_hrule(R) :- ascii_hrule_(70, R).
+
+ascii_hrule_(0, "") :- !.
+ascii_hrule_(N, [0'-|R]) :-
+    N1 is N-1,
+    ascii_hrule_(N1, R).
+
 % ---------------------------------------------------------------------------
 
 :- use_module(library(logged_process), [logged_process_call/3]).

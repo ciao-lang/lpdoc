@@ -105,6 +105,7 @@ cmd_type('\\') :- !.
 cmd_type(today(s)) :- !.
 cmd_type(version(s)) :- !.
 cmd_type(hfill(s)) :- !.
+cmd_type(hrule(s)) :- !. % A horizontal rule (no argument; write @hrule{}).
 cmd_type(iso(s)) :- !.
 cmd_type('`'(s)) :- !.
 cmd_type(''''(s)) :- !.
