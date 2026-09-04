@@ -16,7 +16,7 @@
 :- use_module(library(operators)).
 :- use_module(library(format)).
 :- use_module(library(pathnames), [path_basename/2]).
-:- use_module(library(lists), [member/2]).
+:- use_module(library(lists), [member/2, append/3, reverse/2]).
 
 % Local libraries
 :- use_module(lpdoc(autodoc_state)).
@@ -128,6 +128,25 @@ cmd_type(em(d)) :- !.
 cmd_type(tt(d)) :- !.
 cmd_type(key(d)) :- !.
 cmd_type(var(d)) :- !.
+% Tables (@begin{table} ... @end{table}).  Cells are separated by @&
+% and end in @br. @hrow starts a header row. If cell text is bare it
+% is assumed to be wrapped in @cell{...} (or @hcell inside
+% @hrow). @cellr{...} and @hcellr{...}  make cells right-justified.
+% table_group_rows/2 (called from rewrite_command_/3) turns the flat,
+% as-parsed body into a list of hrow(CellList)/row(CellList) terms,
+% consuming @br/@& in the process, before normal bottom-up rewriting
+% sees the cells.
+cmd_type(hrow(d)) :- !.
+cmd_type(cell(d)) :- !.
+cmd_type(cellc(d)) :- !.
+cmd_type(cellr(d)) :- !.
+cmd_type(hcell(d)) :- !.
+cmd_type(hcellc(d)) :- !.
+cmd_type(hcellr(d)) :- !.
+% Row terminator, also usable on its own as a general forced line break
+% (-> linebreak icmd). A stray @& outside a table just prints as "&".
+cmd_type(br(s)) :- !.
+cmd_type('&'(s)) :- !.
 %% Refs to nodes / sections / chapter --some chars not allowed.
 cmd_type(ref(d)) :- !.
 %% Accents, etc.
@@ -224,6 +243,8 @@ icmd_type(idx_cite(t)). % indexed citations (list of cite_item/2 inside, each wi
 icmd_type(backend_include_component(t)).
 icmd_type(hfill).
 icmd_type(linebreak). % break the current line (should it be like "@p @noindent"?)
+icmd_type(row(d)). % a table body row; only built by table_group_rows/2, never parsed directly
+icmd_type(table_grouped(d)). % a table body after table_group_rows/2 has split it into hrow(_)/row(_)
 % a line formatted like subsection titles (bigger/stronger fonts)
 % TODO: good idea? use real sections instead?
 icmd_type(subsection_title(d)).
@@ -402,6 +423,9 @@ doctokens(_). % TODO: define
 %   level(L): section at level L
 %   with_parent: section label appended with parent base
 %   unnumbered: special unnumbered section
+%   heading_only: a heading at level(L), with no section number and no
+%     entry in the table of contents (unlike unnumbered, which is still
+%     listed there)
 %   file_top_section: first section in the file (may require special translation)
 % TODO: finish
 
@@ -856,6 +880,14 @@ rewrite_command_(env_('enumerate', Body0), DocSt, R) :-
     ; R2 = env_('enumerate', Body)
     ),
     rewrite_command_(R2, DocSt, R).
+% Group a table's raw body into hrow(_)/row(_) terms: split on @br
+% into rows, treat leading @hrow marking a header row, split each row
+% on @& into cells, and default an simple cell to @cell/@hcell
+% (explicit @cellr{...} etc. is left untouched). @br/@hrow/@& are
+% consumed here and never reach rewriting themselves.
+rewrite_command_(env_('table', Body0), DocSt, R) :- !,
+    table_group_rows(Body0, Rows),
+    rewrite_command_(table_grouped(Rows), DocSt, R).
 rewrite_command_(Command, DocSt, NewCommand2) :-
     functor(Command, Cmd, A),
     functor(BT, Cmd, A),
@@ -942,6 +974,8 @@ rewrite_cmd(idx_cite(Cs), DocSt, R) :- !,
 rewrite_cmd(ref(Ref), DocSt, R) :- !,
     fmt_ref(Ref, DocSt, R).
 % TODO: include here general shared internal commands
+rewrite_cmd(br(_), _DocSt, R) :- !, R = linebreak. % (a table row's own @br is consumed earlier, by table_group_rows/2)
+rewrite_cmd('&'(_), _DocSt, R) :- !, R = raw("&"). % stray @& outside a table
 rewrite_cmd(string_esc(X), DocSt, R) :- !,
     R = raw_string(X2),
     escape_string(normal, X, DocSt, X2).
@@ -1001,6 +1035,107 @@ item_to_item_num(item(S0), DocSt, B) :- !,
     B = item_num(S),
     doctree_to_rawtext(S0, DocSt, S).
 item_to_item_num(A, _, A).
+
+% ---------------------------------------------------------------------------
+% Table row/cell grouping (see rewrite_command_/3 for env_('table', _)).
+
+table_group_rows(Body0, Rows) :-
+    table_drop_pbreaks(Body0, Body1),
+    table_split_on(Body1, br([]), Segments0),
+    table_drop_trailing_empty(Segments0, Segments1),
+    table_drop_empty_segs(Segments1, Segments),
+    table_classify_rows(Segments, Rows).
+
+table_drop_pbreaks([], []).
+table_drop_pbreaks([X|Xs], Ys) :- X == p(""), !, table_drop_pbreaks(Xs, Ys).
+table_drop_pbreaks([X|Xs], [X|Ys]) :- table_drop_pbreaks(Xs, Ys).
+
+% Drop one legitimate trailing empty segment (a proper "... @br" right
+% before @end{table}); a forgotten trailing @br is fine (the last
+% segment is then the last row's content, and is kept as-is).
+table_drop_trailing_empty(Segments0, Segments) :-
+    append(Init, [Last], Segments0), Last == [], !,
+    Segments = Init.
+table_drop_trailing_empty(Segments, Segments).
+
+% Ignore any other empty segment (e.g. a stray doubled @br).
+table_drop_empty_segs([], []).
+table_drop_empty_segs([Seg|Segs], Segs2) :- Seg == [], !, table_drop_empty_segs(Segs, Segs2).
+table_drop_empty_segs([Seg|Segs], [Seg|Segs2]) :- table_drop_empty_segs(Segs, Segs2).
+
+% Split Xs into segments separated by (and not containing) Marker.
+table_split_on(Xs, Marker, Segments) :-
+    table_split_on_(Xs, Marker, [], Segments).
+
+table_split_on_([], _Marker, Acc, [Seg]) :- reverse(Acc, Seg).
+table_split_on_([X|Xs], Marker, Acc, Segments) :-
+    ( X == Marker ->
+        reverse(Acc, Seg),
+        Segments = [Seg|Segments1],
+        table_split_on_(Xs, Marker, [], Segments1)
+    ; table_split_on_(Xs, Marker, [X|Acc], Segments)
+    ).
+
+table_classify_rows([], []).
+table_classify_rows([Seg0|Segs], [Row|Rows]) :-
+    table_trim(Seg0, Seg), % e.g. the newline after "@begin{table}", before @hrow
+    table_classify_row(Seg, Row),
+    table_classify_rows(Segs, Rows).
+
+table_classify_row([hrow([])|Rest], hrow(Cells)) :- !,
+    table_split_on(Rest, '&'([]), CellSegs0),
+    table_trim_each(CellSegs0, CellSegs),
+    table_wrap_cells(CellSegs, hcell, Cells).
+table_classify_row(Segment, row(Cells)) :-
+    table_split_on(Segment, '&'([]), CellSegs0),
+    table_trim_each(CellSegs0, CellSegs),
+    table_wrap_cells(CellSegs, cell, Cells).
+
+% A cell segment already headed by an explicit cell-family command (an
+% alignment override, e.g. @cellr{...}) is left as-is; a bare segment
+% gets the row's default (cell, or hcell inside a header row).
+table_wrap_cells([], _DefCmd, []).
+table_wrap_cells([[X]|Segs], DefCmd, [X|Cells]) :- table_explicit_cell(X), !,
+    table_wrap_cells(Segs, DefCmd, Cells).
+table_wrap_cells([Seg|Segs], DefCmd, [Cell|Cells]) :-
+    Cell =.. [DefCmd, Seg],
+    table_wrap_cells(Segs, DefCmd, Cells).
+
+table_explicit_cell(cell(_)).
+table_explicit_cell(hcell(_)).
+table_explicit_cell(cellc(_)).
+table_explicit_cell(cellr(_)).
+table_explicit_cell(hcellc(_)).
+table_explicit_cell(hcellr(_)).
+
+% Drop leading/trailing whitespace-only text tokens (e.g. the newline
+% that naturally falls between "@begin{table}" and "@hrow", or between
+% "@br" and the next row/cell) -- without this, such a token would
+% throw off the [hrow([])|Rest] header check above, or an explicit
+% cell-family command's single-element check.
+table_trim_each([], []).
+table_trim_each([Seg0|Segs0], [Seg|Segs]) :-
+    table_trim(Seg0, Seg),
+    table_trim_each(Segs0, Segs).
+
+table_trim(Xs0, Xs) :-
+    table_trim_leading(Xs0, Xs1),
+    reverse(Xs1, Rs1),
+    table_trim_leading(Rs1, Rs),
+    reverse(Rs, Xs).
+
+table_trim_leading([X|Xs], Ys) :- table_ws_token(X), !, table_trim_leading(Xs, Ys).
+table_trim_leading(Xs, Xs).
+
+table_ws_token(string_esc(Codes)) :- table_all_blank(Codes).
+table_ws_token(string_verb(Codes)) :- table_all_blank(Codes).
+
+table_all_blank([]).
+table_all_blank([C|Cs]) :- table_blank_code(C), table_all_blank(Cs).
+
+table_blank_code(0' ).
+table_blank_code(0'\t).
+table_blank_code(0'\n).
 
 % ---------------------------------------------------------------------------
 

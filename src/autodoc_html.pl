@@ -85,6 +85,15 @@ rw_command(env_('note', X), _, note(X)) :- !.
 rw_command(env_('alert', X), _, alert(X)) :- !.
 rw_command(env_('quotation', X), _, quotation(X)) :- !.
 rw_command(env_('verbatim', X),     _, htmlenv(pre, [class="lpdoc-codeblock"], X)) :- !.
+rw_command(table_grouped(X), _, htmlenv(table, [class="lpdoc-table"], X)) :- !.
+rw_command(row(X),    _, htmlenv(tr, X)) :- !.
+rw_command(hrow(X), _, htmlenv(tr, X)) :- !.
+rw_command(cell(X),  _, htmlenv(td, X)) :- !.
+rw_command(cellc(X), _, htmlenv(td, [style="text-align: center"], X)) :- !.
+rw_command(cellr(X), _, htmlenv(td, [style="text-align: right"], X)) :- !.
+rw_command(hcell(X),  _, htmlenv(th, X)) :- !.
+rw_command(hcellc(X), _, htmlenv(th, [style="text-align: center"], X)) :- !.
+rw_command(hcellr(X), _, htmlenv(th, [style="text-align: right"], X)) :- !.
 rw_command(item(S), _DocSt, NBody) :- !, % (items for lists and descriptions)
     % TODO: use item_env
     ( doctree_is_empty(S) ->

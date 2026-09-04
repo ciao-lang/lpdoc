@@ -146,6 +146,31 @@ rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     % Texinfo has no rule primitive; a dashed line reads as one both
     % in info (plain text) and in the tex/pdf path.
     ascii_hrule(Rule).
+% A fixed, 10-column width template (exact content-measured template
+% not available here (would have to measure cell widths in
+% autodoc_doctree.pl). Verified with makeinfo that unused trailing
+% template columns are harmless for a narrower table.
+rw_command(table_grouped(X), _, R) :- !,
+    R = infoenv("multitable", raw("{aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa} {aaaaaaaaaaaaaaaaaaaa}"), X).
+% infocmd(Cmd, X) (not the bare, argument-less form) puts X -- the
+% row's cells, @tab-joined below -- directly after "@item " on the same
+% line. The header/body choice has to be made here, at the row level:
+% by the time this clause runs the cells (X0) are already rewritten
+% into plain texinfo text, one list element per original cell/hcell
+% (see rewrite_cmd_args/4), so there is no cell/hcell structure left to
+% inspect (see table_group_rows/2's own comment, in autodoc_doctree.pl)
+% -- hence @item/@headitem is picked from how the row itself was
+% written (plain vs @hrow), not from its cells.
+rw_command(row(X0),    _, R) :- !, texinfo_tab_join(X0, X), R = infocmd("item", X).
+rw_command(hrow(X0), _, R) :- !, texinfo_tab_join(X0, X), R = infocmd("headitem", X).
+% Alignment has no @multitable equivalent; cellc/cellr/hcellc/hcellr
+% fall back to plain cells here (html is where alignment shows).
+rw_command(cell(X),   _, R) :- !, R = X.
+rw_command(cellc(X),  _, R) :- !, R = X.
+rw_command(cellr(X),  _, R) :- !, R = X.
+rw_command(hcell(X),  _, R) :- !, R = X.
+rw_command(hcellc(X), _, R) :- !, R = X.
+rw_command(hcellr(X), _, R) :- !, R = X.
 % rw_command(hfill(""),_,[if(tex, infocmd("hfill", []))]) :- !.
 rw_command(hfill(""), _, infocmd("hfill", [])) :- !.
 rw_command(iso(""),   _, raw("@key{ @bullet{} ISO @bullet{} }")) :- !.
@@ -249,7 +274,10 @@ rw_command(backend_include_component(Name), _DocSt, R) :- !,
 rw_command(hfill, _DocSt, R) :- !, % vertical space
     %% some versions of makeinfo do not seem to like @hfill... 
     R = if(tex, infocmd("hfill")).
-rw_command(linebreak,        _, [raw_fc, raw_nleb]) :- !.
+% @* is texinfo's own forced-line-break-without-new-paragraph command;
+% a plain newline in the generated .texi would not do (texinfo fills
+% and reflows ordinary prose regardless of source line breaks).
+rw_command(linebreak,        _, [raw("@*"), raw_nl]) :- !.
 rw_command(subsection_title(Xs), _DocSt, R) :- !,
     R = infoenv("strong", Xs).
 rw_command(twocolumns(X), _DocSt, R) :- !, R = X. % ignore
@@ -322,11 +350,15 @@ rw_command(pred_in_toc(PN, Type), _DocSt, R) :-
     % (only in the tex version)
     PN = F/A,
     format_to_string("~w (~w)", [F/A, Type], S),
+    % Reaches into texinfo.tex internals: @writetocentry{Type}{Title}{Number}
+    % writes a @<Type>entry into the .toc itself (it does its own @edef/@write,
+    % so no @noexpand/@realbackslash dance is needed here). Both the entry name
+    % and this arity are tied to the texinfo.tex shipped in ../etc: before
+    % 2025-01-31 it was @writetocentry{@realbackslash unnumbsubsubsecentry{...}},
+    % taking a single argument.
     R = if(tex, [
-          raw_fc, raw("@edef@temp{@noexpand@writetocentry{"),
-          raw("@realbackslash unnumbsubsubsecentry{"),
-          string_esc(S), raw("}}}"), raw_nleb,
-          raw_fc, raw("@temp"), raw_nleb]).
+          raw_fc, raw("@writetocentry{unnsubsubsec}{"),
+          string_esc(S), raw("}{}"), raw_nleb]).
 rw_command(left_and_right(Left, Right), _DocSt, R) :- !,
     R = [Left, hfill, Right].
 rw_command(navigation_env(_, _), _DocSt, R) :- !, R = [].
@@ -414,6 +446,12 @@ rw_command_body('j'(""),       "dotless",      raw("j")) :- !.
 rw_command_body(copyright(""), "copyright",    raw("")) :- !.
 rw_command_body(bullet(""),    "bullet",       raw("")) :- !.
 rw_command_body(result(""),    "result",       raw("")) :- !.
+
+% Join a row's already-rewritten cell results with " @tab " between
+% them (not before the first or after the last).
+texinfo_tab_join([], []).
+texinfo_tab_join([X], [X]) :- !.
+texinfo_tab_join([X|Xs], [X, raw(" @tab ")|Ys]) :- texinfo_tab_join(Xs, Ys).
 
 build_texinfo_image_command(IFile,Opts,NBody) :- 
     ( Opts = [] ->
@@ -677,7 +715,22 @@ get_nodename(localnum_label(SectLabel0), SectLabel) :- !,
 
 % TODO: there are many other commands in info
 fmt_structuring(SecProps, TitleR, R) :-
-    ( section_prop(unnumbered, SecProps) -> Cmd = "unnumbered"
+    ( section_prop(heading_only, SecProps) ->
+        % A plain heading: no number, and no .toc entry. The texinfo
+        % numbered @...secentry macros track section-number widths for
+        % the table of contents, and they assume no level is skipped,
+        % so a numbered heading nested under a skipped level (as the
+        % ones inside a changelog entry are) breaks that measuring pass.
+        ( section_prop(level(HLevel), SecProps) -> true
+        ; throw(error(no_level_prop(SecProps), fmt_structuring/3))
+        ),
+        ( HLevel = 1 -> Cmd = "chapheading"
+        ; HLevel = 2 -> Cmd = "heading"
+        ; HLevel = 3 -> Cmd = "subheading"
+        ; HLevel = 4 -> Cmd = "subsubheading"
+        ; throw(error(bad_level(HLevel), fmt_structuring/3))
+        )
+    ; section_prop(unnumbered, SecProps) -> Cmd = "unnumbered"
     ; section_prop(level(Level), SecProps) ->
         ( Level = 1 -> Cmd = "chapter"
         ; Level = 2 -> Cmd = "section"

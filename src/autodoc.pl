@@ -1104,16 +1104,36 @@ gen_changes(Xs, NoPatches, R) :-
     R = description_env(Items).
 
 gen_changes_([], _, []).
-gen_changes_([change(Version, ChangeTextR)|Changes], NoPatches, Cs) :-
+gen_changes_([change(Version, ChangeTextR0)|Changes], NoPatches, Cs) :-
     ( ( NoPatches = yes, version_patch(Version, 0)
       ; NoPatches = no
       ) ->
         version_string(Version, VersionStr),
         Cs = [C|Cs0],
+        mark_heading_only(ChangeTextR0, ChangeTextR),
         C = [item(bf(string_esc("Version "||VersionStr))), ChangeTextR]
     ; Cs = Cs0
     ),
     gen_changes_(Changes, NoPatches, Cs0).
+
+% The lower headings of a changelog entry ("### Added" and friends)
+% are nested under the version line, which is rendered as a
+% description item rather than a section. Previously these lower
+% headings were rendered as numbered subsubsections which left a hole
+% in the section numbering (e.g. 2.2.0.1) and also polluted the index
+% in texinfo/pdf. We now render them as plain headings instead:
+% unnumbered, and out of the table of contents.
+mark_heading_only(R0, R) :- ( R0 = [] ; R0 = [_|_] ), !,
+    mark_heading_only_(R0, R).
+mark_heading_only(section_env(SecProps, Label, TitleR, Body0), R) :- !,
+    mark_heading_only(Body0, Body),
+    R = section_env([heading_only|SecProps], Label, TitleR, Body).
+mark_heading_only(R, R).
+
+mark_heading_only_([], []).
+mark_heading_only_([X|Xs], [Y|Ys]) :-
+    mark_heading_only(X, Y),
+    mark_heading_only_(Xs, Ys).
 
 % ---------------------------------------------------------------------------
 
