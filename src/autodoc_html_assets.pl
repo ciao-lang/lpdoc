@@ -13,6 +13,7 @@
 
 :- use_module(lpdoc(autodoc_messages), [autodoc_message/2, autodoc_message/3]).
 :- use_module(lpdoc(autodoc_settings)).
+:- use_module(library(bundle/bundle_flags), [current_bundle_flag/2]).
 :- use_module(lpdoc(autodoc_filesystem)).
 
 % ---------------------------------------------------------------------------
@@ -93,8 +94,9 @@ prepare_mathjax :-
     maybe_symlink_mathjax.
 
 maybe_symlink_mathjax :-
-    ( has_mathjax(JS) ->
-        % Create a symlink to MathJax (see @pred{using_mathtax})
+    ( has_mathjax(local(JS)) ->
+        % Create a symlink to MathJax (see @pred{using_mathtax}). Only
+        % a local copy needs this; a URL is used as it is.
         path_split(JS, JSDir, _),
         absfile_for_aux('MathJax', html, JSLink),
         copy_file(JSDir, JSLink, [overwrite, symlink])
@@ -109,27 +111,62 @@ maybe_symlink_mathjax :-
 % TODO: This may not work in all cases, but avoids cumbersome
 %       configurations.
 using_mathjax(JS) :-
-    ( has_mathjax(_) ->
+    ( has_mathjax(local(_)) ->
         % Uses the symbolic link created in @pred{prepare_mathjax}
         JS = 'MathJax/MathJax.js'
+    ; has_mathjax(url(URL)) ->
+        JS = URL
     ; fail
     ).
 
 :- data has_mathjax/1.
 
+% Where MathJax comes from, most specific first:
+%
+%   1. the `mathjax_url` doccfg setting, if present, for one document;
+%   2. the `mathjax_url` bundle flag, the machine-wide default, which is
+%      a CDN so that nothing has to be installed (default);
+%   3. a local copy under ~/public_html/, used when the URL is set to ''
+%      (allows building without network access).
+%
+% Note that lpdoc writes mathematics as <script type="math/tex">,
+% which is the MathJax 2 convention: version 3 dropped script-tag
+% input, so the URL has to be a 2.x one unless autodoc_html.pl also
+% changes how it emits math.
 detect_mathjax :-
     retractall_fact(has_mathjax(_)),
-    ( find_mathjax(JS) ->
-        % MathJax.js was found
-        assertz_fact(has_mathjax(JS))
+    ( mathjax_url(URL) ->
+        assertz_fact(has_mathjax(url(URL)))
+    ; find_mathjax(JS) ->
+        % A local MathJax.js was found
+        assertz_fact(has_mathjax(local(JS)))
     ; no_mathjax_message
     ).
 
+% The configured URL, if any is set and it is not empty
+mathjax_url(URL) :-
+    ( setting_value(mathjax_url, URL0) -> true
+    ; current_bundle_flag(lpdoc:mathjax_url, URL0) -> true
+    ; default_mathjax_url(URL0) % flag not configured (yet)
+    ),
+    \+ URL0 = '',
+    URL = URL0.
+
+% Same value as the rule_default of the mathjax_url bundle flag. It is
+% repeated here because a newly declared flag only becomes queryable
+% once the bundle is configured again, and until then the default would
+% otherwise be "no MathJax at all" rather than the CDN.
+default_mathjax_url('https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js').
+
+% A warning, not a note: without MathJax every formula in the document
+% renders as nothing at all, silently, and a note is easy to miss in a
+% normal build.
 no_mathjax_message :-
-    autodoc_message(note, 
-         "No MathJax detected. In order to view formulas in the HTML output, "||
-         "please install MathJax 1.1 under your public_html/ directory. "||
-         "(http://www.mathjax.org/download/)").
+    autodoc_message(warning,
+         "No MathJax available: formulas will not be visible in the HTML "||
+         "output. Set the 'mathjax_url' setting (or the lpdoc bundle flag "||
+         "of the same name) to a MathJax 2.x URL, or install a local copy "||
+         "under your public_html/ directory.").
 
 % (fails if no mathjax.js is found)
 % TODO: This is ad-hoc, use a bundle flag
