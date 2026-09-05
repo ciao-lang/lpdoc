@@ -119,6 +119,15 @@ rw_command(env_('verbatim', X),    _, [infocmd("smallexample", []), X, infocmd("
 % one: it then survives if html is ever generated from the texinfo.
 rw_command(html_raw(X),            _, R) :- !,
     R = [infocmd("html"), X, infocmd("end", raw("html"))].
+% Side-by-side columns: uses texinfo's @multitable, which seems the
+% most appropriate for this: a one-row multitable is exactly a set of
+% columns, and it lays them out side by side both in tex/pdf and in
+% info, including code blocks.
+rw_command(columns_grouped(Ws, Cols), _, R) :- !,
+    texinfo_colfracs(Ws, Fracs),
+    texinfo_tab_join(Cols, X),
+    R = infoenv("multitable", raw(Fracs), infocmd("item", X)).
+rw_command(col(_W, X),             _, R) :- !, R = X.
 rw_command(item(S), _, R) :- !, % (for lists and descriptions)
     % TODO: use item_env
     ( doctree_is_empty(S) ->
@@ -471,6 +480,22 @@ rw_command_body(result(""),    "result",       raw("")) :- !.
 
 % Join a row's already-rewritten cell results with " @tab " between
 % them (not before the first or after the last).
+% "@columnfractions .47 .47" for [50,50]. The fractions are shrunk by a
+% twentieth so that they leave room between the columns: texinfo puts
+% no gutter of its own, and columns that add up to the full width run
+% into each other.
+texinfo_colfracs(Ws, Fracs) :-
+    texinfo_colfracs_(Ws, Fs),
+    append("@columnfractions"||[], Fs, Fracs).
+
+texinfo_colfracs_([], []).
+texinfo_colfracs_([W|Ws], Fs) :-
+    F is (W * 95) // 100,
+    C1 is 0'0 + F // 10,
+    C2 is 0'0 + F mod 10,
+    Fs = [0' , 0'., C1, C2|Fs0],
+    texinfo_colfracs_(Ws, Fs0).
+
 texinfo_tab_join([], []).
 texinfo_tab_join([X], [X]) :- !.
 texinfo_tab_join([X|Xs], [X, raw(" @tab ")|Ys]) :- texinfo_tab_join(Xs, Ys).

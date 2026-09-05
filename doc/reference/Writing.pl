@@ -141,7 +141,7 @@ these:
 @item @pred{startpage/1}: allows changing the page number of the first
   page of the manual.
 
-@item @pred{papertype/1}: allows select several paper sizes for the
+@item @pred{papertype/1}: allows selecting several paper sizes for the
   printable outputs (@tt{pdf}).
 
 @end{itemize}

@@ -114,6 +114,16 @@ rw_command(env_('verbatim', X),     _, htmlenv(pre, [class="lpdoc-codeblock"], X
 % by rewrite_command_/3, before it could be escaped). This is the escape
 % hatch for what the mark-up cannot say: a <style> block, an iframe.
 rw_command(html_raw(X),             _, X) :- !.
+% Side-by-side columns. The widths are shared out for flexible growth
+% (flex-grow class), so the gutter comes out of the gap in the
+% stylesheet rather than out of the widths the document asked
+% for. Width is an integer computed by columns_widths/2, not
+% document text, so it is safe in an attribute.
+rw_command(columns_grouped(_Ws, Cols), _, R) :- !,
+    R = htmlenv(div, [class="lpdoc-columns"], Cols).
+rw_command(col(W, X),               _, R) :- !,
+    number_codes(W, WS),
+    R = htmlenv(div, [class="lpdoc-column", style="flex-grow: "||WS], X).
 rw_command(table_grouped(X), _, htmlenv(table, [class="lpdoc-table"], X)) :- !.
 rw_command(row(X),    _, htmlenv(tr, X)) :- !.
 rw_command(hrow(X), _, htmlenv(tr, X)) :- !.
