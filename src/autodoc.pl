@@ -21,7 +21,7 @@
 % ---------------------------------------------------------------------------
 
 :- use_module(library(format), [format_to_string/3]).
-:- use_module(library(sort), [sort/2]).
+:- use_module(library(sort), [sort/2, keysort/2]).
 :- use_module(engine(stream_basic)).
 :- use_module(library(read), [read/2]).
 :- use_module(library(aggregates), [findall/3]).
@@ -267,10 +267,48 @@ get_mod_comment(DocSt, ModCommentR, Changes) :-
         parse_docstring(DocSt, Text, ContentR0),
         ContentR = ~preproc_doctree(ContentR0),
         ModCommentR0 = ContentR
-    ; ModCommentR0 = ~get_doc(module, note, DocSt)
+    ; ModCommentR0 = ~preamble_mod_doc(DocSt)
     ),
     % Extract changelog (if available)
     get_changelog(DocSt, ModCommentR0, ModCommentR, Changes).
+
+% The ":- doc(module, ...)" text that belongs at the top. Normally that
+% is all of it; in section mode only what is written ahead of the first
+% section, since the rest is placed where it was written (see
+% mod_doc_items/3).
+preamble_mod_doc(DocSt) := R :-
+    ( section_mode, first_section_pos(P0) ->
+        findall(TextR,
+                ( mod_doc_decl(Text, Loc, Pos), Pos @< P0,
+                  parse_docstring_loc(DocSt, Loc, Text, TextR)
+                ),
+                R)
+    ; R = ~get_doc(module, note, DocSt)
+    ).
+
+% The module text written from the first section onwards, as items for
+% the position-ordered stream.
+mod_doc_items(DocSt, Ps, Ps0) :-
+    ( first_section_pos(P0) ->
+        findall(Pos-item(TextR),
+                ( mod_doc_decl(Text, Loc, Pos), \+ Pos @< P0,
+                  parse_docstring_loc(DocSt, Loc, Text, TextR)
+                ),
+                Items)
+    ; Items = []
+    ),
+    append(Items, Ps0, Ps).
+
+mod_doc_decl(Text, loc(S, LB, LE), Pos) :-
+    ( clause_read(_, 1, doc(module, Text), _, S, LB, LE)
+    ; clause_read(_, 1, comment(module, Text), _, S, LB, LE)
+    ),
+    doc_pos(S, LB, Pos).
+
+first_section_pos(P) :-
+    findall(Pos, source_section(_, _, _, _, Pos), Ps),
+    Ps = [_|_],
+    sort(Ps, [P|_]).
 
 % Peek some special commands (e.g, title, in plain filetype)
 % TODO: ad-hoc... design a better way
@@ -1309,15 +1347,23 @@ doc_interface(DocSt) := R :-
     %
     % Definitions:
     %  - new declarations
-    fmt_definitions_kind(decl, "new declarations", NDecls, DocSt, DeclsR),
-    %  - any modes defined
-    fmt_definitions_kind(modedef, "new modes", NModes, DocSt, ModesR),
-    %  - exported predicates, props, etc.
-    fmt_definitions_kind(nodecl, "exports", Exports, DocSt, ExportsR),
-    %  - multifile predicates
-    fmt_definitions_kind(nodecl, "multifiles", Multifiles, DocSt, MultifilesR),
     filter_out_exports(DoInclPreds, Exports, Internals),
-    fmt_definitions_kind(_DefKind, "internals", Internals, DocSt, InternalsR),
+    ( section_mode ->
+        % The file says how it wants to be laid out: follow it, and drop
+        % the generated per-kind headings (see fmt_sectioned_defs/3).
+        fmt_sectioned_defs([g(decl, NDecls), g(modedef, NModes),
+                            g(nodecl, Exports), g(nodecl, Multifiles),
+                            g(_DefKind, Internals)], DocSt, DefsR)
+    ; fmt_definitions_kind(decl, "new declarations", NDecls, DocSt, DeclsR),
+      %  - any modes defined
+      fmt_definitions_kind(modedef, "new modes", NModes, DocSt, ModesR),
+      %  - exported predicates, props, etc.
+      fmt_definitions_kind(nodecl, "exports", Exports, DocSt, ExportsR),
+      %  - multifile predicates
+      fmt_definitions_kind(nodecl, "multifiles", Multifiles, DocSt, MultifilesR),
+      fmt_definitions_kind(_DefKind2, "internals", Internals, DocSt, InternalsR),
+      DefsR = [DeclsR, ModesR, ExportsR, MultifilesR, InternalsR]
+    ),
     %
     % Module imports (if applicable)
     ( \+ filetype_include_or_package(FileType),
@@ -1332,9 +1378,7 @@ doc_interface(DocSt) := R :-
     ; ModuleDepsR = nop
     ),
     % Everything:
-    R = [ModuleUsageR,
-         DeclsR, ModesR, ExportsR, MultifilesR, InternalsR,
-         ModuleDepsR].
+    R = [ModuleUsageR, DefsR, ModuleDepsR].
 
 def_multifile_no_internal(Base,F,A,DefType) :-
     def_multifile(Base,F,A,DefType),
@@ -1841,6 +1885,218 @@ classify_files([File|Files], Base, UFiles, SFiles, EFiles, DocSt) :-
       SFiles = SFiles0, EFiles = EFiles0
     ),
     classify_files(Files, Base, UFiles0, SFiles0, EFiles0, DocSt).
+
+%% ---------------------------------------------------------------------------
+
+:- doc(subsection, "Sections declared in the source").
+
+% A file that includes any ":- doc(section, ...)" declaration (or
+% subsection, or subsubsection) is documented in *section mode*: the
+% documentation for predicates etc. is listed in the order they are
+% written in the file rather than in export order, and the declared
+% sections are placed among them. This is for writing the
+% documentation of a file as a connected, tutorial-like text instead
+% of a fixed report of its interface. Everything ahead of the first
+% section is a preamble and gets no heading of its own, as text
+% before the first heading does in any document.
+
+% Levels match the ones the markup commands use inside a doc string. The
+% "internal" ones are for parts of a file that group code rather than
+% documentation --- typically internal predicates, which are not
+% documented --- and so are expected to end up with nothing in them.
+source_section_level(section,               2, no).
+source_section_level(subsection,            3, no).
+source_section_level(subsubsection,         4, no).
+source_section_level(internalsection,       2, yes).
+source_section_level(internalsubsection,    3, yes).
+source_section_level(internalsubsubsection, 4, yes).
+
+% A section declared in the source: its level, whether it is an internal
+% one, its title (still the raw string as written) and where it was
+% written.
+source_section(Level, Internal, Title, loc(S, LB, LE), Pos) :-
+    source_section_level(Id, Level, Internal),
+    ( clause_read(_, 1, doc(Id, Title), _, S, LB, LE)
+    ; clause_read(_, 1, comment(Id, Title), _, S, LB, LE)
+    ),
+    doc_pos(S, LB, Pos).
+
+% Is this file documented in section mode?
+section_mode :- source_section(_, _, _, _, _), !.
+
+% ---------------------------------------------------------------------------
+% Positions
+%
+% The position of something written at line L of file S is a *path* of
+% line numbers, not a single number: an item in the file being
+% documented is [L]; one at line L of a file brought in by an ":-
+% include(F)" written at line I is [I, L]; and nesting extends the
+% path. Compared lexicographically these order everything exactly as
+% if each include had been written in place, following the intuitive
+% meaning of an include.
+
+doc_pos(S, L, Pos) :-
+    doc_pos_file(S, 16, Prefix),
+    append(Prefix, [L], Pos).
+
+% The path of the file itself, by walking up the includes that bring
+% it in. The file that no include reaches is the one being documented,
+% and it ends the walk. The depth is bounded so that a cycle cannot
+% cause non-termination.
+doc_pos_file(_S, 0, []) :- !.
+doc_pos_file(S, Depth, Prefix) :-
+    ( include_site(S, Includer, Line) ->
+        Depth1 is Depth - 1,
+        doc_pos_file(Includer, Depth1, P),
+        append(P, [Line], Prefix)
+    ; Prefix = []
+    ).
+
+% File S is brought in by an ":- include(...)" written at line Line of
+% Includer. The directive keeps the spec as it was written, so it is
+% matched against the file name rather than resolved.
+include_site(S, Includer, Line) :-
+    clause_read(_, 1, include(Spec), _, Includer, Line, _),
+    spec_matches_file(Spec, S).
+
+spec_matches_file(Spec, S) :-
+    spec_name(Spec, Name),
+    path_basename(S, Base),
+    path_splitext(Base, BaseNoExt, _),
+    Name == BaseNoExt.
+
+spec_name(Spec, Name) :- var(Spec), !, Name = Spec.
+spec_name(_/B, Name) :- !, spec_name(B, Name).
+spec_name(Spec, Name) :- functor(Spec, _, 1), !, arg(1, Spec, Sub), spec_name(Sub, Name).
+spec_name(Spec, Spec).
+
+% ---------------------------------------------------------------------------
+% The position of a predicate, obtained from whichever of the things
+% that can put it in the documentation came
+% first. get_first_loc_for_pred/3 cannot be the only source: its last
+% clause leaves the location unbound, which is what happens for a
+% predicate that is only declared and never defined.
+
+% The earliest of them, not the first one that happens to succeed: a
+% predicate is documented from wherever the first thing written about
+% it is. For the usual layout this is a ":- pred" assertion and for
+% assertions-gathered-at-the-top is still that assertion.
+pred_pos(P, Pos) :-
+    findall(X, pred_pos_cand(P, X), Cands),
+    ( Cands = [] -> doc_pos_last(Pos)
+    ; sort(Cands, [Pos|_])
+    ).
+
+pred_pos_cand(F/A, Pos) :- % a clause of it
+    get_first_loc_for_pred(F, A, loc(S, LB, _)),
+    nonvar(S), nonvar(LB),
+    doc_pos(S, LB, Pos).
+pred_pos_cand(F/A, Pos) :- % an assertion about it (":- pred", ":- decl", ...)
+    functor(Head, F, A),
+    assertion_read(Head, _M, _St, _Ty, _Bo, _Di, S, LB, _),
+    nonvar(S), nonvar(LB),
+    doc_pos(S, LB, Pos).
+pred_pos_cand(P, Pos) :- % ":- doc(pred(F/A), ...)"
+    ( clause_read(_, 1, doc(pred(P), _), _, S, LB, _)
+    ; clause_read(_, 1, comment(pred(P), _), _, S, LB, _)
+    ),
+    doc_pos(S, LB, Pos).
+pred_pos_cand(P, Pos) :- % pulled in by ":- doc(doinclude, F/A)"
+    doinclude_pos(P, Pos).
+
+% Where the ":- doc(doinclude, ...)" that asks for this predicate is.
+doinclude_pos(P, Pos) :-
+    ( clause_read(_, 1, doc(doinclude, Spec), _, S, LB, _)
+    ; clause_read(_, 1, comment(doinclude, Spec), _, S, LB, _)
+    ),
+    ( Spec = P -> true ; list(Spec), member(P, Spec) ),
+    !,
+    doc_pos(S, LB, Pos).
+
+% Sorts after everything actually written in the file.
+doc_pos_last([16777216]).
+
+%% ---------------------------------------------------------------------------
+
+:- pred fmt_sectioned_defs/3 # "Lays out all the definitions of a file
+   in the order they are written, with the sections declared in the
+   source placed among them (see @pred{section_mode/0}). Definitions
+   ahead of the first section keep no heading of their own.".
+
+fmt_sectioned_defs(Groups, DocSt, R) :-
+    fmt_sectioned_items(Groups, DocSt, ItemPs0),
+    mod_doc_items(DocSt, ItemPs, ItemPs0),
+    findall(Pos-sect(Level, Internal, Title, TitleR),
+            ( source_section(Level, Internal, Title, Loc, Pos),
+              parse_docstring_loc(DocSt, Loc, Title, TitleR)
+            ),
+            SectPs),
+    append(ItemPs, SectPs, All0),
+    keysort(All0, All), % by position; keysort keeps equal keys in order
+    sectioned_seq(All, 1, R, Rest, Empties, []),
+    ( Rest = [] -> true
+    ; % cannot happen: level 1 closes nothing
+      throw(error(unclosed_sections(Rest), fmt_sectioned_defs/3))
+    ),
+    warn_empty_sections(Empties).
+
+% If a section has nothing to document under it, it is dropped from
+% the documentation rather than printed as a bare heading, but not
+% silently: one warning is issued per file, naming them, since a
+% section grouping only internal predicates is a normal thing to
+% write. Declare it with @tt{internalsection} marks that it is meant
+% this way and avoids the warning.
+warn_empty_sections([]) :- !.
+warn_empty_sections(Empties) :-
+    length(Empties, N),
+    empty_section_names(Empties, Names),
+    autodoc_message(warning,
+      "~w section(s) had nothing documented in them and were left out: ~s. "||
+      "Use :- doc(internalsection, ...) for a section that groups code "||
+      "rather than documentation.", [N, Names]).
+
+empty_section_names([T], T) :- !.
+empty_section_names([T|Ts], Names) :-
+    empty_section_names(Ts, Names0),
+    append(T, ", "||Names0, Names).
+
+% Render every definition, tagged with where it was written.
+fmt_sectioned_items([], _DocSt, []).
+fmt_sectioned_items([g(DefKind, Items)|Gs], DocSt, Ps) :-
+    fmt_sectioned_items_(Items, DefKind, DocSt, Ps, Ps0),
+    fmt_sectioned_items(Gs, DocSt, Ps0).
+
+fmt_sectioned_items_([], _DefKind, _DocSt, Ps, Ps).
+fmt_sectioned_items_([P|Preds], DefKind, DocSt, [Pos-item(R)|Ps], Ps0) :-
+    docst_mvar_get(DocSt, fileinfo, FileSt),
+    fmt_definition(P, DefKind, FileSt, DocSt, R),
+    pred_pos(P, Pos),
+    fmt_sectioned_items_(Preds, DefKind, DocSt, Ps, Ps0).
+
+% Turn the position-ordered stream into nested sections. Level is the
+% level of the section currently open (1 when none is), so a section
+% deeper than it nests inside, and one at its level or above closes it
+% and is handed back to the caller in Rest.
+% Es/Es0 collect the titles of the sections left out for being empty.
+sectioned_seq([], _Level, [], [], Es, Es).
+sectioned_seq([Pos-sect(L, I, Title, TitleR)|Xs], Level, Rs, Rest, Es, Es0) :- !,
+    ( L > Level ->
+        sectioned_seq(Xs, L, Body, Xs1, Es, Es1),
+        ( Body == [] ->
+            % Nothing documented under it: leave the heading out, and
+            % note it unless the file said it groups code (see
+            % warn_empty_sections/1). Note this also empties a section
+            % whose only content was itself-empty subsections.
+            Rs = Rs1,
+            ( I = yes -> Es1 = Es2 ; Es1 = [Title|Es2] )
+        ; Rs = [section_env([with_parent,level(L)], local_label(_), TitleR, Body)|Rs1],
+          Es1 = Es2
+        ),
+        sectioned_seq(Xs1, Level, Rs1, Rest, Es2, Es0)
+    ; Rs = [], Rest = [Pos-sect(L, I, Title, TitleR)|Xs], Es = Es0
+    ).
+sectioned_seq([_Pos-item(R)|Xs], Level, [R|Rs], Rest, Es, Es0) :-
+    sectioned_seq(Xs, Level, Rs, Rest, Es, Es0).
 
 %% ---------------------------------------------------------------------------
 
