@@ -329,6 +329,17 @@
 # "Deploy URL for html output".
 :- default_def(htmlurl/1, [(htmlurl(_) :- fail)]).
 
+:- export(mathjax_url/1).
+:- pred mathjax_url/1 => term
+# "URL of the MathJax script used to render mathematics in html output.
+   Overrides, for this document, the @tt{mathjax_url} bundle flag (whose
+   default is a CDN). Set it to @tt{''} to use instead a local MathJax
+   under @tt{~/public_html/}. The local one is also used if building
+   without network access. The MathJax version currently has to be
+   @em{2.x}: lpdoc writes mathematics as @tt{<script type=\"math/tex\">} 
+   elements, which MathJax 3 and later no longer read.".
+:- default_def(mathjax_url/1, [(mathjax_url(_) :- fail)]).
+
 % TODO: Add target subdir (e.g., foocss => css/)
 :- export(html_asset/1).
 :- pred html_asset/1 => dirpath

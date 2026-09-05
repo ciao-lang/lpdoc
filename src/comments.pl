@@ -1191,6 +1191,19 @@ escapeseq --> "@{"
 
    @end{description}
 
+   In the html back-end these formulas are typeset by @apl{MathJax},
+   @cindex{MathJax} which is loaded from a CDN by default, so that
+   nothing has to be installed. The @tt{mathjax_url} setting changes
+   that for one document and the @tt{mathjax_url} bundle flag changes
+   the default for the whole machine; setting either to the empty
+   string uses instead a local @apl{MathJax} under
+   @tt{~/public_html/}, which can be used to allow building if there
+   is no network access. When no @apl{MathJax} is available at all,
+   @apl{lpdoc} warns and writes the source of each formula in place of
+   the formula itself, so that something readable is left in the
+   document rather than a blank. Note that currently it has to be
+   @apl{MathJax} @em{2.x} version.
+
    @item @bf{Inclusion commands:}
   
    @cindex{including code} @cindex{including files} @cindex{including images}

@@ -1392,6 +1392,14 @@ div.dropdown-content a:hover {
   visibility: hidden;
 }
 
+/* TeX source of a formula, shown when no MathJax is available (see
+   using_mathjax/1 in autodoc_html_assets.pl). Marked so that it does not
+   read as ordinary code: this is something meant to be typeset that
+   could not be. */
+.lpdoc-math-src {
+  border-bottom: 1px dotted var(--fgdim);
+}
+
 /* --------------------------------------------------------------------------- */
 /* Style for print */
 

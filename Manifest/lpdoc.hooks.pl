@@ -3,6 +3,27 @@
 :- doc(title,  "Bundle Hooks for LPdoc").
 
 % ============================================================================
+:- doc(section, "Configuration").
+
+:- bundle_flag(mathjax_url, [
+    comment("URL of the MathJax script for html output"),
+    details(
+      % .....................................................................
+      "The MathJax script used to render mathematics in html output. The\n"||
+      "default is a CDN, so that nothing has to be installed; set it to the\n"||
+      "empty string to use instead a local copy under ~/public_html/. This is\n"||
+      "also what happens when building without network access. A single document\n"||
+      "can override this with the 'mathjax_url' setting in its SETTINGS.pl.\n"||
+      "\n"||
+      "It has to be a MathJax 2.x: lpdoc currently writes mathematics as\n"||
+      "<script type=\"math/tex\"> elements, which is the MathJax 2 convention.\n"||
+      "MathJax 3 and later dropped script-tag input and will not render anything."),
+    rule_default('https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js'),
+    %
+    interactive([advanced])
+]).
+
+% ============================================================================
 :- doc(section, "Build rules").
 
 '$builder_hook'(prepare_build_bin) :-

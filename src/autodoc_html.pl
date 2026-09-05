@@ -59,12 +59,23 @@ rw_command(sp(_), _, R) :- !, R = raw("<p>").
 rw_command(p(""),                _, raw("<p>")) :- !.
 rw_command(codeblock(Lang, Attr, Text), DocSt, R) :- !,
     fmt_codeblock(Lang, Attr, Text, DocSt, R).
+% Without MathJax a <script type="math/tex"> the formula simply
+% disappears from the document. Show its TeX source instead: not
+% beautiful, but visible, and it still says what the formula was. Note
+% that it has to be escaped here, unlike the text of a script element,
+% since now it is part of the document.
 rw_command(mathenv(S),           _, R) :- !,
-    % environment using MathJax (in-line formula)
-    R = htmlenv(script, [type="math/tex"], raw(S)).
+    ( using_mathjax(_) ->
+        % environment using MathJax (in-line formula)
+        R = htmlenv(script, [type="math/tex"], raw(S))
+    ; R = htmlenv(code, [class="lpdoc-math-src"], string_esc(S))
+    ).
 rw_command(mathenv(display,S),   _, R) :- !,
-    % environment using MathJax (long formula)
-    R = htmlenv(script, [type="math/tex; mode=display"], raw(S)).
+    ( using_mathjax(_) ->
+        % environment using MathJax (long formula)
+        R = htmlenv(script, [type="math/tex; mode=display"], raw(S))
+    ; R = htmlenv(pre, [class="lpdoc-math-src"], string_esc(S))
+    ).
 rw_command(defmathcmd_(Cmd,"0",Def), _, R) :- !,
     % new math command (MathJax)
     R = htmlenv(script, [type="math/tex"], [
