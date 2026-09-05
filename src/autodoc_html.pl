@@ -674,6 +674,17 @@ fmt_cover(SecProps, TitleR, BodyR, _DocSt, R) :-
     ),
     % CoverLogoR = ~fmt_cover_logo(DocSt),
     % Document skeleton
+    ( doctree_is_empty([TitleR, SubtitleRs, AddressRs2, AuthorRs,
+                        SubtitleExtraRs, GVersShortRs]) ->
+        % Nothing should got on this cover (see title_for_module_type/3): leave
+        % out the margins as well, or they would push the document down the page
+        R = BodyR
+    ; fmt_cover_(TitleR, SubtitleRs, AddressRs2, AuthorRs, SubtitleExtraRs,
+                 GVersShortRs, BodyR, R)
+    ).
+
+fmt_cover_(TitleR, SubtitleRs, AddressRs2, AuthorRs, SubtitleExtraRs,
+           GVersShortRs, BodyR, R) :-
     R = [
       htmlenv(div, [
         linebreak, % add some margin here
