@@ -142,6 +142,9 @@ rw_command(item_num(S), _, R) :- !, % (for enumerations)
 % TODO: is @today here a tex command? 'infocmd' broke pdf alignment
 rw_command(today(""),       _, [raw("@today"), raw_nl]) :- !.
 %rw_command(today(""),       _, infocmd("today", [])) :- !.
+% Slide reveal boundaries do nothing in texinfo; drop them so a
+% deck still builds and texinfo target shows every step at once.
+rw_command(pause(_), _, nop) :- !.
 rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     % Texinfo has no rule primitive; a dashed line reads as one both
     % in info (plain text) and in the tex/pdf path.
