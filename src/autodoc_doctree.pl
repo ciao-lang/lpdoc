@@ -113,6 +113,11 @@ cmd_type(hrule(s)) :- !. % A horizontal rule (no argument; write @hrule{}).
 % drop it, so a deck still builds (and, e.g., -t pdf gives the flattened,
 % everything-visible version of the same source).
 cmd_type(pause(s)) :- !.
+% Marks the document as a slide deck: the html back-end then starts it
+% in slide mode instead of leaving the reader to press the slide button
+% (no argument; write @slides, conventionally right after the title).
+% Like @pause it means nothing outside html, and is dropped there.
+cmd_type(slides(s)) :- !.
 cmd_type(iso(s)) :- !.
 cmd_type('`'(s)) :- !.
 cmd_type(''''(s)) :- !.

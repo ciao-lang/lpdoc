@@ -876,6 +876,12 @@ document.addEventListener("DOMContentLoaded", function() {
     window.main_doc = new SlideShow(); // optional slideshow viewer
   }
   window.main_doc.prepare(document.body);
+  // @slides makes the document start in slide mode, rather than leaving
+  // the reader to find the slide button. Only a SlideShow can do this; a
+  // PlainView (e.g., the full playground) has no slide mode.
+  if (window.lpdocCfg?.slides && window.main_doc.set_slide_mode !== undefined) {
+    window.main_doc.set_slide_mode(true);
+  }
   // Enable playground if needed
   if (window.lpdocCfg?.mode !== undefined) load_playground();
 });
