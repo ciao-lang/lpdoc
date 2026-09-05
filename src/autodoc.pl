@@ -239,7 +239,15 @@ register_main_title(Version, DocSt) :-
 % This is the title of the manual, including version number (e.g., for
 % the web page window title)
 compose_main_title(Version, DocSt, MainTitleR) :-
-    TitleR = ~get_doc(title, ignore, DocSt),
+    TitleR0 = ~get_doc(title, ignore, DocSt),
+    ( is_nonempty_doctree(TitleR0) ->
+        TitleR = TitleR0
+    ; % Without a @title there is still a window to name, and the file name
+      % is the only name at hand. Note that this is not used as a printed
+      % title of the document itself (see title_for_module_type/3).
+      docst_modname(DocSt, NDName),
+      TitleR = string_esc(~atom_codes(NDName))
+    ),
     MainTitleR = [TitleR|MainTitleR0],
     ( version_numstr(Version, VerStr) ->
         MainTitleR0 = [string_esc(" v"), string_esc(VerStr)]
@@ -684,6 +692,16 @@ intro_in_cover(DocSt) :- single_file_doc(DocSt).
 
 single_file_doc(_DocSt) :- all_component_specs([]). % no components, only one main module
     
+% Leave the document untitled when it does not provide a @title, instead of
+% falling back to the file name? Only for a standalone document in html,
+% where the title is a cover block (a slide of its own, in slides mode) that
+% can simply be left out. In texinfo the title is structural --- it names the
+% top node, the running header and the table of contents entry --- so there
+% the file name is still used as a last resort.
+omit_missing_title(DocSt) :-
+    single_file_doc(DocSt),
+    docst_backend(DocSt, html).
+
 % Use a copyright section?
 use_copyright_section(DocSt) :-
     docst_backend(DocSt, html).
@@ -729,7 +747,14 @@ title_for_module_type(TitleR, DocSt, TitleR2) :-
     ( doctree_is_empty(TitleR) ->
         docst_modname(DocSt, NDName),
         atom_codes(NDName, NTitle),
-        ( single_file_doc(DocSt) ->
+        ( omit_missing_title(DocSt) ->
+            % A standalone document is not a part of anything, so there is
+            % nothing here for the file name to be naming: printing it as the
+            % title of the document (a title slide of its own, in slides) is
+            % worse than printing no title at all. It is still used to name
+            % the window, see compose_main_title/3.
+            empty_doctree(TitleR2)
+        ; single_file_doc(DocSt) ->
             TitleR2 = string_esc(NTitle)
         ; docst_currmod_is_main(DocSt) ->
             TitleR2 = [string_esc(NTitle), string_esc(" Reference Manual")]

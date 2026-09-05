@@ -94,6 +94,13 @@ doc_id_type(title, single, docstr). % warning, note (manpage)
      of the manual in on-line indices. There should be at most one of
      these declarations per module.
 
+     A title left out of a stand-alone document (one that is not made
+     of components) is not replaced by the file name in @tt{html}: the
+     document is simply shown untitled, which is normally what is
+     wanted for slides. The file name is still used to name the
+     browser window, and, in the other back-ends, wherever the title
+     is structural (the top node, the table of contents).
+
      @begin{itemize}
      @item @em{Example:}
      @end{itemize}
@@ -933,6 +940,21 @@ escapeseq --> "@{"
    @item{@tt{@@end@{table@}}} @cindex{@@end@{table@} command} marks
    the end of a table.
 
+   @item{@tt{@@begin@{html@}}} @cindex{@@begin@{html@} command} marks
+   the beginning of a block of @index{raw html}. It is written through
+   to html output. Also useful to introduce a @tt{<style>} block, an
+   @tt{iframe}, or anything else the mark-up has no command
+   for. Together with @tt{@@span} can be used to give classes a
+   particular appearance in a document. Being raw, it is also
+   unchecked: a malformed tag will reach the page as written. The
+   texinfo back-end emits it inside texinfo's own @tt{@@html} block,
+   which survives only if html is generated from the texinfo, so
+   nothing of it appears in the pdf or info output; the man back-end
+   discards it.
+
+   @item{@tt{@@end@{html@}}} @cindex{@@end@{html@} command} marks the
+   end of the raw html block.
+
    @item{@tt{@@section@{}@em{text}@tt{@}}} @cindex{@@section command}
    starts a @index{section} whose title is @em{text}. Due to a limitation of
    the @apl{info} format, do not use @tt{:} or @tt{-} or @tt{,} in
@@ -964,6 +986,21 @@ escapeseq --> "@{"
    will be formatted in a @index{fixed-width font} (i.e.,
    @index{typewriter-like font}).
 
+   @item{@tt{@@span@{}@em{class}@tt{@}@{}@em{text}@tt{@}}}
+   @cindex{@@span command} puts @em{text} in the named @em{class}, so
+   that a document can mark it as meaning something of its own and give
+   it an appearance from CSS: writing
+   @tt{@@span@{object@}@{aristotle@}} and
+   @tt{@@span@{relation@}@{likes@}} says which is which, and a rule for
+   @tt{.object} and @tt{.relation} then decides how each looks (which
+   also lets a document choose colours that work in both the light and
+   the dark themes). The @em{class} may hold several names separated by
+   spaces, and is restricted to letters, digits, @tt{-} and @tt{_};
+   anything else is refused with a warning, and the text kept. Only the
+   html back-end can do anything with the class: the others keep
+   @em{text} and drop it, so a document that relies on colour alone to
+   make a distinction will lose it there.
+
    @item{@tt{@@key@{}@em{key}@tt{@}}} @cindex{@@key command} @em{key}
    is the identifier of a @index{keyboard key} (i.e., a letter such as
    @tt{a}, or a special key identifier such as @tt{RET} or @tt{DEL})
@@ -985,7 +1022,10 @@ escapeseq --> "@{"
    the next line, with none of the vertical space or indentation that a
    new paragraph would introduce. Takes no argument, and is written
    without braces. Inside a table it marks instead the end of a row
-   (see @tt{@@begin@{table@}} above).
+   (see @tt{@@begin@{table@}} above). It can also be used inside a
+   title, which is handy for the long titles of slides; where only one
+   line fits (the window title, the running head of a printed manual)
+   the break is rendered as a space.
 
    @item{@tt{@@p}} @cindex{@@p command} forces a @index{paragraph
    break}, in the same way as leaving one or more blank lines.

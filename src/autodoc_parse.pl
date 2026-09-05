@@ -117,6 +117,10 @@ parse_docstring__1(DocSt, Verb, S, RS2) :-
 % TODO: move to autodoc_docstring
 environment_mode('verbatim', verb).
 environment_mode('displaymath', mathtext).
+% Raw html: its body is not markup and must not be parsed as such. CSS
+% in particular is mostly braces, which would otherwise be eaten as
+% command arguments.
+environment_mode('html', verb).
 
 transition(stop, _DocSt, _Stack0, _Verb, []) --> [].
 transition(State0, DocSt, Stack0, Verb0, Rs) -->
