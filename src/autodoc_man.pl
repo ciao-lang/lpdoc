@@ -55,6 +55,8 @@ rw_command(env_('quotation', X),   _, quotation(X)) :- !.
 % (man has no quotation; indent the block, as the other environments do)
 rw_command(quotation(X),           _, [raw_fc, raw(".(l"), raw_nleb, X, raw_fc, raw(".)l"), raw_nleb]) :- !.
 rw_command(env_('verbatim', X),    _, [raw_fc, raw(".DS"), raw_nleb, X, raw_fc, raw(".DE"), raw_nleb]) :- !.
+% Raw html means nothing in a man page; drop it.
+rw_command(html_raw(_),            _, nop) :- !.
 rw_command(item(S), _, NBody) :- !, % (items for lists and descriptions)
     % TODO: use item_env
     ( doctree_is_empty(S) ->
@@ -80,6 +82,8 @@ rw_command(hfill(""),              _, []) :- !.
 % deck still builds and man target shows every step at once.
 rw_command(pause(_), _, nop) :- !.
 rw_command(slides(_), _, nop) :- !.
+% No classes outside html: keep the text, drop the class.
+rw_command(span(_, X), _, X) :- !.
 rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     ascii_hrule(Rule).
 % Plain, unaligned text: there is no column width to compute here

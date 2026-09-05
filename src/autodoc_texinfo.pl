@@ -114,6 +114,11 @@ rw_command(env_('note', X),        _, [infocmd("cartouche", []), X, infocmd("end
 rw_command(env_('alert', X),       _, [infocmd("cartouche", []), X, infocmd("end", raw("cartouche"))]) :- !.
 rw_command(env_('quotation', X),   _, quotation(X)) :- !.
 rw_command(env_('verbatim', X),    _, [infocmd("smallexample", []), X, infocmd("end", raw("smallexample"))]) :- !.
+% Raw html. Nothing comes of it in the pdf or info that lpdoc actually
+% produces, but texinfo has its own @html block, so pass it through as
+% one: it then survives if html is ever generated from the texinfo.
+rw_command(html_raw(X),            _, R) :- !,
+    R = [infocmd("html"), X, infocmd("end", raw("html"))].
 rw_command(item(S), _, R) :- !, % (for lists and descriptions)
     % TODO: use item_env
     ( doctree_is_empty(S) ->
@@ -146,6 +151,8 @@ rw_command(today(""),       _, [raw("@today"), raw_nl]) :- !.
 % deck still builds and texinfo target shows every step at once.
 rw_command(pause(_), _, nop) :- !.
 rw_command(slides(_), _, nop) :- !.
+% No classes outside html: keep the text, drop the class.
+rw_command(span(_, X), _, X) :- !.
 rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     % Texinfo has no rule primitive; a dashed line reads as one both
     % in info (plain text) and in the tex/pdf path.
@@ -332,7 +339,11 @@ rw_command(copyright_page(CopyrightR), _DocSt, R) :-
          CopyrightR,
          raw_nl].
 rw_command(cover_title(TitleR, SubtitleR), _DocSt, R) :- !,
-    R = [infocmd("title", TitleR),
+    ( doctree_is_empty(TitleR) -> % no title: no heading, not an empty one
+        TitleR2 = []
+    ; TitleR2 = infocmd("title", TitleR)
+    ),
+    R = [TitleR2,
          backend_comment("@font@authorrm=cmbx10 scaled @magstep2"),
          SubtitleR2],
     fmt_cover_subtitle(SubtitleR, SubtitleR2).
@@ -627,12 +638,15 @@ fmt_header_and_cover(TitleR, PaperType, DocSt, R) :-
     ),
     all_indices(DocSt, Indices),
     define_indices(Indices, DocSt, InR),
+    % @settitle takes the rest of the line, so the title cannot keep its
+    % markup here (@br does work on the cover page, where it becomes @*).
+    doctree_to_rawtext(TitleR, DocSt, TitleS),
     R = [
       raw("\\raggedbottom"), raw_nl,
       raw("\\input texinfo @c -*- texinfo -*-"), raw_nl,
       backend_comment("%**start of header"),
       infocmd("setfilename", string_esc(NameS)),
-      infocmd("settitle", TitleR),
+      infocmd("settitle", raw(TitleS)),
       backend_comment("@paragraphindent 0"),
       % Depends on TeXinfo version, current one supports utf8 without
       % requiring this:

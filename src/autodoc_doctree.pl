@@ -138,6 +138,11 @@ cmd_type(footnote(d)) :- !.
 cmd_type(bf(d)) :- !.
 cmd_type(em(d)) :- !.
 cmd_type(tt(d)) :- !.
+% Puts text in a named class, so that a document can give it a
+% keyword (object in @span{object}{aristotle}) and style it from 
+% CSS. Only for html; other back-ends just keep the text.
+% TODO: we should perhaps have macros instead
+cmd_type(span(s,d)) :- !.
 cmd_type(key(d)) :- !.
 cmd_type(var(d)) :- !.
 % Tables (@begin{table} ... @end{table}).  Cells are separated by @&
@@ -257,6 +262,7 @@ icmd_type(hfill).
 icmd_type(linebreak). % break the current line (should it be like "@p @noindent"?)
 icmd_type(row(d)). % a table body row; only built by table_group_rows/2, never parsed directly
 icmd_type(table_grouped(d)). % a table body after table_group_rows/2 has split it into hrow(_)/row(_)
+icmd_type(html_raw(d)). % raw html, already past escaping (see env_('html', _) below)
 % a line formatted like subsection titles (bigger/stronger fonts)
 % TODO: good idea? use real sections instead?
 icmd_type(subsection_title(d)).
@@ -753,6 +759,10 @@ doctree_to_rawtext_(raw_fc, _DocSt, Ys, Zs) :- !,
     Ys = "\n"||Zs.
 doctree_to_rawtext_(raw_nleb, _DocSt, Ys, Zs) :- !,
     Ys = "\n"||Zs.
+% Raw text is used where a single line is expected (page titles, section
+% labels, index entries, ...), so an explicit break becomes just a space.
+doctree_to_rawtext_(br(_), _DocSt, Ys, Zs) :- !,
+    Ys = " "||Zs.
 doctree_to_rawtext_(X, _DocSt, Ys, Zs) :- accent_cmd(X), !,
     % Accented characters are ignored in 'rawtext'
     % TODO: This should be optional...
@@ -900,6 +910,14 @@ rewrite_command_(env_('enumerate', Body0), DocSt, R) :-
 rewrite_command_(env_('table', Body0), DocSt, R) :- !,
     table_group_rows(Body0, Rows),
     rewrite_command_(table_grouped(Rows), DocSt, R).
+% Raw html. The body was read in verbatim mode, so it arrives as
+% string_verb/1, which the generic rewriting below would escape, 
+% which in this environment we obviously should not do. We turn it
+% into raw_string/1 here, before that happens, and the rewriting
+% leaves it alone from now on.
+rewrite_command_(env_('html', Body0), DocSt, R) :- !,
+    raw_html_body(Body0, Body),
+    rewrite_command_(html_raw(Body), DocSt, R).
 rewrite_command_(Command, DocSt, NewCommand2) :-
     functor(Command, Cmd, A),
     functor(BT, Cmd, A),
@@ -1123,6 +1141,16 @@ table_explicit_cell(cellc(_)).
 table_explicit_cell(cellr(_)).
 table_explicit_cell(hcellc(_)).
 table_explicit_cell(hcellr(_)).
+
+% Verbatim body of an @begin{html} environment, kept unescaped.
+raw_html_body(X, R) :- ( X = [] ; X = [_|_] ), !, raw_html_body_(X, R).
+raw_html_body(string_verb(S), R) :- !, R = raw_string(S).
+raw_html_body(X, X).
+
+raw_html_body_([], []).
+raw_html_body_([X|Xs], [Y|Ys]) :-
+    raw_html_body(X, Y),
+    raw_html_body_(Xs, Ys).
 
 % Drop leading/trailing whitespace-only text tokens (e.g. the newline
 % that naturally falls between "@begin{table}" and "@hrow", or between

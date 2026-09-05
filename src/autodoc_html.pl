@@ -86,6 +86,20 @@ rw_command(defmathcmd_(Cmd,N,Def), _, R) :- !,
     R = htmlenv(script, [type="math/tex"], [
           raw("\\newcommand{"), raw(Cmd), raw("}["), raw(N), raw("]{"), raw(Def), raw("}")
         ]).
+% The class comes from the document, unlike the other attribute values
+% written here, and fmt_html_prop/3 does not escape them (see its 
+% TODO). Rather than widen that, only accept what a CSS class can
+% actually be -- letters, digits, '-', '_', and spaces to list several
+% classes -- and say so instead of quietly emitting broken markup.
+% TODO: maybe we want a macro facility
+rw_command(span(Class, X),         _, R) :- !,
+    ( css_classes(Class) ->
+        R = htmlenv(span, [class=Class], X)
+    ; autodoc_message(warning,
+        "Ignoring @span with invalid class ~s (letters, digits, '-', '_' "||
+        "and spaces only); its text is kept", [Class]),
+      R = X
+    ).
 rw_command(noindent(""),           _, nop) :- !.
 rw_command(newblock(""),           _, [raw("<br/>")]) :- !. % TODO: remove? just for bibrefs
 rw_command(env_('itemize', X),     _, htmlenv(ul, X)) :- !.
@@ -96,6 +110,10 @@ rw_command(env_('note', X), _, note(X)) :- !.
 rw_command(env_('alert', X), _, alert(X)) :- !.
 rw_command(env_('quotation', X), _, quotation(X)) :- !.
 rw_command(env_('verbatim', X),     _, htmlenv(pre, [class="lpdoc-codeblock"], X)) :- !.
+% Raw html, written through (already turned into raw_string
+% by rewrite_command_/3, before it could be escaped). This is the escape
+% hatch for what the mark-up cannot say: a <style> block, an iframe.
+rw_command(html_raw(X),             _, X) :- !.
 rw_command(table_grouped(X), _, htmlenv(table, [class="lpdoc-table"], X)) :- !.
 rw_command(row(X),    _, htmlenv(tr, X)) :- !.
 rw_command(hrow(X), _, htmlenv(tr, X)) :- !.
@@ -295,9 +313,11 @@ rw_command(bibitem(Label,Ref), DocSt, R) :- !,
 rw_command(idx_anchor(_Mode, _Type, IdxLabel, _Key, OutLink, Text), DocSt, R) :- !,
     fmt_link('lpdoc-idx-anchor', IdxLabel, OutLink, DocSt, Text, R).
 rw_command(cover_title(TitleR, SubtitleRs), _DocSt, R) :- !,
-    R = htmlenv(div, [class="lpdoc-cover-title"], [
-          htmlenv(h1, [class="lpdoc-cover-h1"], TitleR)
-          |Rs]),
+    ( doctree_is_empty(TitleR) -> % no title: no heading, not an empty one
+        TitleR2 = []
+    ; TitleR2 = htmlenv(h1, [class="lpdoc-cover-h1"], TitleR)
+    ),
+    R = htmlenv(div, [class="lpdoc-cover-title"], [TitleR2|Rs]),
     sep_nl(SubtitleRs, Rs).
 rw_command(cover_subtitle_extra(Rs), _DocSt, R) :- !,
     sep_nl(Rs, R).
@@ -436,6 +456,19 @@ fmt_html_prop(attr(Attr,Val), _DocSt, R) :- !, % TODO: like =/2 but process the 
 fmt_html_prop(P, _, _) :-
     throw(error(bad_html_prop(P), fmt_html_props/3)).
 
+% A non-empty CSS class list: what @span accepts as its first argument.
+css_classes([C|Cs]) :- css_class_char(C), css_classes_(Cs).
+
+css_classes_([]).
+css_classes_([C|Cs]) :- css_class_char(C), css_classes_(Cs).
+
+css_class_char(C) :- C >= 0'a, C =< 0'z.
+css_class_char(C) :- C >= 0'A, C =< 0'Z.
+css_class_char(C) :- C >= 0'0, C =< 0'9.
+css_class_char(0'_).
+css_class_char(0'-).
+css_class_char(0' ). % several classes
+
 % TODO: refine this code
 fmt_section_env(SecProps, SectLabel, TitleR, BodyR, DocSt, ModR) :-
     section_prop(file_top_section, SecProps),
@@ -549,9 +582,13 @@ fmt_page_title(SecProps, TitleR, DocSt, R) :-
     ; throw(error(no_main_title, fmt_page_title/4))
     ),
     ( sec_is_cover(SecProps) ->
-        R = MainTitleR
-    ; R = [TitleR, raw(" &mdash; "), MainTitleR]
-    ).
+        R0 = MainTitleR
+    ; R0 = [TitleR, raw(" &mdash; "), MainTitleR]
+    ),
+    % <title> is parsed as character data, so any markup left in it would be
+    % shown literally by the browser: keep only the text (@br gives a space).
+    doctree_to_rawtext(R0, DocSt, S),
+    R = raw(S).
 
 fmt_top_section_env(SecProps, SectLabel, TitleR, BodyR, DocSt, ModR) :-
     get_layout(Layout),

@@ -746,16 +746,35 @@ class SlideShow {
   // have no cost for documents that do not use @pause.
 
   // The step groups of `slide`, computed once and cached on the element.
+  //
+  // Note that <p> is emitted as a separator and not as a container, so text 
+  // at the top level of a slide is often a bare text node (and the <div> of a
+  // marker closes any <p> that was still open, which makes the text right
+  // after a @pause be one of those). Such text has no element to carry the
+  // hiding class, so it gets wrapped in a <span> as the groups are built; the
+  // wrapper is inline and does not change how the slide is laid out.
   #reveal_steps(slide) {
     if (!slide) return [];
     if (!slide._lpdoc_steps) {
       let steps = [];
       let cur = null;
-      for (const el of [...slide.children]) {
-        if (el.classList && el.classList.contains('lpdoc-pause')) {
+      for (const node of [...slide.childNodes]) {
+        if (node.nodeType === Node.ELEMENT_NODE &&
+            node.classList.contains('lpdoc-pause')) {
           cur = []; steps.push(cur);
-        } else if (cur !== null) {
-          cur.push(el);
+          continue;
+        }
+        if (cur === null) continue; // before any marker: always visible
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (!/\S/.test(node.textContent)) continue; // just layout whitespace
+          let span = document.createElement('span');
+          node.replaceWith(span);
+          span.appendChild(node);
+          cur.push(span);
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          // The footer is slide decoration rather than content: it stays put.
+          if (node.classList.contains('lpdoc-footer')) continue;
+          cur.push(node);
         }
       }
       slide._lpdoc_steps = steps;
