@@ -1378,6 +1378,20 @@ div.dropdown-content a:hover {
   display: none;
 }
 
+/* The marker left by @pause. Just marks where one reveal step ends and
+   next begins; never shown. */
+.lpdoc-pause {
+  display: none;
+}
+
+/* A reveal step that has not been reached yet, in slide mode. Hidden by
+   visibility rather than display, so that the rest of the slide does not
+   move as the steps appear. Outside slide mode nothing is hidden, so a
+   printed or scrolled document shows every step. */
+.lpdoc-slide-mode .lpdoc-step-hidden {
+  visibility: hidden;
+}
+
 /* --------------------------------------------------------------------------- */
 /* Style for print */
 

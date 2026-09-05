@@ -700,7 +700,17 @@ class SlideShow {
       }
       let prev_slide = this.curr_slide;
       let nslides = this.get_num_slides();
+      let back = false; // stepping backwards (used for the reveal state below)
       if (!event.altKey && !event.ctrlKey && !event.metaKey) { // no modifier keys
+        // An advance key goes to the next reveal step first, and only moves to
+        // another slide once this one is fully revealed (see #try_reveal).
+        let fwd = pressed("ArrowRight", "ArrowRight") || pressed("Space", " ") ||
+                  pressed("KeyN", "n", "N");
+        back = pressed("ArrowLeft", "ArrowLeft") || pressed("KeyP", "p", "P");
+        if ((fwd || back) && this.#try_reveal(fwd)) {
+          event.preventDefault();
+          return;
+        }
         if (pressed("ArrowLeft", "ArrowLeft")) { // event.code === "ArrowUp"
           this.curr_slide -= 1;
         } else if (pressed("ArrowRight", "ArrowRight")) { // event.code === "ArrowDown"
@@ -720,13 +730,65 @@ class SlideShow {
       if (this.curr_slide >= nslides) { this.curr_slide = nslides-1; }
       if (this.curr_slide < 0) { this.curr_slide = 0; }
       if (this.curr_slide !== prev_slide) {
-        this.set_visible_slide(this.curr_slide);
+        // Stepping back shows a fully revealed slide, as in beamer, so that
+        // going one slide back does not mean pressing through its steps again.
+        this.set_visible_slide(this.curr_slide, back);
         this.update_dimensions();
       }
     });
   }
 
-  set_visible_slide(n) {
+  // ---- incremental reveal (@pause) ----------------------------------------
+  // A slide is split into reveal steps by its <div class="lpdoc-pause">
+  // children (emitted by the @pause command): whatever comes before the first
+  // marker is always visible, and each marker starts a group shown one key
+  // press later. A slide with no markers keeps the plain behavior, so we 
+  // have no cost for documents that do not use @pause.
+
+  // The step groups of `slide`, computed once and cached on the element.
+  #reveal_steps(slide) {
+    if (!slide) return [];
+    if (!slide._lpdoc_steps) {
+      let steps = [];
+      let cur = null;
+      for (const el of [...slide.children]) {
+        if (el.classList && el.classList.contains('lpdoc-pause')) {
+          cur = []; steps.push(cur);
+        } else if (cur !== null) {
+          cur.push(el);
+        }
+      }
+      slide._lpdoc_steps = steps;
+    }
+    return slide._lpdoc_steps;
+  }
+
+  // Show the first `shown` groups of `slide` and hide the rest. Hiding is by
+  // visibility, not display, so that the layout does not jump as steps appear.
+  #set_reveal(slide, shown) {
+    if (!slide) return;
+    this.#reveal_steps(slide).forEach((group, i) => {
+      for (const el of group) el.classList.toggle('lpdoc-step-hidden', i >= shown);
+    });
+    slide._lpdoc_shown = shown;
+  }
+
+  // Spend a key on the next (or previous) reveal step. Returns true when the
+  // key was used, in which case the slide itself must not change.
+  #try_reveal(forward) {
+    let slide = this.#slide_els()[this.curr_slide];
+    if (!slide) return false;
+    let n = this.#reveal_steps(slide).length;
+    if (n === 0) return false; // no @pause on this slide
+    let shown = slide._lpdoc_shown ?? 0;
+    if (forward && shown < n) { this.#set_reveal(slide, shown + 1); return true; }
+    if (!forward && shown > 0) { this.#set_reveal(slide, shown - 1); return true; }
+    return false; // fully revealed (or fully hidden): let the slide change
+  }
+
+  // `revealed` shows every reveal step of the slide being made visible,
+  // instead of only the first. Used when stepping backwards.
+  set_visible_slide(n, revealed) {
     if (!this.enabled) return; // slide mode disabled
     let slides = this.#slide_els();
     for (let i = 0; i < slides.length; i++) {
@@ -737,6 +799,7 @@ class SlideShow {
         slides[i].classList.add('lpdoc-slide-hide');
       }
     }
+    this.#set_reveal(slides[n], revealed ? this.#reveal_steps(slides[n]).length : 0);
   }
 
   update_dimensions() {

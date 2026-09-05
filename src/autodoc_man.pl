@@ -76,6 +76,9 @@ rw_command('@',                    _, raw("@")) :- !.
 rw_command('\\',                   _, raw("\\")) :- !.
 rw_command(today(""),              _, raw("\*(td")) :- !.
 rw_command(hfill(""),              _, []) :- !.
+% Slide reveal boundaries do nothing in man; drop them so a
+% deck still builds and man target shows every step at once.
+rw_command(pause(_), _, nop) :- !.
 rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     ascii_hrule(Rule).
 % Plain, unaligned text: there is no column width to compute here

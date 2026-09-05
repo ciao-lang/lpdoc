@@ -119,6 +119,10 @@ rw_command('\\',                  _, raw("\\")) :- !.
 rw_command(today(""),             _, R) :- !, fmt_date(R).
 rw_command(hfill(""),             _, raw("")) :- !.
 rw_command(hrule(_),              _, raw("<hr>")) :- !.
+% A reveal step boundary (slide mode). Block level on purpose: the
+% reveal code splits a slide by walking its children, so an inline
+% span nested in a paragraph will not be seen as a boundary.
+rw_command(pause(_),              _, raw("<div class=\"lpdoc-pause\"></div>")) :- !.
 rw_command(br(_),                 _, raw("<br/>")) :- !.
 rw_command('`'([X]),              _, raw("&"||([X|"grave;"]))) :- !.
 rw_command(''''([X]),             _, raw("&"||([X|"acute;"]))) :- !.

@@ -106,6 +106,13 @@ cmd_type(today(s)) :- !.
 cmd_type(version(s)) :- !.
 cmd_type(hfill(s)) :- !.
 cmd_type(hrule(s)) :- !. % A horizontal rule (no argument; write @hrule{}).
+% A reveal step boundary in slide mode (no argument just @pause). It
+% has to come out as a block-level node, a sibling of the slide's other
+% blocks, because the reveal code in lpdoc.js splits a slide by walking
+% its children. Only html does anything with it; the other back-ends
+% drop it, so a deck still builds (and, e.g., -t pdf gives the flattened,
+% everything-visible version of the same source).
+cmd_type(pause(s)) :- !.
 cmd_type(iso(s)) :- !.
 cmd_type('`'(s)) :- !.
 cmd_type(''''(s)) :- !.
