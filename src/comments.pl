@@ -997,6 +997,25 @@ escapeseq --> "@{"
    that are continuations of other paragraphs, such as after a
    verbatim.
 
+   @item{@tt{@@slides}} @cindex{@@slides command} marks the document as
+   a @index{slide} presentation, so that the html back-end opens it
+   already in @index{slide mode} instead of leaving the reader to press
+   the slide button. Takes no argument, is written without braces, and
+   is conventionally placed right after the title. The other back-ends
+   ignore it.
+
+   @item{@tt{@@pause}} @cindex{@@pause command} divides a slide into
+   @index{reveal steps}, in the manner of the @apl{beamer} command of
+   the same name:
+   what precedes the first @tt{@@pause} of a slide is shown when the
+   slide is reached, and each advance key then reveals up to the next
+   one, moving on to the following slide once the whole of it is
+   visible. Stepping back to an earlier slide shows it in full. Takes
+   no argument and is written without braces, on a line of its own.
+   Only the html back-end reveals anything: the others simply drop the
+   command, so every step of a slide is visible at once, which is also
+   what the @tt{no_pauses} option does for html.
+
    @end{description}
 
    @item @bf{Indexing commands:} 

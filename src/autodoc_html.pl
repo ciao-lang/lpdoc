@@ -122,7 +122,20 @@ rw_command(hrule(_),              _, raw("<hr>")) :- !.
 % A reveal step boundary (slide mode). Block level on purpose: the
 % reveal code splits a slide by walking its children, so an inline
 % span nested in a paragraph will not be seen as a boundary.
-rw_command(pause(_),              _, raw("<div class=\"lpdoc-pause\"></div>")) :- !.
+rw_command(pause(_),              DocSt, R) :- !,
+    ( docst_opt(no_pauses, DocSt) ->
+        % Emitting no marker leaves the slide with no reveal steps, so
+        % lpdoc.js shows all of it at once (for printing, or while the
+        % deck is being written).
+        R = nop
+    ; R = raw("<div class=\"lpdoc-pause\"></div>")
+    ).
+% Ask lpdoc.js to start the document in slide mode. This runs while the
+% body is being parsed, so the flag is set before the DOMContentLoaded
+% handler that builds main_doc reads it. Same lpdocCfg object the
+% playground mode flag uses.
+rw_command(slides(_),             _, R) :- !,
+    R = raw("<script>window.lpdocCfg = Object.assign({}, window.lpdocCfg, {slides:true});</script>").
 rw_command(br(_),                 _, raw("<br/>")) :- !.
 rw_command('`'([X]),              _, raw("&"||([X|"grave;"]))) :- !.
 rw_command(''''([X]),             _, raw("&"||([X|"acute;"]))) :- !.
