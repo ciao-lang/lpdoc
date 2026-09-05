@@ -91,6 +91,10 @@ rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
 % header/body row choice has to be made at the row level rather than
 % per cell.
 rw_command(table_grouped(X), _, [raw_fc, X, raw_nl]) :- !.
+% No side-by-side layout in a man page: the columns are stacked, each
+% starting a new paragraph.
+rw_command(columns_grouped(_Ws, Cols), _, R) :- !, man_col_join(Cols, R).
+rw_command(col(_W, X),  _, R) :- !, R = X.
 rw_command(row(X0),    _, R) :- !, man_sep_join(X0, X), R = [raw_fc, X, raw_nl].
 rw_command(hrow(X0), _, R) :- !, man_sep_join(X0, X), R = [raw_fc, X, raw_nl].
 rw_command(cell(X),   _, X) :- !.
@@ -177,6 +181,10 @@ rw_command_body(ref_link(_Link, Text), "I", R) :- !, R = raw(Text).
 
 % Join a row's already-rewritten cell results with two spaces between
 % them (not before the first or after the last).
+man_col_join([], []).
+man_col_join([X], [X]) :- !.
+man_col_join([X|Xs], [X, raw_fc, raw(".PP"), raw_nl|Ys]) :- man_col_join(Xs, Ys).
+
 man_sep_join([], []).
 man_sep_join([X], [X]) :- !.
 man_sep_join([X|Xs], [X, raw("  ")|Ys]) :- man_sep_join(Xs, Ys).

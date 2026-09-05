@@ -326,6 +326,25 @@ span.lpdoc-predtag {
     background-color: var(--alert-bg);
 }
 
+/* Side-by-side columns (@begin{columns} ... @column ... @end{columns}).
+   Gives each column a share of the horizontal space, that grows with
+   window width.  Columns are aligned at the top, appropriate for
+   comparisons of, e.g., code, and they fall back to stacked if there
+   is no room for them side by side. */
+div.lpdoc-columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+    margin-block-start: 0.5em;
+    margin-block-end: 0.5em;
+}
+
+div.lpdoc-columns > div.lpdoc-column {
+    flex-basis: 0;
+    min-width: 12em; /* narrower than this and the columns wrap instead */
+}
+
 div.lpdoc-twocolumns {
     -moz-column-count: 2;
     -moz-column-gap: 20px;

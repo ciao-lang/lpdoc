@@ -940,6 +940,29 @@ escapeseq --> "@{"
    @item{@tt{@@end@{table@}}} @cindex{@@end@{table@} command} marks
    the end of a table.
 
+   @item{@tt{@@begin@{columns@}}} @cindex{@@begin@{columns@} command}
+   marks the beginning of a group of @index{columns} set side by side,
+   for comparing two texts by putting them next to each other. Each
+   column is opened by @tt{@@column} and runs to the next one (or to
+   @tt{@@end@{columns@}}). A column can hold anything a document can,
+   code blocks included.
+
+   @item{@tt{@@column}} @cindex{@@column command} opens a column. Its
+   argument, which is optional, is that column's share of the width as
+   a percentage: @tt{@@column@{30@}}. The columns written without one
+   divide up whatever the others leave, so plain @tt{@@column}
+   throughout gives columns of equal width, which is the usual case.
+   Only the proportions matter --- the space @em{between} the columns
+   is added by the back-end, so, unlike in LaTeX @tt{minipage}s,
+   there is no need to leave room for it in the widths themselves.
+
+   Columns are set side by side by the html back-end, which also
+   stacks them when the page is too narrow for them to fit, and by
+   texinfo (using @tt{@@multitable}) in both its printed and its info
+   output.  The man back-end has no way to place text side by side and
+   stacks the columns instead. There are worked examples in
+   @tt{examples/example_columns.pl} in the @apl{lpdoc} distribution.
+
    @item{@tt{@@begin@{html@}}} @cindex{@@begin@{html@} command} marks
    the beginning of a block of @index{raw html}. It is written through
    to html output. Also useful to introduce a @tt{<style>} block, an
@@ -1312,12 +1335,11 @@ escapeseq --> "@{"
    info and man back-ends a @tt{.txt} file is used instead, if one is
    provided; no conversion into it is attempted.
 
-   @item{@cindex{images, scaling}
-   @tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{}@em{height}@tt{@}}}
-   @cindex{@@image command} same as above, but @em{width} and
-   @em{height} should be integers which provide a size (in points) to
-   which the image will be scaled. Giving both fixes the size exactly,
-   which may distort the image.
+   @item{@tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{}@em{height}@tt{@}}}
+   @cindex{images, scaling} @cindex{@@image command} same as above,
+   but @em{width} and @em{height} should be integers which provide a
+   size (in points) to which the image will be scaled. Giving both
+   fixes the size exactly, which may distort the image.
 
    @item{@cindex{images, aspect ratio}
    @tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{@}} and

@@ -160,6 +160,17 @@ cmd_type(cellr(d)) :- !.
 cmd_type(hcell(d)) :- !.
 cmd_type(hcellc(d)) :- !.
 cmd_type(hcellr(d)) :- !.
+% Side-by-side columns (@begin{columns} ... @column ... @end{columns}).
+% @column opens a column; optional argument is column's share of the
+% width as a percentage (@column{30}). Columns that do not define width
+% divide up whatever the others leave, so plain @column throughout gives
+% equal columns.  columns_group/3 (called from rewrite_command_/3) turns
+% the body into col(Width, Contents) terms with the widths already
+% resolved, before bottom-up rewriting sees the contents. Note this is
+% side-by-side content, and so a different thing from the twocolumns/1
+% icmd, where text runs from one column into the next, used to lay out
+% the indices.
+cmd_type(column(s)) :- !.
 % Row terminator, also usable on its own as a general forced line break
 % (-> linebreak icmd). A stray @& outside a table just prints as "&".
 cmd_type(br(s)) :- !.
@@ -262,6 +273,12 @@ icmd_type(hfill).
 icmd_type(linebreak). % break the current line (should it be like "@p @noindent"?)
 icmd_type(row(d)). % a table body row; only built by table_group_rows/2, never parsed directly
 icmd_type(table_grouped(d)). % a table body after table_group_rows/2 has split it into hrow(_)/row(_)
+% Side-by-side columns, after columns_group/3. The resolved widths (a
+% list of integer percentages) are kept both on the group, where
+% texinfo needs them all at once for @columnfractions, and on each
+% column, where html needs it to set flexible growth.
+icmd_type(col(t,d)).
+icmd_type(columns_grouped(t,d)).
 icmd_type(html_raw(d)). % raw html, already past escaping (see env_('html', _) below)
 % a line formatted like subsection titles (bigger/stronger fonts)
 % TODO: good idea? use real sections instead?
@@ -910,6 +927,12 @@ rewrite_command_(env_('enumerate', Body0), DocSt, R) :-
 rewrite_command_(env_('table', Body0), DocSt, R) :- !,
     table_group_rows(Body0, Rows),
     rewrite_command_(table_grouped(Rows), DocSt, R).
+% Group a columns body into col(Width, Contents) terms: split on
+% @column, and share out the width among the columns that did not ask
+% for one. @column is consumed here and does not reach the rewriting.
+rewrite_command_(env_('columns', Body0), DocSt, R) :- !,
+    columns_group(Body0, Widths, Cols),
+    rewrite_command_(columns_grouped(Widths, Cols), DocSt, R).
 % Raw html. The body was read in verbatim mode, so it arrives as
 % string_verb/1, which the generic rewriting below would escape, 
 % which in this environment we obviously should not do. We turn it
@@ -1010,6 +1033,12 @@ rewrite_cmd(ref(Ref), DocSt, R) :- !,
 % internally in places that are in vertical mode, where texinfo's @*
 % would be an error.)
 rewrite_cmd('&'(_), _DocSt, R) :- !, R = raw("&"). % stray @& outside a table
+% A stray @column has no columns to open (columns_group/3 consumes the
+% ones that do), so it can only be a mistake.
+rewrite_cmd(column(_), _DocSt, R) :- !,
+    autodoc_message(warning,
+      "Ignoring @column outside @begin{columns}", []),
+    R = [].
 rewrite_cmd(string_esc(X), DocSt, R) :- !,
     R = raw_string(X2),
     escape_string(normal, X, DocSt, X2).
@@ -1141,6 +1170,105 @@ table_explicit_cell(cellc(_)).
 table_explicit_cell(cellr(_)).
 table_explicit_cell(hcellc(_)).
 table_explicit_cell(hcellr(_)).
+
+% ---------------------------------------------------------------------------
+% Grouping the body of a @begin{columns} environment.
+
+columns_group(Body0, Widths, Cols) :-
+    table_drop_pbreaks(Body0, Body1),
+    columns_split(Body1, Segs),
+    columns_widths(Segs, Widths),
+    columns_wrap(Segs, Widths, Cols).
+
+% Split the body into seg(Width, Contents) at each @column. Anything
+% before the first one is taken as a column that was written without a
+% width, so that @column also works as a separator between two columns
+% (as @& does in tables) and not only as an opener; blank space there
+% -- the newline after "@begin{columns}" -- is not a column.
+columns_split(Xs, Segs) :- columns_split_(Xs, none, [], Segs).
+
+columns_split_([], W0, Acc, Segs) :-
+    columns_seg(W0, Acc, Segs, []).
+columns_split_([X|Xs], W0, Acc, Segs) :-
+    ( X = column(W1) ->
+        columns_seg(W0, Acc, Segs, Segs1),
+        columns_split_(Xs, W1, [], Segs1)
+    ; columns_split_(Xs, W0, [X|Acc], Segs)
+    ).
+
+columns_seg(W0, Acc, Segs, Segs0) :-
+    reverse(Acc, Seg0),
+    table_trim(Seg0, Seg),
+    ( W0 == none, Seg == [] -> % only blanks ahead of the first @column
+        Segs = Segs0
+    ; Segs = [seg(W0, Seg)|Segs0]
+    ).
+
+% Resolve the width of every column, as an integer percentage. Those
+% written @column{N} take their N; the rest share out what is left, so
+% that the usual case -- no widths at all -- gives equal columns.
+columns_widths(Segs, Widths) :-
+    columns_asked(Segs, Asked),
+    columns_tally(Asked, Sum, Free),
+    ( Sum > 100 ->
+        autodoc_message(warning,
+          "@column widths in this @begin{columns} add up to ~w%", [Sum])
+    ; true
+    ),
+    ( Free =:= 0 -> Share = 0
+    ; Left is 100 - Sum,
+      ( Left =< 0 -> Share = 0 % nothing left for the columns without a width
+      ; Share is Left // Free
+      )
+    ),
+    columns_fill(Asked, Share, Widths).
+
+columns_asked([], []).
+columns_asked([seg(W0, _)|Segs], [W|Ws]) :-
+    columns_percent(W0, W),
+    columns_asked(Segs, Ws).
+
+% "30", " 30 " and "30%" all mean 30; anything else is not a width.
+columns_percent(none, none) :- !.
+columns_percent(W0, W) :-
+    table_trim_codes(W0, W1),
+    ( append(W2, "%", W1) -> W3 = W2 ; W3 = W1 ),
+    table_trim_codes(W3, W4),
+    ( W4 == [] -> W = none
+    ; catch(number_codes(N, W4), _, fail), number(N), N >= 0, N =< 100 ->
+        W is integer(N)
+    ; autodoc_message(warning,
+        "Ignoring @column width ~s (expected a percentage, e.g. @column{30})",
+        [W0]),
+      W = none
+    ).
+
+columns_tally([], 0, 0).
+columns_tally([W|Ws], Sum, Free) :-
+    columns_tally(Ws, Sum0, Free0),
+    ( W == none -> Sum = Sum0, Free is Free0 + 1
+    ; Sum is Sum0 + W, Free = Free0
+    ).
+
+columns_fill([], _Share, []).
+columns_fill([W0|Ws0], Share, [W|Ws]) :-
+    ( W0 == none -> W = Share ; W = W0 ),
+    columns_fill(Ws0, Share, Ws).
+
+columns_wrap([], [], []).
+columns_wrap([seg(_, Seg)|Segs], [W|Ws], [col(W, Seg)|Cols]) :-
+    columns_wrap(Segs, Ws, Cols).
+
+% Trim blanks off both ends of a plain code list (table_trim/2 works on
+% doctree tokens, this one on the raw string of a command argument).
+table_trim_codes(Cs0, Cs) :-
+    table_trim_codes_(Cs0, Cs1),
+    reverse(Cs1, Rs1),
+    table_trim_codes_(Rs1, Rs),
+    reverse(Rs, Cs).
+
+table_trim_codes_([C|Cs], Ds) :- table_blank_code(C), !, table_trim_codes_(Cs, Ds).
+table_trim_codes_(Cs, Cs).
 
 % Verbatim body of an @begin{html} environment, kept unescaped.
 raw_html_body(X, R) :- ( X = [] ; X = [_|_] ), !, raw_html_body_(X, R).
