@@ -335,7 +335,7 @@ doc_id_type(usage, single, docstr). % ignore
 @end{verbatim}
      ".
 
-doc_id_type(section, single, docstr). % dofail
+doc_id_type(section, multiple, docstr). % dofail
 :- decl doc(CommentType,Section) => =(section) * docstring
 
    # "Insert a @index{program section} with name
@@ -343,6 +343,32 @@ doc_id_type(section, single, docstr). % dofail
       of the program into parts. The division is only for
       documentation purposes, so visibility and scope of definitions
       is not affected by sectioning commands.
+
+     @bf{Section mode.} A file that declares any section is documented
+     differently: its definitions are laid out @bf{in the order they
+     are written} rather than in the order they are exported, and the
+     declared sections are placed among them, so that the file can be
+     documented as a connected, tutorial-like text instead of as a
+     fixed report of its interface. Sections become the top level of
+     the file's documentation, replacing the generated
+     @tt{Documentation on exports} heading, and subsections nest under
+     them as usual. Note that writing at least one section declaration
+     is what asks triggers this mode, so adding a section declaration
+     to a file also reorders everything in its documentation.
+
+     Everything ahead of the first section, text and definitions
+     alike, is a preamble and gets no heading of its own.
+
+     A definition is placed where the first thing written about it
+     appears: its assertion, its first clause, its @tt{doc(pred(...))}
+     comment or the @tt{doinclude} that asks for it, whichever comes
+     first. A file brought in by @tt{:- include} is documented at the
+     point where it is included, as though it had been written there.
+
+     If a given section contains no documented predicates or text is
+     left out rather than printed as an empty heading, and a warning
+     is issued. Use @tt{internalsection} for one that is meant to
+     group code rather than documentation to avoid the warning.
 
      @begin{itemize}
      @item @em{Example:}
@@ -352,7 +378,7 @@ doc_id_type(section, single, docstr). % dofail
 @end{verbatim}
      ".
 
-doc_id_type(subsection, single, docstr). % dofail
+doc_id_type(subsection, multiple, docstr). % dofail
 :- decl doc(CommentType,SubSection) => =(subsection) * docstring
 
    # "Insert a @index{program subsection} with name @var{SubSection}
@@ -366,7 +392,7 @@ doc_id_type(subsection, single, docstr). % dofail
 @end{verbatim}
      ".
 
-doc_id_type(subsubsection, single, docstr). % dofail
+doc_id_type(subsubsection, multiple, docstr). % dofail
 :- decl doc(CommentType,SubSubSection) => =(subsubsection) * docstring
 
    # "Insert a @index{program subsubsection} with name
@@ -380,6 +406,34 @@ doc_id_type(subsubsection, single, docstr). % dofail
 :- doc(subsubsection,""Auxiliary Definitions"").
 @end{verbatim}
      ".
+
+doc_id_type(internalsection, multiple, docstr). % dofail
+:- decl doc(CommentType,Section) => =(internalsection) * docstring
+
+   # "Insert a @index{program section} that groups @em{code} rather than
+     documentation --- typically internal predicates, which are not
+     documented --- and so is expected to end up with nothing in it. It
+     behaves in every way like @tt{section}, except that when nothing
+     documented falls under it, it is left out without being reported
+     (see @tt{section}).
+
+     @begin{itemize}
+     @item @em{Example:}
+     @end{itemize}
+@begin{verbatim}
+:- doc(internalsection,""Parsing helpers"").
+@end{verbatim}
+     ".
+
+doc_id_type(internalsubsection, multiple, docstr). % dofail
+:- decl doc(CommentType,SubSection) => =(internalsubsection) * docstring
+
+   # "As @tt{internalsection}, one level down.".
+
+doc_id_type(internalsubsubsection, multiple, docstr). % dofail
+:- decl doc(CommentType,SubSubSection) => =(internalsubsubsection) * docstring
+
+   # "As @tt{internalsection}, two levels down.".
 
 doc_id_type(pred(_), single, docstr). % dofail
 :- decl doc(PredName,CommentText) => predname * docstring
