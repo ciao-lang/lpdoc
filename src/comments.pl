@@ -287,9 +287,14 @@ doc_id_type(module, multiple, docstr). % note % TODO: This allows splitting doc(
      application. When generating documentation automatically, the
      text in @var{CommentText} will be used as the
      @index{introduction} or @index{main body} @cindex{module comment}
-     of the corresponding chapter or manual. There should be at most
-     one of these declarations per module. @var{CommentText} may use
+     of the corresponding chapter or manual. @var{CommentText} may use
      @bf{sections} if substructure is needed.
+
+     More than one of these declarations may appear in a module. Their
+     text is normally gathered, in order, into the introduction;
+     however, in section mode (see the @tt{section} declaration) each
+     one is left where it is written instead. Thus, the text of a
+     section is written by placing a @tt{doc(module, ...)} after it.
 
      @begin{itemize}
      @item @em{Example:}
@@ -353,11 +358,17 @@ doc_id_type(section, multiple, docstr). % dofail
      the file's documentation, replacing the generated
      @tt{Documentation on exports} heading, and subsections nest under
      them as usual. Note that writing at least one section declaration
-     is what asks triggers this mode, so adding a section declaration
-     to a file also reorders everything in its documentation.
+     is what triggers this mode, so adding a section declaration to a
+     file also reorders everything in its documentation.
 
      Everything ahead of the first section, text and definitions
      alike, is a preamble and gets no heading of its own.
+
+     Text is written with @tt{doc(module, ...)} as usual, and a module
+     may include several of these. In section mode each one is left
+     where it is written instead of being gathered at the top, so that
+     a @tt{doc(module, ...)} placed after a section is text for that
+     section.
 
      A definition is placed where the first thing written about it
      appears: its assertion, its first clause, its @tt{doc(pred(...))}
@@ -365,10 +376,34 @@ doc_id_type(section, multiple, docstr). % dofail
      first. A file brought in by @tt{:- include} is documented at the
      point where it is included, as though it had been written there.
 
-     If a given section contains no documented predicates or text is
-     left out rather than printed as an empty heading, and a warning
-     is issued. Use @tt{internalsection} for one that is meant to
-     group code rather than documentation to avoid the warning.
+     A section that contains no documented predicates or text is left
+     out rather than printed as an empty heading, and a warning is
+     issued. Use @tt{internalsection} for one that is meant to group
+     code rather than documentation, to avoid the warning.
+
+     @bf{Placing the generated blocks.} @apl{lpdoc} writes some blocks
+     of a module's documentation by itself, and normally puts them in
+     a fixed order. Any of these blocks can instead be placed by hand,
+     by writing the corresponding command within a documentation text:
+     @tt{@@interface} (the usage and interface box), @tt{@@imports},
+     @tt{@@toc}, @tt{@@appendix}, @tt{@@ack}, @tt{@@bugs} and
+     @tt{@@changelog}. Each of these commands takes no argument and is
+     written without braces. A block that a document does not place
+     keeps the default position.
+
+     Blocks placed this way do not include the heading @apl{lpdoc}
+     would have normally given them. This allows giving them another
+     title and placing them within text.  Placing the same block twice
+     is not possible: only the first one is filled in.
+
+     Blocks can also be left out altogether, at any of three levels:
+     the @tt{no_interface}, @tt{no_imports}, @tt{no_toc},
+     @tt{no_appendix}, @tt{no_ack}, @tt{no_bugs} and @tt{no_changelog}
+     options, which go in @tt{doc_mainopts} or @tt{doc_compopts} of
+     the @tt{doccfg} (or as command line options) and so can differ
+     between the main file and the components; and the @tt{hide}
+     declaration, which drops a block for the single file it appears
+     in.
 
      @begin{itemize}
      @item @em{Example:}
@@ -581,11 +616,23 @@ doc_id_type(hide, multiple, term).
      effect: it signals that an exported predicate should @em{not} be
      included in the documentation.
 
+     Written with a plain name instead of a @em{Name/Arity}, it drops
+     one of the blocks that @apl{lpdoc} generates by itself, for this
+     file only: @tt{interface} (the usage and interface box),
+     @tt{imports}, @tt{toc}, @tt{appendix}, @tt{ack}, @tt{bugs} or
+     @tt{changelog}. A list may also be given. To drop a block from
+     every file, or from the main file and its components separately,
+     use the matching @tt{no_}@em{block} option in @tt{doc_mainopts}
+     or @tt{doc_compopts} of the @tt{doccfg} instead; this declaration
+     is useful when a manual has several components and different
+     blocks are to be dropped in only some of them.
+
      @begin{itemize}
      @item @em{Example:}
      @end{itemize}
 @begin{verbatim}
 :- doc(hide,p/3).
+:- doc(hide,imports).
 @end{verbatim}
      ".
 
