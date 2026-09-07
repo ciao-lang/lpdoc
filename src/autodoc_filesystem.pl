@@ -87,6 +87,7 @@ find_doc_source(Name, Path) :-
     find_file(Name, srcext, Path).
 
 % TODO: I am not sure if here is the place to define this.
+:- export(srcext/1).
 srcext := '.pl' | '.lpdoc' | '.md'.
 
 % ---------------------------------------------------------------------------
@@ -102,6 +103,8 @@ subtarget(dr). % doctree representation (almost format agnostic)
 subtarget(rr). % local references (joint later as global refs)
 subtarget(gr). % globally resolved references (including biblio)
 subtarget(rd). % witness of the references of all the files (see docmaker)
+subtarget(op). % the options a file was built with (see docmaker)
+subtarget(sd). % the source files a file was built from (see docmaker)
 
 % Use the output name for this subtarget?
 % TODO: Base on some backend option?
@@ -143,6 +146,12 @@ target_ext(Backend, Subtarget, Ext) :-
     ; Subtarget = gr -> % global references
         backend_comp_ext(Backend, Ext0),
         atom_concat(Ext0, '_gr', Ext)
+    ; Subtarget = op -> % the options the file was built with
+        backend_comp_ext(Backend, Ext0),
+        atom_concat(Ext0, '_op', Ext)
+    ; Subtarget = sd -> % the source files the file was built from
+        backend_comp_ext(Backend, Ext0),
+        atom_concat(Ext0, '_sd', Ext)
     ; fail
     ).
 

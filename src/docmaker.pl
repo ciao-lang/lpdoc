@@ -38,6 +38,7 @@
 
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
 :- use_module(library(system), [working_directory/2, cd/1, file_exists/1]).
+:- use_module(library(system_extra), [del_file_nofail/1]).
 
 % TODO: document Opts better, change format (e.g., N(V) instead of get_value(N,V))
 :- export(doc_cmd/3).
@@ -116,7 +117,8 @@ gen(Format) :-
     % report_cmd('Starting', Format),
     ( Format=nil ->
         autodoc_check_doc
-    ; gen_actions(Format, Actions),
+    ; invalidate_on_opts_change(Format),
+      gen_actions(Format, Actions),
       fsmemo_call(Actions)
     ),
     report_timing.
@@ -228,9 +230,12 @@ autodoc_check_doc :-
 'fsmemo.key'(gen_doctree(Backend,Spec), Target) :- !,
     path_basename(Spec,Name),
     absfile_for_subtarget(Name, Backend, dr, Target).
-'fsmemo.deps'(gen_doctree(_Backend, Spec),Deps) :- !,
+'fsmemo.deps'(gen_doctree(Backend, Spec),Deps) :- !,
     query_source(Spec, AbsFile),
-    add_settings_dep(AbsFile,Deps).
+    path_basename(Spec, Name),
+    add_settings_dep(AbsFile, Deps0),
+    source_deps(Backend, Name, SrcDeps),
+    append(SrcDeps, Deps0, Deps).
 'fsmemo.run'(gen_doctree(Backend, Spec)) :- !,
     % autodoc_message(simple, "Generating doctree for ~w",[Spec]),
     timed(doctree, Spec, gen_doctree(Backend, Spec)).
@@ -243,9 +248,21 @@ gen_doctree(Backend, FileBase) :-
     ),
     path_basename(FileBase, Name),
     get_autodoc_opts(Backend, Name, Opts),
-    autodoc_gen_doctree(Backend, FileBase, FileExt, Opts, Name).
+    autodoc_gen_doctree(Backend, FileBase, FileExt, Opts, Name),
+    path_splitext(FileAbs, SrcBase, _),
+    save_source_deps(Backend, Name, SrcBase).
 
 % query_source(+Spec, -Path)
+% If the doc_structure names the source with its extension, make sure
+% that is the file to document. Otherwise find_doc_source/2 tries the
+% extensions in turn, which picks foo.pl over a foo.md sitting beside
+% it.
+query_source(Spec, Path) :-
+    docstr_srcext(Spec, Ext),
+    atom_concat(Spec, Ext, Path0),
+    file_exists(Path0),
+    !,
+    Path = Path0.
 query_source(Spec, Path) :-
     find_doc_source(Spec, Path0),
     !,
@@ -253,11 +270,123 @@ query_source(Spec, Path) :-
 query_source(Spec, _) :-
     throw(autodoc_error("Source file not found: ~w", [Spec])).
 
-% TODO: Missing dependencies to included files, etc. We need c_itf for this.
 add_settings_dep(SpecF) := ['SOURCE'(SpecF)|Fs] :-
     ( settings_file(F) ->
         Fs = ['SOURCE'(F)]
     ; Fs = []
+    ).
+
+% ---------------------------------------------------------------------------
+% Keeping dependencies on included files (:- include)
+%
+% The set of included files is only known once the source has been
+% read, which is too late to be asking for it while the dependencies
+% are being computed. To solve this the list is written down as the
+% doctree is generated and read back on the next run.  There is
+% nothing to be read until a file has been built once, which costs
+% nothing, since it has to be built anyway.
+
+save_source_deps(Backend, Name, SrcBase) :-
+    ( read_source_files(SrcBase, Files), Files = [_|_] ->
+        absfile_for_subtarget(Name, Backend, sd, File),
+        format_to_string("~q.~n", [Files], Text),
+        string_to_file(Text, File)
+    ; true
+    ).
+
+source_deps(Backend, Name, Deps) :-
+    ( absfile_for_subtarget(Name, Backend, sd, File),
+      file_exists(File),
+      read_term_from_file(File, Files),
+      Files = [_|_] ->
+        source_deps_(Files, Deps)
+    ; Deps = []
+    ).
+
+read_term_from_file(File, Term) :-
+    open(File, read, IS),
+    once_port_reify(read(IS, Term0), Port),
+    close(IS),
+    port_call(Port),
+    \+ Term0 = end_of_file,
+    Term = Term0.
+
+% A file recorded earlier may since have been removed; naming it as a
+% dependency then would abort the build, so it is left out and whatever
+% still refers to it will say so.
+source_deps_([], []).
+source_deps_([F|Fs], Ds) :-
+    ( file_exists(F) -> Ds = ['SOURCE'(F)|Ds0] ; Ds = Ds0 ),
+    source_deps_(Fs, Ds0).
+
+% ---------------------------------------------------------------------------
+% Keeping sependency on the options a file is built with
+%
+% The options are not in any file that fsmemo could watch: they come
+% from the doccfg, from the command line, and from whether the file is
+% the main one or a component. So they are written to a file that is
+% is named as a dependency. It is only rewritten when the options
+% really differ, so that its date contains when they were last changed
+% and a build with the same options can be made to not recompute.
+%
+% Note that this has to be a dependency of the translation as well as
+% of the doctree: several options (e.g., no_pauses) are read by the
+% back-end when translating, and leave the doctree unchanged, so a
+% dependency on the doctree alone would not detect any changes.
+
+% Note that writing the options to a file and naming it as a
+% dependency does not work, whichever way round it is compared because
+% the file is written by the same run as the targets, so their dates
+% fall in the same second, and 'newer' then either always or never
+% holds.
+
+invalidate_on_opts_change(Format) :-
+    ( parent_format(Format, ParentFormat),
+      format_get_subtarget(ParentFormat, Backend, _Subtarget),
+      \+ Backend = nil ->
+        ensure_cache_dir(Backend),
+        get_mainmod_spec(MainSpec),
+        all_component_specs(CompSpecs),
+        invalidate_on_opts_change_([MainSpec|CompSpecs], Backend)
+    ; true
+    ).
+
+invalidate_on_opts_change_([], _Backend).
+invalidate_on_opts_change_([Spec|Specs], Backend) :-
+    path_basename(Spec, Name),
+    absfile_for_subtarget(Name, Backend, op, File),
+    get_autodoc_opts(Backend, Name, Opts),
+    % The source is recorded beside the options, because just the name is not enough to 
+    % determine the source file: if, e.g,, foo.pl and foo.md are side by side, asking
+    % for one after the other must reuse what was built for the
+    % other (see query_source/2).
+    % A source that cannot be found is left to the normal path to
+    % report: this pass only decides what to throw away, and should
+    % not be the one warning about a missing file.
+    ( catch(query_source(Spec, Src0), _, fail) -> Src = Src0
+    ; Src = unknown
+    ),
+    format_to_string("~q.~n~q.~n", [Opts, Src], Text),
+    ( file_exists(File),
+      file_to_string(File, Text0),
+      Text0 == Text ->
+        true % same options as last time: nothing to do
+    ; drop_cached_results(Name, Backend),
+      string_to_file(Text, File)
+    ),
+    invalidate_on_opts_change_(Specs, Backend).
+
+% What was computed for this file under the previous options.
+drop_cached_results(Name, Backend) :-
+    drop_subtarget(Name, Backend, dr),
+    drop_subtarget(Name, Backend, cr),
+    drop_subtarget(Name, Backend, rr).
+
+drop_subtarget(Name, Backend, Subtarget) :-
+    ( absfile_for_subtarget(Name, Backend, Subtarget, File),
+      file_exists(File) ->
+        del_file_nofail(File)
+    ; true
     ).
 
 % ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@
 
 %:- use_module(lpdoc(autodoc)).
 :- use_module(library(pathnames), [path_splitext/3, path_basename/2]).
+:- use_module(lpdoc(autodoc_filesystem), [srcext/1]).
 :- use_module(library(aggregates), [findall/3]).
 :- use_module(library(terms), [atom_concat/2]).
 
@@ -20,9 +21,19 @@
 % E.g. docstr_node('toplevel_doc', 'toplevel/toplevel_doc', ..., ...)
 :- export(docstr_node/4).
 :- data docstr_node/4.
+% The source extension a node was written with. Before the extension
+% was dropped here and the source was looked for again later by trying
+% different extensions one by one. This loaded the wrong file if,
+% e.g., doc_structure said 'foo.md', and 'foo.pl' existed next to it
+% (see query_source/2 in docmaker).
+:- data docstr_srcext/2.
+
+:- export(docstr_srcext/2).
 
 :- export(clean_docstr/0).
-clean_docstr :- retractall_fact(docstr_node(_,_,_,_)).
+clean_docstr :-
+    retractall_fact(docstr_node(_,_,_,_)),
+    retractall_fact(docstr_srcext(_,_)).
 
 :- export(parse_structure/0).
 parse_structure :-
@@ -50,8 +61,12 @@ parse_structure_(S0, Parent) :-
     ; S1 = phony_link(S, PhonyBase) -> Mode = phony_link(PhonyBase)
     ; S = S1, Mode = normal
     ),
-    % Remove extension (if present)
-    ( path_splitext(S, Base, _) -> true ; Base = S ),
+    % Remove extension (if present), but remember it when it says which
+    % of several sources of the same name was meant
+    ( path_splitext(S, Base, Ext) ->
+        ( srcext(Ext) -> assertz_fact(docstr_srcext(Base, Ext)) ; true )
+    ; Base = S
+    ),
     % TODO: This could be simplified (I have repeated that code in some places)
     path_basename(Base, Mod), % just the name (i.e., ../<name>)
 %       display(user_error, docstr_node(Mod, Base, Parent, Mode)), nl(user_error),
