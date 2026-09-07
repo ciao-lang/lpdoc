@@ -43,7 +43,8 @@ filename_noext(X) :- atm(X).
 
 :- export(cleanup_vpath/0).
 cleanup_vpath :-
-    retractall_fact(vpath(_)).
+    retractall_fact(vpath(_)),
+    cleanup_docpath.
 
 :- export(add_vpath/1).
 add_vpath(Path) :-
@@ -51,6 +52,38 @@ add_vpath(Path) :-
         true
     ; assertz_fact(vpath(Path))
     ).
+
+% The directories the document is made of: where it lives and the
+% filepath of its doccfg. This is narrower than vpath/1, which also
+% holds every file_search_path alias so that library modules can be
+% found.
+:- data docpath/1.
+
+cleanup_docpath :- retractall_fact(docpath(_)).
+
+:- export(add_docpath/1).
+add_docpath(Path) :-
+    ( current_fact(docpath(Path)) -> true
+    ; assertz_fact(docpath(Path))
+    ).
+
+:- export(under_docpath/1).
+:- pred under_docpath(File) # "@var{File} is inside one of the
+   directories the document is made of (see @pred{docpath/1}). This is
+   what tells a module belonging to the document from one it merely
+   uses. The idea is, e.g., that a manual that documents the libraries
+   has them in its @tt{filepath}, and a manual about something else
+   does not.".
+
+under_docpath(File) :-
+    docpath(Path0),
+    strip_final_slash(Path0, Path),
+    atom_concat(Path, Rest, File),
+    atom_concat('/', _, Rest),
+    !.
+
+strip_final_slash(P0, P) :- atom_concat(P1, '/', P0), !, P = P1.
+strip_final_slash(P, P).
 
 :- export(vpath_indir/1).
 % InDir is the first path in vpath (see load_vpaths/1)

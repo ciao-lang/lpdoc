@@ -758,19 +758,38 @@ docst_filetype(DocSt, FileType) :-
 
 % ---------------------------------------------------------------------------
 
-:- export(read_source_files/2).
-:- pred read_source_files(Base, Files) # "@var{Files} contains the
+:- export(read_source_files/3).
+:- pred read_source_files(Base, Own, Used) # "@var{Own} contains the
    source files that were read for the module whose base is
    @var{Base}: its own file and every file it includes with @tt{:-
    include}. Filtering by the base is used to avoid including the
    libraries (since they are read under a base of their own) so that
-   these are the module's own sources and nothing else. Only valid
-   right after the module has been read, before the next one replaces
-   this data.".
+   these are the module's own sources and nothing else. @var{Used}
+   contains the files of the modules it uses or reexports from, which
+   the caller is expected to narrow down to those belonging to the
+   document (see @pred{under_vpath/1}). Only valid right after the
+   module has been read, before the next one replaces this data.".
 
-read_source_files(Base, Files) :-
+read_source_files(Base, Own, Used) :-
     findall(S, clause_read(Base, _, _, _, S, _, _), Ss),
-    sort(Ss, Files).
+    sort(Ss, Own),
+    findall(S, used_source_file(Base, S), Us),
+    sort(Us, Used).
+
+% A file read for some *other* module. Documentation quotes the modules
+% it is built against --- the description of a property, a reexported
+% predicate --- so a change in one of them can change this file's
+% output.
+%
+% Note this asks which files were read rather than following uses/2
+% from this module. We reach modules at any depth of a use or reexport
+% chain but keep only those belonging to the document (see
+% under_docpath/1) so that everything else read along the way, which
+% is most of the library, is dropped there. This is on purpose an
+% under-approximation.
+used_source_file(Base, S) :-
+    clause_read(UBase, _, _, _, S, _, _),
+    \+ UBase == Base.
 
 :- export(get_first_loc_for_pred/3).
 % TODO: Need to check for loops <- JFMC: old comment, what does it mean?

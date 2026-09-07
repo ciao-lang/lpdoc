@@ -287,29 +287,36 @@ add_settings_dep(SpecF) := ['SOURCE'(SpecF)|Fs] :-
 % nothing, since it has to be built anyway.
 
 save_source_deps(Backend, Name, SrcBase) :-
-    ( read_source_files(SrcBase, Files), Files = [_|_] ->
+    ( read_source_files(SrcBase, Own, Used0), Own = [_|_] ->
+        % Of the modules this one uses, only those the document is
+        % actually made of: a manual that documents the libraries has
+        % them in its filepath and so follows them, and a manual about
+        % something else does not. Otherwise, all file of the
+        % libraried would be included here, and changes under the Ciao
+        % tree would force rebuilding of every document. This is all
+        % controlled by docpath.
+        include_under_docpath(Used0, Used),
+        append(Own, Used, Files),
         absfile_for_subtarget(Name, Backend, sd, File),
         format_to_string("~q.~n", [Files], Text),
         string_to_file(Text, File)
     ; true
     ).
 
+include_under_docpath([], []).
+include_under_docpath([F|Fs], Ds) :-
+    ( under_docpath(F) -> Ds = [F|Ds0] ; Ds = Ds0 ),
+    include_under_docpath(Fs, Ds0).
+
 source_deps(Backend, Name, Deps) :-
     ( absfile_for_subtarget(Name, Backend, sd, File),
       file_exists(File),
-      read_term_from_file(File, Files),
-      Files = [_|_] ->
+      read_first_term(File, Files),
+      nonvar(Files), Files = [_|_] -> % read_first_term/2 leaves it
+                                      % unbound when it cannot read one
         source_deps_(Files, Deps)
     ; Deps = []
     ).
-
-read_term_from_file(File, Term) :-
-    open(File, read, IS),
-    once_port_reify(read(IS, Term0), Port),
-    close(IS),
-    port_call(Port),
-    \+ Term0 = end_of_file,
-    Term = Term0.
 
 % A file recorded earlier may since have been removed; naming it as a
 % dependency then would abort the build, so it is left out and whatever
