@@ -199,7 +199,7 @@ all_setting_values(Name) := ~all_values(Name).
 :- use_module(library(bundle/bundle_paths), [ext_absolute_file_name/3]).
 :- use_module(library(pathnames), 
     [path_dirname/2, path_is_absolute/1, path_norm/2, path_concat/3]).
-:- use_module(lpdoc(autodoc_filesystem), [cleanup_vpath/0, add_vpath/1]).
+:- use_module(lpdoc(autodoc_filesystem), [cleanup_vpath/0, add_vpath/1, add_docpath/1]).
 
 :- export(load_vpaths/1).
 % Setup vpath values, relative to directory of InFile if needed
@@ -207,11 +207,19 @@ load_vpaths(InFile) :-
     cleanup_vpath,
     path_dirname(InFile, InDir),
     ( % (failure-driven loop)
+      % Where the document lives and what its doccfg says it is made of
       ( P = InDir
       ; resolved_filepath(InDir, P)
-      ; file_search_path(_Alias, P), % TODO: prioritize path aliases for the current bundle?
-        \+ P = '.'
       ),
+        add_vpath(P),
+        add_docpath(P), % (the narrower set, see under_docpath/1)
+        fail
+    ; true
+    ),
+    ( % (failure-driven loop)
+      % and the aliases, so that library modules can be found at all
+      file_search_path(_Alias, P), % TODO: prioritize path aliases for the current bundle?
+      \+ P = '.',
         add_vpath(P),
         fail
     ; true
