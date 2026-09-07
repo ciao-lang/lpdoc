@@ -27,17 +27,17 @@ freezing(273.15).
 
 :- doc(section, "Converting between the two scales").
 
-:- doc(module, "
-
-Text written between two sections belongs to the one above it, so this
-paragraph introduces the two conversions rather than the whole file.
-
-").
+:- doc(module, "Text written between two sections belongs to the one
+   above it, so this paragraph introduces the two conversions rather
+   than the whole file.").
 
 :- pred celsius_to_kelvin(C, K) : num(C) => num(K)
    # "@var{K} is @var{C} degrees Celsius expressed in kelvin.".
 
 celsius_to_kelvin(C, K) :- K is C + 273.15.
+
+:- doc(module, "And this text goes between @pred{celsius_to_kelvin/2}
+   and @pred{kelvin_to_celsius/2}.").
 
 :- pred kelvin_to_celsius(K, C) : num(K) => num(C)
    # "@var{C} is @var{K} kelvin expressed in degrees Celsius.".
@@ -53,9 +53,9 @@ boiling(373.15).
 
 :- doc(internalsection, "Helpers").
 
-% Nothing under this section is exported, so nothing is documented under
-% it and the heading is left out. Declaring it with @tt{internalsection}
-% rather than @tt{section} is what says that this is intended: a plain
-% section would be reported as having been left out.
+% Nothing under this section is exported, so nothing is documented
+% under it and the heading is left out. Declaring it \internalsection
+% rather than \section signals that this is intended: a plain section
+% would trigger a warning that the section has been left out.
 
 near(X, Y) :- Z is X - Y, abs(Z) < 0.01.

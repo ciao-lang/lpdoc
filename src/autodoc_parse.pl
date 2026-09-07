@@ -338,8 +338,15 @@ command_body(Struct) -->
     ; open,
       % parse commands (with 1 or more arguments)
       command_balanced_args(BodyList)
+    ; % A command written last in a docstring matches, since the
+      % trailing blanks are trimmed before parsing; without this it
+      % would fail to parse.
+      end_of_docstring,
+      {BodyList = [[]]}
     ),
     { Struct =.. [Command|BodyList] }.
+
+end_of_docstring([], []).
 
 % (at least 1 character)
 command_chars1([C|Cs]) -->

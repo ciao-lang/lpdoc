@@ -171,6 +171,17 @@ cmd_type(hcellr(d)) :- !.
 % icmd, where text runs from one column into the next, used to lay out
 % the indices.
 cmd_type(column(s)) :- !.
+% These can be used to place manually in the document the different
+% blocks that lpdoc generates by itself.  Those not mentioned are
+% palced in the default locations.  place_blocks/4 (in autodoc.pl)
+% inserts the blocks (see rewrite_cmd/3 below).
+cmd_type(interface(s)) :- !.
+cmd_type(imports(s)) :- !.
+cmd_type(toc(s)) :- !.
+cmd_type(appendix(s)) :- !.
+cmd_type(ack(s)) :- !.
+cmd_type(bugs(s)) :- !.
+cmd_type(changelog(s)) :- !.
 % Row terminator, also usable on its own as a general forced line break
 % (-> linebreak icmd). A stray @& outside a table just prints as "&".
 cmd_type(br(s)) :- !.
@@ -1033,6 +1044,9 @@ rewrite_cmd(ref(Ref), DocSt, R) :- !,
 % internally in places that are in vertical mode, where texinfo's @*
 % would be an error.)
 rewrite_cmd('&'(_), _DocSt, R) :- !, R = raw("&"). % stray @& outside a table
+% A block-placing command that place_blocks/4 did not fill in: either
+% this document has no such block, or it asked for it more than once.
+rewrite_cmd(X, _DocSt, R) :- placing_cmd(X, _), !, R = [].
 % A stray @column has no columns to open (columns_group/3 consumes the
 % ones that do), so it can only be a mistake.
 rewrite_cmd(column(_), _DocSt, R) :- !,
@@ -1269,6 +1283,17 @@ table_trim_codes(Cs0, Cs) :-
 
 table_trim_codes_([C|Cs], Ds) :- table_blank_code(C), !, table_trim_codes_(Cs, Ds).
 table_trim_codes_(Cs, Cs).
+
+% The blocks of a module's documentation that lpdoc generates, and the
+% command that places each one.
+:- export(placing_cmd/2).
+placing_cmd(interface(_), interface).
+placing_cmd(imports(_),   imports).
+placing_cmd(toc(_),       toc).
+placing_cmd(appendix(_),  appendix).
+placing_cmd(ack(_),       ack).
+placing_cmd(bugs(_),      bugs).
+placing_cmd(changelog(_), changelog).
 
 % Verbatim body of an @begin{html} environment, kept unescaped.
 raw_html_body(X, R) :- ( X = [] ; X = [_|_] ), !, raw_html_body_(X, R).

@@ -277,9 +277,10 @@ get_mod_comment(DocSt, ModCommentR, Changes) :-
 % section, since the rest is placed where it was written (see
 % mod_doc_items/3).
 preamble_mod_doc(DocSt) := R :-
-    ( section_mode, first_section_pos(P0) ->
+    ( section_mode ->
+        preamble_mod_decls(Ms),
         findall(TextR,
-                ( mod_doc_decl(Text, Loc, Pos), Pos @< P0,
+                ( member(mod(Text, Loc, _Pos), Ms),
                   parse_docstring_loc(DocSt, Loc, Text, TextR)
                 ),
                 R)
@@ -289,26 +290,56 @@ preamble_mod_doc(DocSt) := R :-
 % The module text written from the first section onwards, as items for
 % the position-ordered stream.
 mod_doc_items(DocSt, Ps, Ps0) :-
-    ( first_section_pos(P0) ->
-        findall(Pos-item(TextR),
-                ( mod_doc_decl(Text, Loc, Pos), \+ Pos @< P0,
-                  parse_docstring_loc(DocSt, Loc, Text, TextR)
+    ( section_mode ->
+        sectioned_mod_decls(Ms),
+        findall(Pos-Item,
+                ( member(mod(Text, Loc, Pos), Ms),
+                  parse_docstring_loc(DocSt, Loc, Text, TextR),
+                  Item = item(text, TextR)
                 ),
                 Items)
     ; Items = []
     ),
     append(Items, Ps0, Ps).
 
-mod_doc_decl(Text, loc(S, LB, LE), Pos) :-
-    ( clause_read(_, 1, doc(module, Text), _, S, LB, LE)
-    ; clause_read(_, 1, comment(module, Text), _, S, LB, LE)
+% The text and the sections of the file, in the order they were read,
+% which is the order in which they were written. Note that position
+% (line numbers) cannot be uded to order them because everything that
+% comes out of one doccomment is recorded at the same line. 
+doc_text_decl(D) :-
+    ( clause_read(_, 1, doc(Id, Text), _, S, LB, LE)
+    ; clause_read(_, 1, comment(Id, Text), _, S, LB, LE)
     ),
-    doc_pos(S, LB, Pos).
+    ( source_section_level(Id, _Level, _Internal) ->
+        D = sect
+    ; Id == module ->
+        doc_pos(S, LB, Pos),
+        D = mod(Text, loc(S, LB, LE), Pos)
+    ; fail
+    ).
 
-first_section_pos(P) :-
-    findall(Pos, source_section(_, _, _, _, Pos), Ps),
-    Ps = [_|_],
-    sort(Ps, [P|_]).
+% The text ahead of the first section: the preamble.
+preamble_mod_decls(Ms) :-
+    findall(D, doc_text_decl(D), Ds),
+    preamble_mod_decls_(Ds, Ms).
+
+preamble_mod_decls_([], []).
+preamble_mod_decls_([D|Ds], Ms) :-
+    ( D == sect -> Ms = []
+    ; Ms = [D|Ms0], preamble_mod_decls_(Ds, Ms0)
+    ).
+
+% The text from the first section onwards, which is placed where written.
+sectioned_mod_decls(Ms) :-
+    findall(D, doc_text_decl(D), Ds),
+    sectioned_mod_decls_(Ds, no, Ms).
+
+sectioned_mod_decls_([], _Seen, []).
+sectioned_mod_decls_([D|Ds], Seen, Ms) :-
+    ( D == sect -> sectioned_mod_decls_(Ds, yes, Ms)
+    ; Seen == yes -> Ms = [D|Ms0], sectioned_mod_decls_(Ds, Seen, Ms0)
+    ; sectioned_mod_decls_(Ds, Seen, Ms)
+    ).
 
 % Peek some special commands (e.g, title, in plain filetype)
 % TODO: ad-hoc... design a better way
@@ -626,16 +657,37 @@ fmt_module_(DocSt, ModCommentR, Changes, Version, GlobalVers, SecProps00, DocR) 
     ; CommentR = CommentR2
     ),
     % Show subparts (first level of TOC subtree)
-    TocR = show_toc(subparts),
+    ( hidden_block(toc, DocSt) -> TocR = [] ; TocR = show_toc(subparts) ),
     %
-    InterfaceR = ~doc_interface(DocSt),
+    parts(ModuleUsageR, DefsR, ModuleDepsR) = ~doc_interface(DocSt),
     AppendixR = ~fmt_appendix(DocSt),
     AckR = ~fmt_acknowledges(DocSt),
     BugsR = ~fmt_bugs(no, DocSt),
     ChangesR = ~fmt_changes(no, Changes, DocSt),
     %
+    % The document may say where any of these parts should go, with
+    % @interface and the rest; the ones it does not mention stay where
+    % they have always been. The definitions are not among them: in
+    % section mode the file already places them, and otherwise they
+    % follow the interface as before.
+    drop_hidden_blocks([toc-TocR, interface-ModuleUsageR,
+                        imports-ModuleDepsR, appendix-AppendixR, ack-AckR,
+                        bugs-BugsR, changelog-ChangesR], DocSt, Blocks),
+    place_blocks([CommentR, DefsR], Blocks, [PlacedCommentR, PlacedDefsR],
+                 Unplaced),
+    InterfaceR = ~block_of(interface, Unplaced),
+    defs_separator(InterfaceR, PlacedDefsR, SepR),
     DocR = ~doctree_simplify([
-        IdxR, CommentR, TocR, InterfaceR, AppendixR, AckR, BugsR, ChangesR
+        IdxR, PlacedCommentR,
+        ~block_of(toc, Unplaced),
+        InterfaceR,
+        SepR,
+        PlacedDefsR,
+        ~block_of(imports, Unplaced),
+        ~block_of(appendix, Unplaced),
+        ~block_of(ack, Unplaced),
+        ~block_of(bugs, Unplaced),
+        ~block_of(changelog, Unplaced)
     ]),
     SecProps00 = [].
 
@@ -683,11 +735,22 @@ cover_prop(CopyrightR, GlobalVers, DocSt, CoverProp) :-
 
 fmt_introduction(ModCommentR, IntroExtra, DocSt, IntroR, AfterIntroR) :-
     StabilityR = ~fmt_stability(DocSt),
-    InterfaceR = ~doc_interface(DocSt),
+    parts(ModuleUsageR, DefsR, ModuleDepsR) = ~doc_interface(DocSt),
     %
+    % As in fmt_module_/7: let the document place the interface and the
+    % imports if it says where they go.
+    drop_hidden_blocks([interface-ModuleUsageR, imports-ModuleDepsR],
+                       DocSt, Blocks),
+    place_blocks([ModCommentR, DefsR], Blocks,
+                 [PlacedCommentR, PlacedDefsR], Unplaced),
+    IntroInterfaceR = ~block_of(interface, Unplaced),
+    defs_separator(IntroInterfaceR, PlacedDefsR, IntroSepR),
     IntroR0 = [~add_lines(StabilityR),
-               ~add_lines(ModCommentR),
-               InterfaceR|IntroRest],
+               ~add_lines(PlacedCommentR),
+               IntroInterfaceR,
+               IntroSepR,
+               PlacedDefsR,
+               ~block_of(imports, Unplaced)|IntroRest],
     ( intro_in_cover(DocSt) ->
         % Do not emit a section for the introduction
         IntroRest = [],
@@ -1052,8 +1115,13 @@ fmt_copyright(CopyrightR, DocSt) := CopyrightR2 :-
 % TODO: Document sections could make this obsolete.
 
 fmt_appendix(DocSt) := AppendixR :-
-    AppendixR0 = ~get_doc(appendix, ignore, DocSt),
-    AppendixR = ~nonbody_section(no, 'appdx', "Other information", ~add_lines(AppendixR0), DocSt).
+    ( hidden_block(appendix, DocSt) ->
+        AppendixR = []
+    ; get_doc(appendix, ignore, DocSt, AppendixR0),
+      add_lines(AppendixR0, AppendixR1),
+      nonbody_section(no, 'appdx', "Other information", AppendixR1, DocSt,
+                      AppendixR)
+    ).
 
 % ---------------------------------------------------------------------------
 
@@ -1061,8 +1129,12 @@ fmt_appendix(DocSt) := AppendixR :-
 % TODO: Support big/small acknowledgment sections?
 
 fmt_acknowledges(DocSt) := AckR :-
-    AckR0 = ~get_doc(ack, ignore, DocSt),
-    AckR = ~nonbody_section(no, 'ack', "Acknowledgments", ~add_lines(AckR0), DocSt).
+    ( hidden_block(ack, DocSt) ->
+        AckR = []
+    ; get_doc(ack, ignore, DocSt, AckR0),
+      add_lines(AckR0, AckR1),
+      nonbody_section(no, 'ack', "Acknowledgments", AckR1, DocSt, AckR)
+    ).
 
 % ---------------------------------------------------------------------------
 
@@ -1142,7 +1214,7 @@ stability_text_wrapper(warning,Stability,Text,[raw_nl,
 % TODO: Add identifiers to bugs
 
 fmt_bugs(Special, DocSt) := BugsR :-
-    ( docst_opt(no_bugs, DocSt) ->
+    ( hidden_block(bugs, DocSt) -> % the no_bugs option, or doc(hide, bugs)
         BugRs=[]
     ; BugRs = ~get_doc(bug, ignore, DocSt)
     ),
@@ -1166,7 +1238,7 @@ gen_bugs_([BugR|BugRs], [C|Cs]) :-
 %       the foreword (which appears just after the contents)
 
 fmt_changes(Special, Changes, DocSt) := ChangesR :-
-    ( docst_opt(no_changelog, DocSt) -> Changes2 = nop
+    ( hidden_block(changelog, DocSt) -> Changes2 = nop
     ; ( docst_opt(no_patches, DocSt) -> NoPatches = yes ; NoPatches = no ),
       gen_changes(Changes, NoPatches, Changes2)
     ),
@@ -1300,7 +1372,7 @@ doc_interface(DocSt) := R :-
     ; FileType = part
     ),
     !,
-    R = [].
+    R = parts([], [], []).
 doc_interface(DocSt) := R :-
     docst_mvar_get(DocSt, fileinfo, FileSt),
     FileSt = fileinfo(M, Base),
@@ -1378,7 +1450,7 @@ doc_interface(DocSt) := R :-
     ; ModuleDepsR = nop
     ),
     % Everything:
-    R = [ModuleUsageR, DefsR, ModuleDepsR].
+    R = parts(ModuleUsageR, DefsR, ModuleDepsR).
 
 def_multifile_no_internal(Base,F,A,DefType) :-
     def_multifile(Base,F,A,DefType),
@@ -2018,6 +2090,129 @@ doc_pos_last([16777216]).
 
 %% ---------------------------------------------------------------------------
 
+:- pred place_blocks/4 # "Put the different blocks that @apl{lpdoc}
+   generates itself (i.e., @tt{@@interface} and the rest (see
+   @pred{placing_cmd/2}) where the document indicates. @var{Unplaced}
+   comes back with the blocks that the document did not place. These
+   are then placed in the default locations.".
+
+place_blocks(R0, Blocks, R, Unplaced) :-
+    place_blocks_(R0, Blocks, R, [], Placed),
+    unplaced_blocks(Blocks, Placed, Unplaced).
+
+% Walking the whole tree so that these are usable anywhere a doc
+% string is, rather tahn only in the module comment.  (A "block" here
+% is one of the pieces that lpdoc generates itself.)
+place_blocks_(X, _Bs, Y, P, P0) :- var(X), !, Y = X, P0 = P.
+% Do not walk into the text itself: these carry a list of character
+% codes, which has nothing to place in it and is the bulk of a doctree.
+place_blocks_(X, _Bs, Y, P, P0) :- text_leaf(X), !, Y = X, P0 = P.
+place_blocks_(X, Bs, Y, P, P0) :- ( X = [] ; X = [_|_] ), !,
+    place_blocks_list(X, Bs, Y, P, P0).
+place_blocks_(X, Bs, Y, P, P0) :- placing_cmd(X, Name), !,
+    ( member(Name-Block, Bs), \+ member(Name, P) ->
+        block_content(Block, Y), P0 = [Name|P]
+    ; % no such part here, or asked for twice: nothing to put
+      Y = [], P0 = P
+    ).
+place_blocks_(X, Bs, Y, P, P0) :- functor(X, F, A), A > 0, !,
+    X =.. [F|Args],
+    place_blocks_list(Args, Bs, Args2, P, P0),
+    Y =.. [F|Args2].
+place_blocks_(X, _Bs, X, P, P).
+
+% Blocks placed by hand are generated without the heading that lpdoc
+% would have given it normally, so that the document's own section can
+% be used. Otherwise, if a block is left to be placed in its normal
+% position, it keeps its heading.
+block_content(section_env(_Props, _Label, _Title, Body), Body) :- !.
+block_content(Block, Block).
+
+text_leaf(string_esc(_)).
+text_leaf(string_verb(_)).
+text_leaf(raw(_)).
+text_leaf(raw_string(_)).
+
+% The tail may be unbound: a doctree is not always a proper list.
+place_blocks_list(Xs, _Bs, Ys, P, P0) :- var(Xs), !, Ys = Xs, P0 = P.
+place_blocks_list([], _Bs, Ys, P, P0) :- !, Ys = [], P0 = P.
+place_blocks_list([X|Xs], Bs, Ys, P, P0) :- !,
+    Ys = [Y|Ys1],
+    place_blocks_(X, Bs, Y, P, P1),
+    place_blocks_list(Xs, Bs, Ys1, P1, P0).
+place_blocks_list(Xs, _Bs, Xs, P, P). % not a list after all: leave it
+
+unplaced_blocks([], _Placed, []).
+unplaced_blocks([Name-Block|Bs], Placed, Us) :-
+    ( member(Name, Placed) -> Us = Us0
+    ; Us = [Name-Block|Us0]
+    ),
+    unplaced_blocks(Bs, Placed, Us0).
+
+% Some space between the usage and interface box and what comes after
+% it, for when that is a definition rather than a section heading,
+% which would bring its own. Only section mode gets there: otherwise
+% the definitions always open with a heading generated by lpdoc.
+defs_separator(InterfaceR, DefsR, SepR) :-
+    ( doctree_is_empty(InterfaceR) -> SepR = []
+    ; starts_with_section(DefsR) -> SepR = []
+    ; SepR = p("")
+    ).
+
+starts_with_section(X) :- var(X), !, fail.
+starts_with_section(section_env(_, _, _, _)) :- !.
+starts_with_section([X|Xs]) :- !,
+    ( doctree_is_empty(X) -> starts_with_section(Xs)
+    ; starts_with_section(X)
+    ).
+starts_with_section(_) :- fail.
+
+% Blocks that this document does not want at all. Two ways of saying so,
+% because a manual is not always uniform: the option, which goes in
+% doc_mainopts or doc_compopts and so can differ between the main file
+% and the components, and ":- doc(hide, imports)", which drops it for
+% the one file it is written in.
+hidden_block(Name, DocSt) :-
+    block_name(Name),
+    ( block_option(Name, Opt), docst_opt(Opt, DocSt) -> true
+    ; doc_hides_block(Name)
+    ).
+
+block_name(Name) :- placing_cmd(_, Name).
+
+% The option that drops each block. 
+block_option(interface, no_interface).
+block_option(imports,   no_imports).
+block_option(toc,       no_toc).
+block_option(appendix,  no_appendix).
+block_option(ack,       no_ack).
+block_option(bugs,      no_bugs).
+block_option(changelog, no_changelog).
+
+% ":- doc(hide, Name)", or a list holding it. The usual argument of hide
+% is a Name/Arity, so a bare atom can only mean a block.
+doc_hides_block(Name) :-
+    ( clause_read(_, 1, doc(hide, Spec), _, _, _, _)
+    ; clause_read(_, 1, comment(hide, Spec), _, _, _, _)
+    ),
+    ( atom(Spec) -> Spec == Name
+    ; list(Spec), member(N, Spec), atom(N), N == Name
+    ),
+    !.
+
+drop_hidden_blocks([], _DocSt, []).
+drop_hidden_blocks([Name-Block|Bs], DocSt, Cs) :-
+    ( hidden_block(Name, DocSt) -> Cs = Cs0
+    ; Cs = [Name-Block|Cs0]
+    ),
+    drop_hidden_blocks(Bs, DocSt, Cs0).
+
+% The block named Name, out of what place_blocks/4 gave back.
+block_of(Name, Unplaced, R) :-
+    ( member(Name-R0, Unplaced) -> R = R0 ; R = [] ).
+
+%% ---------------------------------------------------------------------------
+
 :- pred fmt_sectioned_defs/3 # "Lays out all the definitions of a file
    in the order they are written, with the sections declared in the
    source placed among them (see @pred{section_mode/0}). Definitions
@@ -2026,14 +2221,24 @@ doc_pos_last([16777216]).
 fmt_sectioned_defs(Groups, DocSt, R) :-
     fmt_sectioned_items(Groups, DocSt, ItemPs0),
     mod_doc_items(DocSt, ItemPs, ItemPs0),
-    findall(Pos-sect(Level, Internal, Title, TitleR),
+    findall(Pos-0-sect(Level, Internal, TitleS, TitleR),
             ( source_section(Level, Internal, Title, Loc, Pos),
-              parse_docstring_loc(DocSt, Loc, Title, TitleR)
+              parse_docstring_loc(DocSt, Loc, Title, TitleR),
+              % for the message below: the title as written may carry
+              % markup, and from a doccomment also a \dc{} mark
+              doctree_to_rawtext(TitleR, DocSt, TitleS)
             ),
             SectPs),
-    append(ItemPs, SectPs, All0),
-    keysort(All0, All), % by position; keysort keeps equal keys in order
-    sectioned_seq(All, 1, R, Rest, Empties, []),
+    add_item_tag(ItemPs, ItemPs1),
+    append(SectPs, ItemPs1, All0),
+    % By position, sin normall section's position comes before the
+    % definitions so that it contains them. However, they do end up in
+    % the same position when they come from the same doccomment (since
+    % a "%!" run is a single sentence, everything the translator
+    % generates from it is recorded at the same line).
+    keysort(All0, All1),
+    strip_tag(All1, All),
+    sectioned_seq(All, 1, none, R, Rest, Empties, []),
     ( Rest = [] -> true
     ; % cannot happen: level 1 closes nothing
       throw(error(unclosed_sections(Rest), fmt_sectioned_defs/3))
@@ -2046,6 +2251,12 @@ fmt_sectioned_defs(Groups, DocSt, R) :-
 % section grouping only internal predicates is a normal thing to
 % write. Declare it with @tt{internalsection} marks that it is meant
 % this way and avoids the warning.
+add_item_tag([], []).
+add_item_tag([Pos-X|Xs], [Pos-1-X|Ys]) :- add_item_tag(Xs, Ys).
+
+strip_tag([], []).
+strip_tag([Pos-_-X|Xs], [Pos-X|Ys]) :- strip_tag(Xs, Ys).
+
 warn_empty_sections([]) :- !.
 warn_empty_sections(Empties) :-
     length(Empties, N),
@@ -2067,7 +2278,7 @@ fmt_sectioned_items([g(DefKind, Items)|Gs], DocSt, Ps) :-
     fmt_sectioned_items(Gs, DocSt, Ps0).
 
 fmt_sectioned_items_([], _DefKind, _DocSt, Ps, Ps).
-fmt_sectioned_items_([P|Preds], DefKind, DocSt, [Pos-item(R)|Ps], Ps0) :-
+fmt_sectioned_items_([P|Preds], DefKind, DocSt, [Pos-item(def, R)|Ps], Ps0) :-
     docst_mvar_get(DocSt, fileinfo, FileSt),
     fmt_definition(P, DefKind, FileSt, DocSt, R),
     pred_pos(P, Pos),
@@ -2078,10 +2289,14 @@ fmt_sectioned_items_([P|Preds], DefKind, DocSt, [Pos-item(R)|Ps], Ps0) :-
 % deeper than it nests inside, and one at its level or above closes it
 % and is handed back to the caller in Rest.
 % Es/Es0 collect the titles of the sections left out for being empty.
-sectioned_seq([], _Level, [], [], Es, Es).
-sectioned_seq([Pos-sect(L, I, Title, TitleR)|Xs], Level, Rs, Rest, Es, Es0) :- !,
+% Prev is what was last put at this level, so that a definition coming
+% after text can be given some space: a definition is followed by
+% vertical space but not preceded by any, so text would otherwise run
+% straight into the one below it.
+sectioned_seq([], _Level, _Prev, [], [], Es, Es).
+sectioned_seq([Pos-sect(L, I, Title, TitleR)|Xs], Level, _Prev, Rs, Rest, Es, Es0) :- !,
     ( L > Level ->
-        sectioned_seq(Xs, L, Body, Xs1, Es, Es1),
+        sectioned_seq(Xs, L, none, Body, Xs1, Es, Es1),
         ( Body == [] ->
             % Nothing documented under it: leave the heading out, and
             % note it unless the file said it groups code (see
@@ -2092,11 +2307,14 @@ sectioned_seq([Pos-sect(L, I, Title, TitleR)|Xs], Level, Rs, Rest, Es, Es0) :- !
         ; Rs = [section_env([with_parent,level(L)], local_label(_), TitleR, Body)|Rs1],
           Es1 = Es2
         ),
-        sectioned_seq(Xs1, Level, Rs1, Rest, Es2, Es0)
+        sectioned_seq(Xs1, Level, none, Rs1, Rest, Es2, Es0)
     ; Rs = [], Rest = [Pos-sect(L, I, Title, TitleR)|Xs], Es = Es0
     ).
-sectioned_seq([_Pos-item(R)|Xs], Level, [R|Rs], Rest, Es, Es0) :-
-    sectioned_seq(Xs, Level, Rs, Rest, Es, Es0).
+sectioned_seq([_Pos-item(Kind, R)|Xs], Level, Prev, Rs, Rest, Es, Es0) :-
+    ( Kind == def, Prev == text -> Rs = [p(""), R|Rs1]
+    ; Rs = [R|Rs1]
+    ),
+    sectioned_seq(Xs, Level, Kind, Rs1, Rest, Es, Es0).
 
 %% ---------------------------------------------------------------------------
 
