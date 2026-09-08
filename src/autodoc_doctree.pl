@@ -1357,7 +1357,7 @@ escape_string(InputType, NS, DocSt, VS) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(subsection, "Writing doctokens").
+:- doc(internalsubsection, "Writing doctokens").
 
 :- pred doctokens_write(X, DocSt, OS) : doctokens * docstate * stream
     # "Write doctokens to the @var{OS} stream".
@@ -1525,7 +1525,7 @@ digit_p(C) :- C >= 0'0, C =< 0'9.
 
 % ---------------------------------------------------------------------------
 
-:- doc(subsection, "Formatting Cites and References").
+:- doc(internalsubsection, "Formatting Cites and References").
 
 % TODO: it may be different for other backends that resolve cites
 %   themselves (e.g., latex)
@@ -1573,7 +1573,7 @@ resolve_ref(Ref, FullTree, R) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(subsection, "Formatting the Table of Contents").
+:- doc(internalsubsection, "Formatting the Table of Contents").
 % (with references to sections/subsections)
 % 
 % We allow different views of the full table of contents. The
@@ -1943,7 +1943,7 @@ fmt_toc_custom([N|Ns], DocSt, Rs) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(subsection, "Views of Table of Contents").
+:- doc(internalsubsection, "Views of Table of Contents").
 % This defines properties of different views of the table of contents (TOC)
 
 % Title
@@ -2015,7 +2015,7 @@ insert_show_toc_(R0, R) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(subsection, "Auxiliary for Mathematical Notation").
+:- doc(internalsubsection, "Auxiliary for Mathematical Notation").
 % TODO: Include in the parser?
 
 %:- export(fmt_to_latex/2).
