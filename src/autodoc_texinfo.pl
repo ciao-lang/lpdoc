@@ -669,6 +669,12 @@ fmt_header_and_cover(TitleR, PaperType, DocSt, R) :-
     R = [
       raw("\\raggedbottom"), raw_nl,
       raw("\\input texinfo @c -*- texinfo -*-"), raw_nl,
+      % Box-drawing characters, which texinfo.tex does not define (see
+      % etc/lpdocboxchars.tex). Only the TeX output needs them, hence
+      % the @tex: info and html keep the characters as they are.
+      raw("@tex"), raw_nl,
+      raw("\\input lpdocboxchars"), raw_nl,
+      raw("@end tex"), raw_nl,
       backend_comment("%**start of header"),
       infocmd("setfilename", string_esc(NameS)),
       infocmd("settitle", raw(TitleS)),
@@ -1047,6 +1053,9 @@ texindex_indices(FileBase, Indices) :-
     Indices = ~glob(FileDir, ~atom_concat(FileName, '.??')).
 
 copy_texinfo_style_if_needed(TexiDir) :-
+    % The box-drawing definitions go in whether or not the bundled
+    % texinfo.tex is used: an external one has no box characters either.
+    copy_boxchars_style(TexiDir),
     ( setting_value(libtexinfo, no) ->
         % TODO: the default texinfo.tex is NOT able to process our
         % .texi output!
@@ -1056,6 +1065,14 @@ copy_texinfo_style_if_needed(TexiDir) :-
       Out = ~path_concat(TexiDir, 'texinfo.tex'),
       warn_on_nosuccess(copy_file(In, Out, [overwrite])),
       autodoc_message(note, "Using internal texinfo.tex style", [])
+    ).
+
+copy_boxchars_style(TexiDir) :-
+    ( setting_value(lpdoc_etc, EtcDir) ->
+        In = ~path_concat(EtcDir, 'lpdocboxchars.tex'),
+        Out = ~path_concat(TexiDir, 'lpdocboxchars.tex'),
+        warn_on_nosuccess(copy_file(In, Out, [overwrite]))
+    ; true
     ).
 
 %% Make sure it generates postscript fonts, not bitmaps (selecting
