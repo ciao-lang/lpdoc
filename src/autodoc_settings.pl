@@ -301,9 +301,34 @@ ps2pdf := 'ps2pdf'.
 :- export(makeinfo/1).
 makeinfo := 'makeinfo'.
 
+%% Widest an image is allowed to be in the printed output, as a
+%% percentage of the width of the text. The latter follows from the
+%% paper size, which lpdoc knows (see paper_text_width/2 in
+%% autodoc_texinfo). Normally the sizes in the figure command are
+%% followed, but this ensures that the shole image fits in the page.
+:- export(max_image_width/1).
+max_image_width := 100. % per cent of the text width
+
+%% Resolution at which a raster with no size of its own is placed in
+%% the printed output. The resolution recorded in the file itself is
+%% deliberately not used: it can vary woidely, and with no relation to
+%% how big the picture should be. Counting pixels at a fixed
+%% resolution at least treats every image alike, and max_image_width/1
+%% catches the large ones.
+:- export(image_target_dpi/1).
+image_target_dpi := 120.
+
 :- doc(subsection, "Image Conversions").
 
-%% The command that converts graphics files to other formats
+%% The command that turns an eps into a pdf, should be one that keeps
+%% it vectorial. The more general convertc/1 below is not used on
+%% purpose because it typically rasterizes. epstopdf does keep things
+%% vectorial, and comes with the TeX distribution, so it is available
+%% wherever pdftex is, reducing dependencies.
+:- export(epstopdf/1).
+epstopdf := 'epstopdf'.
+
+%% The general command that converts graphics files to other formats.
 :- export(convertc/1).
 convertc := 'magick'.
 :- export(convertc_alt/1).

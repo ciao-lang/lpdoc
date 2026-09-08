@@ -1428,19 +1428,40 @@ escapeseq --> "@{"
    @index{including an image} at point, @cindex{images, inserting}
    contained in file @em{imagefile}, whose name must be given
    @em{without} extension. The @index{image file} may be in @tt{.png},
-   @tt{.jpg}, @tt{.eps} or @tt{.pdf} format: each back-end looks first
-   for the format it uses directly (@tt{.png} or @tt{.jpg} for html,
-   @tt{.eps} for texinfo) and, failing that, converts whichever of the
-   others it finds. Conversion needs @apl{ImageMagick} to be installed
-   (command @tt{magick}, or @tt{convert} in older versions). For the
-   info and man back-ends a @tt{.txt} file is used instead, if one is
-   provided; no conversion into it is attempted.
+   @tt{.jpg} or @tt{.eps} format, and each back-end is given what is
+   most appropriate for it: @tt{.png} or @tt{.jpg} for html and info,
+   and, for the printed output, an @tt{.eps} is turned into a
+   @tt{.pdf} so that it stays @index{vectorial images}@em{vectorial}.
+   Converting an @tt{.eps} uses by default @tt{epstopdf}, which comes
+   with the TeX distribution (and thus does not add any dependencies),
+   but this is configurable. Converting a raster uses by default
+   @apl{ImageMagick} (command @tt{magick}, or @tt{convert} in older
+   versions), also configurable.
+
+   If a @tt{.txt} file is provided beside the image, it is used as the
+   image's plain-text rendering: the man output shows it in place of
+   the picture, and the info output carries it as well as the picture,
+   for readers that cannot show images.
+
+   With no size given, an image is fitted heuristically: a raster is
+   placed at a fixed resolution counting its pixels, and a vectorial
+   image keeps its own size. Either way it is never alloed to be wider
+   than the text.
 
    @item{@tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{}@em{height}@tt{@}}}
    @cindex{images, scaling} @cindex{@@image command} same as above,
-   but @em{width} and @em{height} should be integers which provide a
-   size (in points) to which the image will be scaled. Giving both
-   fixes the size exactly, which may distort the image.
+   but @em{width} and @em{height} give a size to which the image will
+   be scaled, in points. Giving both fixes the size exactly, which may
+   distort the image.
+
+   @item{@cindex{images, percentage width}
+   @tt{@@image@{}@em{imagefile}@tt{@}@{}@em{percentage}@tt{%@}@{@}}}
+   @cindex{@@image command} the width may also be written as a
+   percentage of the width of the text, as in
+   @tt{@@image@{diagram@}@{50%@}@{@}}. This is usually preferred:
+   unlike a size in points it does not have to be revisited when the
+   page size changes, and it is what the html back-end uses natively.
+   The height is then derived, keeping the aspect ratio.
 
    @item{@cindex{images, aspect ratio}
    @tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{@}} and
@@ -1448,11 +1469,13 @@ escapeseq --> "@{"
    @cindex{@@image command} either dimension may be left empty, in
    which case only the other one is imposed and the remaining one is
    derived from it, so that the @index{aspect ratio} of the image is
-   preserved. 
+   preserved.
 
+   A width larger than the text is reduced to it, whether it was
+   written in the document or worked out from the image
    @end{description}
-   
-   @item @bf{Accents and special characters:} 
+
+   @item @bf{Accents and special characters:}
 
    The following commands can be used to insert @index{accents} and
    @index{special characters}.
