@@ -226,6 +226,27 @@ autodoc_check_doc :-
 :- entry 'fsmemo.key'(Action, _) : ground(Action).
 :- entry 'fsmemo.deps'(Action, _) : ground(Action).
 :- entry 'fsmemo.run'(Action) : ground(Action).
+:- entry 'fsmemo.stamp'(Action, _) : ground(Action).
+
+% Where fsmemo records that a task ran and produced the same contents
+% as the ones its target already had. Normally that file would go
+% beside the target, but some targets are files we publish (e.g., the
+% .texi of a manual sits in the manual's own directory, and the
+% .htmlmeta inside the directory that gets installed), so the stamps
+% would litter those and survive cleaning, which only knows the
+% extensions it generates. Thus, tyhey belong instead with the rest of
+% the build state, in the cache directory.
+%
+% Every task carries its backend as first argument, which is what says
+% which cache directory to use; the target's name, extension included,
+% distinguishes the tasks within one.
+'fsmemo.stamp'(Action, Stamp) :-
+    arg(1, Action, Backend),
+    'fsmemo.key'(Action, Target),
+    get_cache_dir(Backend, Dir),
+    path_basename(Target, Base),
+    atom_concat(Base, '.fsmemo-run', StampName),
+    path_concat(Dir, StampName, Stamp).
 
 'fsmemo.key'(gen_doctree(Backend,Spec), Target) :- !,
     path_basename(Spec,Name),

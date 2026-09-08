@@ -18,9 +18,9 @@
 
 :- use_module(library(lists), [member/2]).
 :- use_module(library(system), [copy_file/3]).
-:- use_module(library(system_extra), [warn_on_nosuccess/1]).
+:- use_module(library(system_extra), [warn_on_nosuccess/1, mkpath/1]).
 :- use_module(library(process), [process_call/3]).
-:- use_module(library(pathnames), [path_basename/2, path_splitext/3]).
+:- use_module(library(pathnames), [path_basename/2, path_splitext/3, path_concat/3, path_dirname/2]).
 
 % ---------------------------------------------------------------------------
 
@@ -29,7 +29,6 @@
 
 :- export(locate_and_convert_image/4).
 % TODO: Allow file specs in ImageSpecS (see spec_add_suffix/3)
-% TODO: directory output for target is missing
 % TODO: [URGENT] Remember converted images! MH: Done?
 :- pred locate_and_convert_image(SrcSpecS, AcceptedExts, DocSt, TargetFileS) ::
     string * list(atm) * docstate * string # 
@@ -39,6 +38,19 @@
      @var{TargetFileS}".
 
 locate_and_convert_image(SrcSpecS, AcceptedExts, DocSt, TargetFileS) :-
+    locate_and_convert_image_in('', SrcSpecS, AcceptedExts, DocSt, TargetFileS).
+
+:- export(locate_and_convert_image_in/5).
+:- pred locate_and_convert_image_in(SubDir, SrcSpecS, AcceptedExts, DocSt, TargetFileS) ::
+    atm * string * list(atm) * docstate * string #
+    "As @pred{locate_and_convert_image/4}, but the converted image is
+     left in @var{SubDir}, relative to the directory where the images
+     of this backend go, and @var{TargetFileS} carries that directory
+     also. Used by the texinfo backend to keep the images of a manual
+     in one directory, which is what is needed for the info output: an
+     info file refers to its images by a path relative to itself.".
+
+locate_and_convert_image_in(SubDir, SrcSpecS, AcceptedExts, DocSt, TargetFileS) :-
     atom_codes(SrcSpec, SrcSpecS),
     % TODO: Use the same rules than for modules to locate the images
     % First, see if we have directly an accepted extension
@@ -48,8 +60,7 @@ locate_and_convert_image(SrcSpecS, AcceptedExts, DocSt, TargetFileS) :-
         % Exact accepted image match found 
         path_splitext(SrcFile, SrcBase, SrcExt),
         TargetExt = SrcExt,
-        path_basename(SrcBase, SrcName),
-        atom_concat(SrcName, '_autofig', TargetBase),
+        target_base(SubDir, SrcBase, TargetBase),
         atom_concat(TargetBase, TargetExt, TargetFile),
         % When same format just copies
         cached_image_convert(SrcBase, SrcExt, TargetBase, TargetExt, DocSt),
@@ -61,8 +72,7 @@ locate_and_convert_image(SrcSpecS, AcceptedExts, DocSt, TargetFileS) :-
           catch(find_file(SrcSpecExt, SrcFile),_,fail) ),
         path_splitext(SrcFile, SrcBase, SrcExt),
         member(TargetExt,AcceptedExts),
-        path_basename(SrcBase, SrcName),
-        atom_concat(SrcName, '_autofig', TargetBase),
+        target_base(SubDir, SrcBase, TargetBase),
         atom_concat(TargetBase, TargetExt, TargetFile),
         cached_image_convert(SrcBase, SrcExt, TargetBase, TargetExt, DocSt),
         %
@@ -71,6 +81,43 @@ locate_and_convert_image(SrcSpecS, AcceptedExts, DocSt, TargetFileS) :-
     ; autodoc_message(error, "Image ~w not found", [SrcSpec]),
       fail
     ).
+
+% Name of the converted image, under SubDir. Note path_concat('',X,X),
+% so an empty SubDir leaves the name as it was.
+target_base(SubDir, SrcBase, TargetBase) :-
+    path_basename(SrcBase, SrcName),
+    atom_concat(SrcName, '_autofig', TargetBase0),
+    path_concat(SubDir, TargetBase0, TargetBase).
+
+:- export(find_image_file/3).
+:- pred find_image_file(SrcSpecS, AcceptedExts, SrcFile) :: string *
+   list(atm) * atm # "The image @var{SrcSpecS} as it already is, when it
+   is in one of @var{AcceptedExts}: @var{SrcFile} is the file found.
+   Nothing is converted, and it fails silently when there is none.
+
+   This is how the optional @tt{.txt} rendering of an image is
+   searched for: a hand-written diagram in ascii or utf8, which the
+   back ends that cannot show a picture use instead of one. Asking
+   @pred{locate_and_convert_image/4} for a @tt{.txt} would not do,
+   since it would go on to try to @em{convert} the image into one.".
+
+find_image_file(SrcSpecS, AcceptedExts, SrcFile) :-
+    atom_codes(SrcSpec, SrcSpecS),
+    member(SrcExt, AcceptedExts),
+    atom_concat(SrcSpec, SrcExt, SrcSpecExt),
+    catch(find_file(SrcSpecExt, SrcFile), _, fail),
+    !.
+
+:- export(image_alt/2).
+:- pred image_alt(IFileS, AltS) :: string * string # "The name of image
+   @var{IFileS} without its directory, which is what a backend shows in
+   place of an image it cannot display (i.e., @tt{Figs/foo} would be noise
+   in running text, and the path is not that relevant in the text).".
+
+image_alt(IFileS, AltS) :-
+    atom_codes(IFile, IFileS),
+    path_basename(IFile, Alt),
+    atom_codes(Alt, AltS).
 
 % Known image extensions
 % TODO: extend?
@@ -128,18 +175,12 @@ image_convert(SrcBase, SrcExt, TargetBase, TargetExt, DocSt) :-
     %%;
     docst_backend(DocSt, Backend),
     absfile_for_aux(Target, Backend, AbsFile),
+    % Target may name a subdirectory (see locate_and_convert_image_in/5)
+    path_dirname(AbsFile, AbsDir),
+    mkpath(AbsDir),
     ( SrcExt = TargetExt ->
         % same format, just copy
         warn_on_nosuccess(copy_file(Source, AbsFile, [overwrite]))
-    ; TargetExt = '.txt' ->
-        % Was TODO: This is a dummy output (necessary?)
-        % Writing dummy txt file
-        open(AbsFile, write, O),
-        path_basename(SrcBase, SrcName),
-        format(O, "[Image file: ~w.txt]", [SrcName]),
-        close(O),
-        autodoc_message(warning, % TODO: documentation will be wrong, mark status somewhere
-                        "Could not find ~w.txt for info backend",[SrcName])
     ; find_executable(~convertc, Cmd) -> % TODO: use other commands? be able to try several commands?
         ( catch(process_call(Cmd, [Source, AbsFile], [status(0)]),_,fail) ->
             true

@@ -340,6 +340,22 @@ ensure_dir(Dir) :-
 % ---------------------------------------------------------------------------
 % Some special cases for @pred{absfile_for_subtarget/4}
 
+:- export(info_img_dir/1).
+:- pred info_img_dir(Dir) # "@var{Dir} is the directory, relative to
+   the @tt{.info} file, that holds any images that the info output
+   refers to. Emacs resolves the @tt{src} of an image against the
+   directory it found the info file in, so the images have to travel
+   next to it (one directory per manual, since info files of every
+   bundle end up together in a single, flat @tt{infodir}).
+
+   The texinfo backend puts the converted images here for both of its
+   alternatives: a single @tt{@@image@{Dir/Name@}} makes TeX read
+   @tt{Dir/Name.eps} and makeinfo refer to @tt{Dir/Name.png}.".
+
+info_img_dir(Dir) :-
+    main_output_name(texinfo, Base),
+    atom_concat(Base, '-figs', Dir).
+
 :- export(absfile_for_aux/3).
 :- pred absfile_for_aux(AuxName, Backend, AbsFile) # "Absolute file
    for an auxiliary output file (e.g. CSS, images, etc.)".

@@ -202,46 +202,60 @@ rw_command(email(Address), _, NBody) :- !,
     NBody = [raw("@email{"), Address, raw("}")].
 rw_command(email(Text, Address), _DocSt, NBody) :- !,
     NBody = [raw("@email{"), Address, raw(","), Text, raw("}")].
+% One @image serves both alternatives of this backend, because each
+% picks its own extension: texinfo.tex tacks on .eps for the dvi route
+% (which is the one taken here, texi->dvi->ps->pdf), while makeinfo
+% looks for .png and writes an image reference that Emacs renders. Both
+% files are therefore left in the same directory, named relative to the
+% .texi (see info_img_dir/1), and that directory is copied next to the
+% .info afterwards (see copy_info_images/0).
+%
+% Note that a missing image is not an error for makeinfo: it falls back
+% to the alt text, which is why one is always passed.
 rw_command(image_auto(IFile0, Opts), DocSt, NBody) :- !,
     all_setting_values(docformat, Formats),
+    info_img_dir(ImgDir),
+    image_alt(IFile0, Alt),
+    ( member(info, Formats) ->
+        % The info output refers to a raster image, not to the eps
+        ( locate_and_convert_image_in(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileInfo0) ->
+            IFileInfo = IFileInfo0
+        ; IFileInfo = none
+        ),
+        % A hand-written .txt rendering of the image, if the author
+        % supplied one, goes beside it: makeinfo picks it up on its own
+        % and adds it to the image reference as text=, which is what a
+        % reader that cannot show the picture is given (and what Emacs
+        % falls back to when it cannot find the image). 
+        ( find_image_file(IFile0, ['.txt'], _) ->
+            ( locate_and_convert_image_in(ImgDir, IFile0, ['.txt'], DocSt, _) -> true
+            ; true
+            )
+        ; true
+        )
+    ; IFileInfo = none
+    ),
     ( \+ Formats = [info],
       % Not generating only info: need eps
-      locate_and_convert_image(IFile0, ['.eps'], DocSt, IFile1) -> 
+      locate_and_convert_image_in(ImgDir, IFile0, ['.eps'], DocSt, IFile1) ->
           ( append(IFile2, ".eps", IFile1) -> true % required by texinfo.tex
           ; IFile2 = IFile1
           ),
           % TODO: Possible bug here: make sure that IFile is a relative
           % file and that images are preserved (for distributing .texi)
-          % 
-          % MH: Call to absfile_for_aux/3 (and docst_backend/2) not
-          % needed here since we access the images when running tex
-          % inside the cache dir. However, need to run the other
-          % converters inside the cache directory (below).
-          % 
-          % atom_codes(AFile2, IFile2),
-          % docst_backend(DocSt, Backend),
-          % absfile_for_aux(AFile2, Backend, AFile),
-          % atom_codes(AFile, IFile),
-          %
-          build_texinfo_image_command(IFile2,Opts,NBody),
-          ( member(info,Formats) ->
-              locate_and_convert_image(IFile0, ['.txt'], DocSt, IFile1Info)
-          ; true ) 
-      ;
-          ( \+ member(info,Formats) ->
-              autodoc_message(error, "-> Adding dummy text for missing image ~w", [IFile0]),
-              NBody = [raw("[ Image: "),raw(IFile0),raw(" ]")]
-          ;
-              ( locate_and_convert_image(IFile0, ['.txt'], DocSt, IFile1Info) ->
-                  ( append(IFile2Info, ".txt", IFile1Info)
-                  ; IFile2Info = IFile1Info ),
-                  build_texinfo_image_command(IFile2Info,Opts,NBody)
-              ;
-                  autodoc_message(error, "-> Adding dummy text for missing image ~w", [IFile0]),
-                  NBody = [raw("[ Image: "),raw(IFile0),raw(" ]")]
-              )
-          )
-      ).
+          build_texinfo_image_command(IFile2,Opts,Alt,NBody)
+    ; \+ IFileInfo = none ->
+          % Generating info only: the raster image located above is the
+          % one referred to, and no eps is needed
+          ( append(IFile2Info, ".png", IFileInfo) -> true
+          ; append(IFile2Info, ".jpg", IFileInfo) -> true
+          ; IFile2Info = IFileInfo
+          ),
+          build_texinfo_image_command(IFile2Info,Opts,Alt,NBody)
+    ;
+          autodoc_message(error, "-> Adding dummy text for missing image ~w", [IFile0]),
+          NBody = [raw("[ Image: "),raw(IFile0),raw(" ]")]
+    ).
 rw_command('}',                _, raw("@}")) :- !.
 rw_command('{',                _, raw("@{")) :- !.
 rw_command('@',                _, raw("@@")) :- !.
@@ -500,14 +514,17 @@ texinfo_tab_join([], []).
 texinfo_tab_join([X], [X]) :- !.
 texinfo_tab_join([X|Xs], [X, raw(" @tab ")|Ys]) :- texinfo_tab_join(Xs, Ys).
 
-build_texinfo_image_command(IFile,Opts,NBody) :- 
+% Alt is the image as it was written in the source. It becomes the
+% fourth argument of @image, which makeinfo puts in place of an image it
+% cannot find, and Emacs offers as the help echo of one it can.
+build_texinfo_image_command(IFile,Opts,Alt,NBody) :-
     ( Opts = [] ->
-        NBody = [raw("@image{"), raw(IFile), raw("}")]
+        NBody = [raw("@image{"), raw(IFile), raw(",,,"), raw(Alt), raw("}")]
     ; Opts = [Width, Height] ->
         texinfo_img_size(Width, WidthR),
         texinfo_img_size(Height, HeightR),
         NBody = [raw("@image{"), raw(IFile), raw(","), WidthR,
-                 raw(","), HeightR, raw("}")]
+                 raw(","), HeightR, raw(","), raw(Alt), raw("}")]
     ).
 
 % An empty width or height is passed on empty (without the unit), which
@@ -992,16 +1009,58 @@ texinfo_gen_alternative(pdf, TexiFile, FileBase) :- !,
 texinfo_gen_alternative(info, TexiFile, FileBase) :- !,
     InfoFile = ~atom_concat(FileBase, '.info'),
     InfoindexFile = ~atom_concat(FileBase, '.infoindex'),
-    do_texi_to_info(TexiFile, InfoFile, InfoindexFile, FileBase).
+    do_texi_to_info(TexiFile, InfoFile, InfoindexFile, FileBase),
+    copy_info_images.
+
 %
 texinfo_gen_alternative(ascii, TexiFile, FileBase) :- !,
     AsciiFile = ~atom_concat(FileBase, '.ascii'),
     do_texi_to_ascii(TexiFile, AsciiFile, FileBase).
 
-:- use_module(library(pathnames), [path_split/3, path_concat/3, path_splitext/3]).
+% An info file refers to its images by a path relative to itself (Emacs
+% resolves it against the directory it found the info file in), so the
+% directory the converted images went to, which is inside the cache
+% because that is where tex and makeinfo run, has to be left next to the
+% generated .info as well. From there the builder installs it beside the
+% info file, see install_doc/3.
+copy_info_images :-
+    info_img_dir(ImgDir),
+    get_cache_dir(texinfo, CacheDir),
+    path_concat(CacheDir, ImgDir, From),
+    ( file_exists(From) ->
+        get_output_dir(texinfo, OutDir),
+        path_concat(OutDir, ImgDir, To),
+        mkpath(To),
+        copy_dir_images(From, To)
+    ; true % (this manual has no images)
+    ).
+
+% Only what the info output can show: the .eps sitting in the same
+% directory is for tex alone, and is megabytes per figure.
+info_imgext('.png').
+info_imgext('.jpg').
+
+copy_dir_images(From, To) :-
+    directory_files(From, Fs),
+    copy_dir_images_(Fs, From, To).
+
+copy_dir_images_([], _, _).
+copy_dir_images_([F|Fs], From, To) :-
+    ( path_splitext(F, _, Ext),
+      info_imgext(Ext),
+      path_concat(From, F, FromF),
+      file_property(FromF, type(regular)) ->
+        path_concat(To, F, ToF),
+        warn_on_nosuccess(copy_file(FromF, ToF, [overwrite, timestamp]))
+    ; true
+    ),
+    copy_dir_images_(Fs, From, To).
+
+:- use_module(library(pathnames), [path_split/3, path_concat/3, path_splitext/3, path_basename/2]).
 :- use_module(library(glob), [glob/3]).
-:- use_module(library(system_extra), [del_file_nofail/1]).
+:- use_module(library(system_extra), [del_file_nofail/1, mkpath/1]).
 :- use_module(library(system), [file_exists/1, rename_file/2]).
+:- use_module(library(system), [directory_files/2, file_property/2]).
 
 %% This depends on how smart your ~tex and ~texindex are...
 % TODO: We allow errors in ~tex (can it be fixed?)
