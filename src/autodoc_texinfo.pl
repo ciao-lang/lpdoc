@@ -202,16 +202,21 @@ rw_command(email(Address), _, NBody) :- !,
     NBody = [raw("@email{"), Address, raw("}")].
 rw_command(email(Text, Address), _DocSt, NBody) :- !,
     NBody = [raw("@email{"), Address, raw(","), Text, raw("}")].
-% One @image serves every alternative of this backend, because each
-% looks for its own extension. Under pdftex, which is how the pdf is
-% made, texinfo.tex reads .png (and .pdf, and .jpg) directly; makeinfo
-% reads .png too and writes an image reference that Emacs renders; only
-% the dvi and ps alternatives still go through plain tex, whose branch
-% of texinfo.tex is \epsfbox{name.eps}. So the raster image is always
-% produced, the eps only when something actually asks for dvi or ps,
-% and both go to the same directory, named relative to the .texi (see
-% info_img_dir/1). That directory is copied next to the .info
-% afterwards (see copy_info_images/0), rasters only.
+% A single @image command serves every alternative of this backend,
+% because each backend looks for its own extension: 
+%
+%   pdf pdftex tries .pdf before .png (texinfo.tex states "PDF first
+%            since if someone has a scalable image, presumably better
+%            to use that than a bitmap"), so an eps source is turned
+%            into a pdf and stays vectorial
+%   info     makeinfo requires a raster, and writes an image reference
+%            that Emacs renders
+%   dvi, ps  plain tex, uses \epsfbox{name.eps}
+%
+% They coexist in one directory, named relative to the .texi (see
+% info_img_dir/1), from which the rasters alone are copied next to the
+% .info (see copy_info_images/0). The eps is produced only when
+% something actually asks for dvi or ps as a document target.
 %
 % Note that a missing image is not an error for makeinfo: it falls back
 % to the alt text, which is why one is always passed.
@@ -219,38 +224,48 @@ rw_command(image_auto(IFile0, Opts), DocSt, NBody) :- !,
     all_setting_values(docformat, Formats),
     info_img_dir(ImgDir),
     image_alt(IFile0, Alt),
-    ( locate_and_convert_image_in(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileR0) ->
-        IFileR = IFileR0
-    ; IFileR = none
-    ),
-    ( ( member(dvi, Formats) ; member(ps, Formats) ) ->
-        % Only these still need eps, and they are the reason the
-        % conversion is kept at all
-        ( locate_and_convert_image_in(ImgDir, IFile0, ['.eps'], DocSt, IFileE0) ->
-            IFileE = IFileE0
-        ; IFileE = none
+    ( member(pdf, Formats) ->
+        % An eps is vectorial and pdftex reads a pdf directly, so it is
+        % converted rather than rasterized (see convert_image_from/6 for
+        % why the pdf is not merely looked up). Anything else keeps the
+        % raster path.
+        ( convert_image_from(ImgDir, IFile0, ['.eps'], '.pdf', DocSt, IFileP0) ->
+            IFileP = IFileP0
+        ; img_locate(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileP)
         )
-    ; IFileE = none
+    ; IFileP = none
     ),
     ( member(info, Formats) ->
+        img_locate(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileR),
         % A hand-written .txt rendering of the image, if the author
         % supplied one, goes beside it: makeinfo picks it up on its own
         % and puts its contents in the image reference as text=, which
-        % is what a reader that cannot show the picture is given. Only a
-        % real one -- lpdoc used to invent one saying "[Image file:
-        % foo.txt]", and warn about not finding what it was writing.
+        % is what a reader that cannot show the picture is given. 
         ( find_image_file(IFile0, ['.txt'], _) ->
-            ( locate_and_convert_image_in(ImgDir, IFile0, ['.txt'], DocSt, _) -> true
-            ; true
-            )
+            img_locate(ImgDir, IFile0, ['.txt'], DocSt, _)
         ; true
         )
-    ; true
+    ; IFileR = none
+    ),
+    ( ( member(dvi, Formats) ; member(ps, Formats) ) ->
+        img_locate(ImgDir, IFile0, ['.eps'], DocSt, IFileE)
+    ; IFileE = none
+    ),
+    ( IFileP = none, IFileR = none, IFileE = none ->
+        % Nothing was requested that needs an image (generating just the
+        % .texi, say), but the name still has to be written
+        img_locate(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileAny)
+    ; IFileAny = none
     ),
     % The name in @image carries no extension, each back end appends its
-    % own, so either conversion tells us what to write
-    ( image_ref_name(IFileR, IFileE, IFile2) ->
-        build_texinfo_image_command(IFile2,Opts,Alt,NBody)
+    % own, so any of the conversions tells us what to write
+    ( image_ref_name([IFileP, IFileR, IFileE, IFileAny], IFile2) ->
+        % The image that ends up in print is the one to measure, and it
+        % is needed with its extension, unlike the name is fully written
+        % in the command
+        first_img_file([IFileP, IFileR, IFileAny], PrintFile),
+        img_size_opts(Opts, PrintFile, Opts1),
+        build_texinfo_image_command(IFile2,Opts1,Alt,NBody)
     ; autodoc_message(error, "-> Adding dummy text for missing image ~w", [IFile0]),
       NBody = [raw("[ Image: "),raw(IFile0),raw(" ]")]
     ).
@@ -512,15 +527,27 @@ texinfo_tab_join([], []).
 texinfo_tab_join([X], [X]) :- !.
 texinfo_tab_join([X|Xs], [X, raw(" @tab ")|Ys]) :- texinfo_tab_join(Xs, Ys).
 
-image_ref_name(IFileR, IFileE, Name) :-
-    ( \+ IFileR = none -> IFile = IFileR
-    ; \+ IFileE = none -> IFile = IFileE
-    ),
-    strip_img_ext(IFile, Name).
+% Locate and convert, without failing: a missing image is reported once,
+% where the name is decided, and not per requested format.
+img_locate(ImgDir, IFile0, Exts, DocSt, IFile) :-
+    ( locate_and_convert_image_in(ImgDir, IFile0, Exts, DocSt, IFile1) ->
+        IFile = IFile1
+    ; IFile = none
+    ).
+
+first_img_file([], none).
+first_img_file([IFile|IFiles], File) :-
+    ( IFile = none -> first_img_file(IFiles, File) ; File = IFile ).
+
+image_ref_name([IFile|IFiles], Name) :-
+    ( IFile = none -> image_ref_name(IFiles, Name)
+    ; strip_img_ext(IFile, Name)
+    ).
 
 strip_img_ext(IFile, Name) :-
     ( append(Name0, ".png", IFile) -> Name = Name0
     ; append(Name0, ".jpg", IFile) -> Name = Name0
+    ; append(Name0, ".pdf", IFile) -> Name = Name0
     ; append(Name0, ".eps", IFile) -> Name = Name0 % required by texinfo.tex
     ; Name = IFile
     ).
@@ -537,6 +564,89 @@ build_texinfo_image_command(IFile,Opts,Alt,NBody) :-
         NBody = [raw("@image{"), raw(IFile), raw(","), WidthR,
                  raw(","), HeightR, raw(","), raw(Alt), raw("}")]
     ).
+
+% Work out the size to write, from the size given in the document (if
+% any) and the image itself.
+%
+% A size written in a document is in points, unless a percentage is
+% given, which is of the text width. The percentage is the recommended
+% form to use since it is the only one that survives a change of page
+% size, and html takes it directly, which is what a browser wants. 
+%
+% Nothing is ever emitted wider than max_image_width/1. 
+%
+% Whenever a width is computed here, or reduced, the height is dropped
+% rather than scaled: given a width alone, both texinfo.tex and
+% makeinfo keep the aspect ratio on their own, which reduces errors. A
+% width that already fits is passed through exactly as written.
+img_size_opts([], PrintFile, Opts) :- !,
+    ( auto_img_width(PrintFile, W) ->
+        number_codes(W, WS),
+        Opts = [WS, ""]
+    ; Opts = [] % vector, or a raster whose size could not be read
+    ).
+img_size_opts([Width0, Height0], _PrintFile, Opts) :- !,
+    ( img_width_pt(Width0, W0, Proportional) ->
+        max_img_width_pt(MaxW),
+        ( W0 > MaxW -> W = MaxW, Height = ""
+        ; W = W0,
+          ( Proportional = yes -> Height = "" ; Height = Height0 )
+        ),
+        number_codes(W, Width),
+        Opts = [Width, Height]
+    ; Opts = [Width0, Height0] % not a size we can read: leave it alone
+    ).
+img_size_opts(Opts, _, Opts).
+
+% "50%" is a percentage of the text width, a bare number is points
+img_width_pt(Width0, W, yes) :-
+    append(Pct, "%", Width0),
+    Pct = [_|_],
+    catch(number_codes(P, Pct), _, fail),
+    !,
+    text_width_pt(TW),
+    W is integer(P * TW / 100).
+img_width_pt(Width0, W, no) :-
+    catch(number_codes(W, Width0), _, fail).
+
+% Width of the text, in points, for the paper size in use. These are the
+% widths texinfo.tex itself sets -- the second argument of its
+% \internalpagesizes -- at 72.27pt to the inch, which is the point
+% @image is measured in (a width of 430 came out as 5.95in, not 5.97).
+text_width_pt(Pt) :-
+    ( setting_value_or_default(papertype, PaperType),
+      paper_text_width(PaperType, Pt0) ->
+        Pt = Pt0
+    ; paper_text_width(letterpaper, Pt) % texinfo's own default
+    ).
+
+paper_text_width(letterpaper, 433). % 6in
+paper_text_width(smallbook,   361). % 5in
+paper_text_width(afourpaper,  455). % 160mm
+paper_text_width(afourlatex,  426). % 150mm
+paper_text_width(afourwide,   469). % 165mm
+
+% How wide a figure may be, from the two of them
+max_img_width_pt(Max) :-
+    text_width_pt(TW),
+    Pct = ~max_image_width,
+    Max is integer(Pct * TW / 100).
+
+% A raster with no size of its own: its pixels at image_target_dpi/1,
+% capped. A vector image is left alone, since it size is meaningful.
+auto_img_width(PrintFile, W) :-
+    \+ PrintFile = none,
+    raster_img_file(PrintFile),
+    atom_codes(File, PrintFile),
+    absfile_for_aux(File, texinfo, AbsFile),
+    image_pixel_size(AbsFile, PxW, _PxH),
+    Dpi = ~image_target_dpi,
+    W0 is integer(PxW * 72 / Dpi),
+    max_img_width_pt(MaxW),
+    ( W0 > MaxW -> W = MaxW ; W = W0 ).
+
+raster_img_file(F) :- append(_, ".png", F), !.
+raster_img_file(F) :- append(_, ".jpg", F).
 
 % An empty width or height is passed on empty (without the unit), which
 % is how texinfo is told to derive it from the other one and keep the

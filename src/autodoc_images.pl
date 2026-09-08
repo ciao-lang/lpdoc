@@ -89,6 +89,53 @@ target_base(SubDir, SrcBase, TargetBase) :-
     atom_concat(SrcName, '_autofig', TargetBase0),
     path_concat(SubDir, TargetBase0, TargetBase).
 
+:- use_module(library(stream_utils), [read_bytes/3]).
+:- use_module(engine(stream_basic), [open/3, close/1]).
+
+:- export(image_pixel_size/3).
+:- pred image_pixel_size(File, W, H) # "Size of raster image @var{File}
+   in pixels. Only PNG is read: its dimensions sit at a fixed offset in
+   the IHDR chunk, which the format requires to come first, so 24 bytes
+   are enough and the file is not loaded. Fails, quietly, for anything
+   else -- the caller then leaves the size to the back end.".
+
+image_pixel_size(File, W, H) :-
+    catch(read_file_head(File, 24, Bs), _, fail),
+    png_size(Bs, W, H).
+
+read_file_head(File, N, Bs) :-
+    open(File, read, S),
+    read_bytes(S, N, Bs),
+    close(S).
+
+png_size([0x89, 0'P, 0'N, 0'G, 0x0d, 0x0a, 0x1a, 0x0a,   % signature
+          _,_,_,_, 0'I, 0'H, 0'D, 0'R,                    % length, chunk name
+          W1,W2,W3,W4, H1,H2,H3,H4|_], W, H) :-
+    be32(W1,W2,W3,W4, W),
+    be32(H1,H2,H3,H4, H).
+
+be32(A,B,C,D, N) :- N is (A<<24) + (B<<16) + (C<<8) + D.
+
+:- export(convert_image_from/6).
+:- pred convert_image_from(SubDir, SrcSpecS, SrcExts, TargetExt, DocSt, TargetFileS)
+   # "Convert the image @var{SrcSpecS}, which must already be in one of
+      @var{SrcExts}, into @var{TargetExt}, leaving it in @var{SubDir}.
+
+      Unlike @pred{locate_and_convert_image/4} this never looks for an
+      existing file in @var{TargetExt} to use as it is, which for
+      @tt{.pdf} would be a trap: the manuals are themselves @tt{.pdf}
+      files sitting in a directory that is on the search path, so
+      @tt{@@image@{ciaopp@}} would happily find @tt{ciaopp.pdf}, the
+      whole manual, and embed it in place of the figure.".
+
+convert_image_from(SubDir, SrcSpecS, SrcExts, TargetExt, DocSt, TargetFileS) :-
+    find_image_file(SrcSpecS, SrcExts, SrcFile),
+    path_splitext(SrcFile, SrcBase, SrcExt),
+    target_base(SubDir, SrcBase, TargetBase),
+    atom_concat(TargetBase, TargetExt, TargetFile),
+    cached_image_convert(SrcBase, SrcExt, TargetBase, TargetExt, DocSt),
+    atom_codes(TargetFile, TargetFileS).
+
 :- export(find_image_file/3).
 :- pred find_image_file(SrcSpecS, AcceptedExts, SrcFile) :: string *
    list(atm) * atm # "The image @var{SrcSpecS} as it already is, when it
@@ -181,6 +228,17 @@ image_convert(SrcBase, SrcExt, TargetBase, TargetExt, DocSt) :-
     ( SrcExt = TargetExt ->
         % same format, just copy
         warn_on_nosuccess(copy_file(Source, AbsFile, [overwrite]))
+    ; SrcExt = '.eps', TargetExt = '.pdf', find_executable(~epstopdf, EpsCmd) ->
+        % An eps is vectorial and so is a pdf, and pdftex reads the
+        % latter directly. Going through the generic converter here
+        % would rasterize the image.
+        ( catch(process_call(EpsCmd, [~atom_concat('--outfile=', AbsFile), Source],
+                             [status(0)]),_,fail) ->
+            true
+        ; autodoc_message(error, "'~w' could not convert image ~w to ~w",
+                          [~epstopdf, Source, AbsFile]),
+          fail
+        )
     ; find_executable(~convertc, Cmd) -> % TODO: use other commands? be able to try several commands?
         ( catch(process_call(Cmd, [Source, AbsFile], [status(0)]),_,fail) ->
             true
