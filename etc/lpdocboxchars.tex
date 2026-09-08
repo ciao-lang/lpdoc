@@ -1,0 +1,208 @@
+% lpdocboxchars.tex -- box-drawing and pointer characters for the TeX output
+%
+
+% texinfo.tex defines a few hundred Unicode characters but nothing in
+% the Box Drawing block (U+2500..U+257F), so a diagram written with
+% them render with blanks and raise "Unicode char ... not defined for
+% Texinfo" message per character. Here the lines become the ASCII
+% character that draws the same thing, which is appropriate for a
+% diagram in a monospace block: one character wide, so the columns
+% still line up. The pointers become a math symbol inside a box
+% exactly one em wide, which is the trick texinfo.tex itself uses for
+% U+2192 (see \arrow).  Characters texinfo.tex already defines are
+% deliberately left alone to not replace a real glyph with an
+% approximation.  Only the TeX output needs this: info and html keep
+% the characters.  Generated from the Unicode names; see
+% fmt_header_and_cover/4 in autodoc_texinfo.pl for where it is accessed.
+
+\global\DeclareUnicodeCharacter{2500}{-}% BOX DRAWINGS LIGHT HORIZONTAL
+\global\DeclareUnicodeCharacter{2501}{-}% BOX DRAWINGS HEAVY HORIZONTAL
+\global\DeclareUnicodeCharacter{2502}{|}% BOX DRAWINGS LIGHT VERTICAL
+\global\DeclareUnicodeCharacter{2503}{|}% BOX DRAWINGS HEAVY VERTICAL
+\global\DeclareUnicodeCharacter{2504}{-}% BOX DRAWINGS LIGHT TRIPLE DASH HORIZONTAL
+\global\DeclareUnicodeCharacter{2505}{-}% BOX DRAWINGS HEAVY TRIPLE DASH HORIZONTAL
+\global\DeclareUnicodeCharacter{2506}{|}% BOX DRAWINGS LIGHT TRIPLE DASH VERTICAL
+\global\DeclareUnicodeCharacter{2507}{|}% BOX DRAWINGS HEAVY TRIPLE DASH VERTICAL
+\global\DeclareUnicodeCharacter{2508}{+}% BOX DRAWINGS LIGHT QUADRUPLE DASH HORIZONTAL
+\global\DeclareUnicodeCharacter{2509}{+}% BOX DRAWINGS HEAVY QUADRUPLE DASH HORIZONTAL
+\global\DeclareUnicodeCharacter{250A}{+}% BOX DRAWINGS LIGHT QUADRUPLE DASH VERTICAL
+\global\DeclareUnicodeCharacter{250B}{+}% BOX DRAWINGS HEAVY QUADRUPLE DASH VERTICAL
+\global\DeclareUnicodeCharacter{250C}{+}% BOX DRAWINGS LIGHT DOWN AND RIGHT
+\global\DeclareUnicodeCharacter{250D}{+}% BOX DRAWINGS DOWN LIGHT AND RIGHT HEAVY
+\global\DeclareUnicodeCharacter{250E}{+}% BOX DRAWINGS DOWN HEAVY AND RIGHT LIGHT
+\global\DeclareUnicodeCharacter{250F}{+}% BOX DRAWINGS HEAVY DOWN AND RIGHT
+\global\DeclareUnicodeCharacter{2510}{+}% BOX DRAWINGS LIGHT DOWN AND LEFT
+\global\DeclareUnicodeCharacter{2511}{+}% BOX DRAWINGS DOWN LIGHT AND LEFT HEAVY
+\global\DeclareUnicodeCharacter{2512}{+}% BOX DRAWINGS DOWN HEAVY AND LEFT LIGHT
+\global\DeclareUnicodeCharacter{2513}{+}% BOX DRAWINGS HEAVY DOWN AND LEFT
+\global\DeclareUnicodeCharacter{2514}{+}% BOX DRAWINGS LIGHT UP AND RIGHT
+\global\DeclareUnicodeCharacter{2515}{+}% BOX DRAWINGS UP LIGHT AND RIGHT HEAVY
+\global\DeclareUnicodeCharacter{2516}{+}% BOX DRAWINGS UP HEAVY AND RIGHT LIGHT
+\global\DeclareUnicodeCharacter{2517}{+}% BOX DRAWINGS HEAVY UP AND RIGHT
+\global\DeclareUnicodeCharacter{2518}{+}% BOX DRAWINGS LIGHT UP AND LEFT
+\global\DeclareUnicodeCharacter{2519}{+}% BOX DRAWINGS UP LIGHT AND LEFT HEAVY
+\global\DeclareUnicodeCharacter{251A}{+}% BOX DRAWINGS UP HEAVY AND LEFT LIGHT
+\global\DeclareUnicodeCharacter{251B}{+}% BOX DRAWINGS HEAVY UP AND LEFT
+\global\DeclareUnicodeCharacter{251C}{+}% BOX DRAWINGS LIGHT VERTICAL AND RIGHT
+\global\DeclareUnicodeCharacter{251D}{+}% BOX DRAWINGS VERTICAL LIGHT AND RIGHT HEAVY
+\global\DeclareUnicodeCharacter{251E}{+}% BOX DRAWINGS UP HEAVY AND RIGHT DOWN LIGHT
+\global\DeclareUnicodeCharacter{251F}{+}% BOX DRAWINGS DOWN HEAVY AND RIGHT UP LIGHT
+\global\DeclareUnicodeCharacter{2520}{+}% BOX DRAWINGS VERTICAL HEAVY AND RIGHT LIGHT
+\global\DeclareUnicodeCharacter{2521}{+}% BOX DRAWINGS DOWN LIGHT AND RIGHT UP HEAVY
+\global\DeclareUnicodeCharacter{2522}{+}% BOX DRAWINGS UP LIGHT AND RIGHT DOWN HEAVY
+\global\DeclareUnicodeCharacter{2523}{+}% BOX DRAWINGS HEAVY VERTICAL AND RIGHT
+\global\DeclareUnicodeCharacter{2524}{+}% BOX DRAWINGS LIGHT VERTICAL AND LEFT
+\global\DeclareUnicodeCharacter{2525}{+}% BOX DRAWINGS VERTICAL LIGHT AND LEFT HEAVY
+\global\DeclareUnicodeCharacter{2526}{+}% BOX DRAWINGS UP HEAVY AND LEFT DOWN LIGHT
+\global\DeclareUnicodeCharacter{2527}{+}% BOX DRAWINGS DOWN HEAVY AND LEFT UP LIGHT
+\global\DeclareUnicodeCharacter{2528}{+}% BOX DRAWINGS VERTICAL HEAVY AND LEFT LIGHT
+\global\DeclareUnicodeCharacter{2529}{+}% BOX DRAWINGS DOWN LIGHT AND LEFT UP HEAVY
+\global\DeclareUnicodeCharacter{252A}{+}% BOX DRAWINGS UP LIGHT AND LEFT DOWN HEAVY
+\global\DeclareUnicodeCharacter{252B}{+}% BOX DRAWINGS HEAVY VERTICAL AND LEFT
+\global\DeclareUnicodeCharacter{252C}{+}% BOX DRAWINGS LIGHT DOWN AND HORIZONTAL
+\global\DeclareUnicodeCharacter{252D}{+}% BOX DRAWINGS LEFT HEAVY AND RIGHT DOWN LIGHT
+\global\DeclareUnicodeCharacter{252E}{+}% BOX DRAWINGS RIGHT HEAVY AND LEFT DOWN LIGHT
+\global\DeclareUnicodeCharacter{252F}{+}% BOX DRAWINGS DOWN LIGHT AND HORIZONTAL HEAVY
+\global\DeclareUnicodeCharacter{2530}{+}% BOX DRAWINGS DOWN HEAVY AND HORIZONTAL LIGHT
+\global\DeclareUnicodeCharacter{2531}{+}% BOX DRAWINGS RIGHT LIGHT AND LEFT DOWN HEAVY
+\global\DeclareUnicodeCharacter{2532}{+}% BOX DRAWINGS LEFT LIGHT AND RIGHT DOWN HEAVY
+\global\DeclareUnicodeCharacter{2533}{+}% BOX DRAWINGS HEAVY DOWN AND HORIZONTAL
+\global\DeclareUnicodeCharacter{2534}{+}% BOX DRAWINGS LIGHT UP AND HORIZONTAL
+\global\DeclareUnicodeCharacter{2535}{+}% BOX DRAWINGS LEFT HEAVY AND RIGHT UP LIGHT
+\global\DeclareUnicodeCharacter{2536}{+}% BOX DRAWINGS RIGHT HEAVY AND LEFT UP LIGHT
+\global\DeclareUnicodeCharacter{2537}{+}% BOX DRAWINGS UP LIGHT AND HORIZONTAL HEAVY
+\global\DeclareUnicodeCharacter{2538}{+}% BOX DRAWINGS UP HEAVY AND HORIZONTAL LIGHT
+\global\DeclareUnicodeCharacter{2539}{+}% BOX DRAWINGS RIGHT LIGHT AND LEFT UP HEAVY
+\global\DeclareUnicodeCharacter{253A}{+}% BOX DRAWINGS LEFT LIGHT AND RIGHT UP HEAVY
+\global\DeclareUnicodeCharacter{253B}{+}% BOX DRAWINGS HEAVY UP AND HORIZONTAL
+\global\DeclareUnicodeCharacter{253C}{+}% BOX DRAWINGS LIGHT VERTICAL AND HORIZONTAL
+\global\DeclareUnicodeCharacter{253D}{+}% BOX DRAWINGS LEFT HEAVY AND RIGHT VERTICAL LIGHT
+\global\DeclareUnicodeCharacter{253E}{+}% BOX DRAWINGS RIGHT HEAVY AND LEFT VERTICAL LIGHT
+\global\DeclareUnicodeCharacter{253F}{+}% BOX DRAWINGS VERTICAL LIGHT AND HORIZONTAL HEAVY
+\global\DeclareUnicodeCharacter{2540}{+}% BOX DRAWINGS UP HEAVY AND DOWN HORIZONTAL LIGHT
+\global\DeclareUnicodeCharacter{2541}{+}% BOX DRAWINGS DOWN HEAVY AND UP HORIZONTAL LIGHT
+\global\DeclareUnicodeCharacter{2542}{+}% BOX DRAWINGS VERTICAL HEAVY AND HORIZONTAL LIGHT
+\global\DeclareUnicodeCharacter{2543}{+}% BOX DRAWINGS LEFT UP HEAVY AND RIGHT DOWN LIGHT
+\global\DeclareUnicodeCharacter{2544}{+}% BOX DRAWINGS RIGHT UP HEAVY AND LEFT DOWN LIGHT
+\global\DeclareUnicodeCharacter{2545}{+}% BOX DRAWINGS LEFT DOWN HEAVY AND RIGHT UP LIGHT
+\global\DeclareUnicodeCharacter{2546}{+}% BOX DRAWINGS RIGHT DOWN HEAVY AND LEFT UP LIGHT
+\global\DeclareUnicodeCharacter{2547}{+}% BOX DRAWINGS DOWN LIGHT AND UP HORIZONTAL HEAVY
+\global\DeclareUnicodeCharacter{2548}{+}% BOX DRAWINGS UP LIGHT AND DOWN HORIZONTAL HEAVY
+\global\DeclareUnicodeCharacter{2549}{+}% BOX DRAWINGS RIGHT LIGHT AND LEFT VERTICAL HEAVY
+\global\DeclareUnicodeCharacter{254A}{+}% BOX DRAWINGS LEFT LIGHT AND RIGHT VERTICAL HEAVY
+\global\DeclareUnicodeCharacter{254B}{+}% BOX DRAWINGS HEAVY VERTICAL AND HORIZONTAL
+\global\DeclareUnicodeCharacter{254C}{=}% BOX DRAWINGS LIGHT DOUBLE DASH HORIZONTAL
+\global\DeclareUnicodeCharacter{254D}{=}% BOX DRAWINGS HEAVY DOUBLE DASH HORIZONTAL
+\global\DeclareUnicodeCharacter{254E}{|}% BOX DRAWINGS LIGHT DOUBLE DASH VERTICAL
+\global\DeclareUnicodeCharacter{254F}{|}% BOX DRAWINGS HEAVY DOUBLE DASH VERTICAL
+\global\DeclareUnicodeCharacter{2550}{=}% BOX DRAWINGS DOUBLE HORIZONTAL
+\global\DeclareUnicodeCharacter{2551}{|}% BOX DRAWINGS DOUBLE VERTICAL
+\global\DeclareUnicodeCharacter{2552}{+}% BOX DRAWINGS DOWN SINGLE AND RIGHT DOUBLE
+\global\DeclareUnicodeCharacter{2553}{+}% BOX DRAWINGS DOWN DOUBLE AND RIGHT SINGLE
+\global\DeclareUnicodeCharacter{2554}{+}% BOX DRAWINGS DOUBLE DOWN AND RIGHT
+\global\DeclareUnicodeCharacter{2555}{+}% BOX DRAWINGS DOWN SINGLE AND LEFT DOUBLE
+\global\DeclareUnicodeCharacter{2556}{+}% BOX DRAWINGS DOWN DOUBLE AND LEFT SINGLE
+\global\DeclareUnicodeCharacter{2557}{+}% BOX DRAWINGS DOUBLE DOWN AND LEFT
+\global\DeclareUnicodeCharacter{2558}{+}% BOX DRAWINGS UP SINGLE AND RIGHT DOUBLE
+\global\DeclareUnicodeCharacter{2559}{+}% BOX DRAWINGS UP DOUBLE AND RIGHT SINGLE
+\global\DeclareUnicodeCharacter{255A}{+}% BOX DRAWINGS DOUBLE UP AND RIGHT
+\global\DeclareUnicodeCharacter{255B}{+}% BOX DRAWINGS UP SINGLE AND LEFT DOUBLE
+\global\DeclareUnicodeCharacter{255C}{+}% BOX DRAWINGS UP DOUBLE AND LEFT SINGLE
+\global\DeclareUnicodeCharacter{255D}{+}% BOX DRAWINGS DOUBLE UP AND LEFT
+\global\DeclareUnicodeCharacter{255E}{+}% BOX DRAWINGS VERTICAL SINGLE AND RIGHT DOUBLE
+\global\DeclareUnicodeCharacter{255F}{+}% BOX DRAWINGS VERTICAL DOUBLE AND RIGHT SINGLE
+\global\DeclareUnicodeCharacter{2560}{+}% BOX DRAWINGS DOUBLE VERTICAL AND RIGHT
+\global\DeclareUnicodeCharacter{2561}{+}% BOX DRAWINGS VERTICAL SINGLE AND LEFT DOUBLE
+\global\DeclareUnicodeCharacter{2562}{+}% BOX DRAWINGS VERTICAL DOUBLE AND LEFT SINGLE
+\global\DeclareUnicodeCharacter{2563}{+}% BOX DRAWINGS DOUBLE VERTICAL AND LEFT
+\global\DeclareUnicodeCharacter{2564}{+}% BOX DRAWINGS DOWN SINGLE AND HORIZONTAL DOUBLE
+\global\DeclareUnicodeCharacter{2565}{+}% BOX DRAWINGS DOWN DOUBLE AND HORIZONTAL SINGLE
+\global\DeclareUnicodeCharacter{2566}{+}% BOX DRAWINGS DOUBLE DOWN AND HORIZONTAL
+\global\DeclareUnicodeCharacter{2567}{+}% BOX DRAWINGS UP SINGLE AND HORIZONTAL DOUBLE
+\global\DeclareUnicodeCharacter{2568}{+}% BOX DRAWINGS UP DOUBLE AND HORIZONTAL SINGLE
+\global\DeclareUnicodeCharacter{2569}{+}% BOX DRAWINGS DOUBLE UP AND HORIZONTAL
+\global\DeclareUnicodeCharacter{256A}{+}% BOX DRAWINGS VERTICAL SINGLE AND HORIZONTAL DOUBLE
+\global\DeclareUnicodeCharacter{256B}{+}% BOX DRAWINGS VERTICAL DOUBLE AND HORIZONTAL SINGLE
+\global\DeclareUnicodeCharacter{256C}{+}% BOX DRAWINGS DOUBLE VERTICAL AND HORIZONTAL
+\global\DeclareUnicodeCharacter{256D}{+}% BOX DRAWINGS LIGHT ARC DOWN AND RIGHT
+\global\DeclareUnicodeCharacter{256E}{+}% BOX DRAWINGS LIGHT ARC DOWN AND LEFT
+\global\DeclareUnicodeCharacter{256F}{+}% BOX DRAWINGS LIGHT ARC UP AND LEFT
+\global\DeclareUnicodeCharacter{2570}{+}% BOX DRAWINGS LIGHT ARC UP AND RIGHT
+\global\DeclareUnicodeCharacter{2571}{/}% BOX DRAWINGS LIGHT DIAGONAL UPPER RIGHT TO LOWER LEFT
+\global\DeclareUnicodeCharacter{2572}{\char92 }% BOX DRAWINGS LIGHT DIAGONAL UPPER LEFT TO LOWER RIGHT
+\global\DeclareUnicodeCharacter{2573}{X}% BOX DRAWINGS LIGHT DIAGONAL CROSS
+\global\DeclareUnicodeCharacter{2574}{-}% BOX DRAWINGS LIGHT LEFT
+\global\DeclareUnicodeCharacter{2575}{|}% BOX DRAWINGS LIGHT UP
+\global\DeclareUnicodeCharacter{2576}{-}% BOX DRAWINGS LIGHT RIGHT
+\global\DeclareUnicodeCharacter{2577}{|}% BOX DRAWINGS LIGHT DOWN
+\global\DeclareUnicodeCharacter{2578}{-}% BOX DRAWINGS HEAVY LEFT
+\global\DeclareUnicodeCharacter{2579}{|}% BOX DRAWINGS HEAVY UP
+\global\DeclareUnicodeCharacter{257A}{-}% BOX DRAWINGS HEAVY RIGHT
+\global\DeclareUnicodeCharacter{257B}{|}% BOX DRAWINGS HEAVY DOWN
+\global\DeclareUnicodeCharacter{257C}{+}% BOX DRAWINGS LIGHT LEFT AND HEAVY RIGHT
+\global\DeclareUnicodeCharacter{257D}{+}% BOX DRAWINGS LIGHT UP AND HEAVY DOWN
+\global\DeclareUnicodeCharacter{257E}{+}% BOX DRAWINGS HEAVY LEFT AND LIGHT RIGHT
+\global\DeclareUnicodeCharacter{257F}{+}% BOX DRAWINGS HEAVY UP AND LIGHT DOWN
+\global\DeclareUnicodeCharacter{25B2}{\leavevmode\hbox to 1em{\hfil$\bigtriangleup$\hfil}}% BLACK UP-POINTING TRIANGLE
+\global\DeclareUnicodeCharacter{25B4}{\leavevmode\hbox to 1em{\hfil$\bigtriangleup$\hfil}}% BLACK UP-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25B5}{\leavevmode\hbox to 1em{\hfil$\bigtriangleup$\hfil}}% WHITE UP-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25B6}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% BLACK RIGHT-POINTING TRIANGLE
+\global\DeclareUnicodeCharacter{25B8}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% BLACK RIGHT-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25B9}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% WHITE RIGHT-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25BA}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% BLACK RIGHT-POINTING POINTER
+\global\DeclareUnicodeCharacter{25BB}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% WHITE RIGHT-POINTING POINTER
+\global\DeclareUnicodeCharacter{25BC}{\leavevmode\hbox to 1em{\hfil$\bigtriangledown$\hfil}}% BLACK DOWN-POINTING TRIANGLE
+\global\DeclareUnicodeCharacter{25BE}{\leavevmode\hbox to 1em{\hfil$\bigtriangledown$\hfil}}% BLACK DOWN-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25BF}{\leavevmode\hbox to 1em{\hfil$\bigtriangledown$\hfil}}% WHITE DOWN-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25C0}{\leavevmode\hbox to 1em{\hfil$\triangleleft$\hfil}}% BLACK LEFT-POINTING TRIANGLE
+\global\DeclareUnicodeCharacter{25C2}{\leavevmode\hbox to 1em{\hfil$\triangleleft$\hfil}}% BLACK LEFT-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25C3}{\leavevmode\hbox to 1em{\hfil$\triangleleft$\hfil}}% WHITE LEFT-POINTING SMALL TRIANGLE
+\global\DeclareUnicodeCharacter{25C4}{\leavevmode\hbox to 1em{\hfil$\triangleleft$\hfil}}% BLACK LEFT-POINTING POINTER
+\global\DeclareUnicodeCharacter{25C5}{\leavevmode\hbox to 1em{\hfil$\triangleleft$\hfil}}% WHITE LEFT-POINTING POINTER
+\global\DeclareUnicodeCharacter{2794}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY WIDE-HEADED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{2799}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{279B}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% DRAFTING POINT RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{279C}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY ROUND-TIPPED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{279D}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% TRIANGLE-HEADED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{279E}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% HEAVY TRIANGLE-HEADED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{279F}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% DASHED TRIANGLE-HEADED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27A0}{\leavevmode\hbox to 1em{\hfil$\triangleright$\hfil}}% HEAVY DASHED TRIANGLE-HEADED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27A1}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% BLACK RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27A2}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% THREE-D TOP-LIGHTED RIGHTWARDS ARROWHEAD
+\global\DeclareUnicodeCharacter{27A3}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% THREE-D BOTTOM-LIGHTED RIGHTWARDS ARROWHEAD
+\global\DeclareUnicodeCharacter{27A4}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% BLACK RIGHTWARDS ARROWHEAD
+\global\DeclareUnicodeCharacter{27A5}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY BLACK CURVED DOWNWARDS AND RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27A6}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY BLACK CURVED UPWARDS AND RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27A7}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% SQUAT BLACK RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27A8}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY CONCAVE-POINTED BLACK RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27A9}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% RIGHT-SHADED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27AA}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% LEFT-SHADED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27AB}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% BACK-TILTED SHADOWED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27AC}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% FRONT-TILTED SHADOWED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27AD}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY LOWER RIGHT-SHADOWED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27AE}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY UPPER RIGHT-SHADOWED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27AF}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% NOTCHED LOWER RIGHT-SHADOWED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27B1}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% NOTCHED UPPER RIGHT-SHADOWED WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27B2}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% CIRCLED HEAVY WHITE RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27B3}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% WHITE-FEATHERED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27B5}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% BLACK-FEATHERED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27B8}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY BLACK-FEATHERED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27BA}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% TEARDROP-BARBED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27BB}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY TEARDROP-SHANKED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27BC}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% WEDGE-TAILED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27BD}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% HEAVY WEDGE-TAILED RIGHTWARDS ARROW
+\global\DeclareUnicodeCharacter{27BE}{\leavevmode\hbox to 1em{\hfil$\rightarrow$\hfil}}% OPEN-OUTLINED RIGHTWARDS ARROW
+
+% Dingbats. Unicode took this block from the ZapfDingbats font, which
+% every TeX installation ships, so these get the real glyph instead of
+% an ASCII stand-in. Note redeclaring one that texinfo.tex already
+% knows is not merely wasteful: U+2713 is defined there as
+% \ensuremath\checkmark, and declaring it again makes the run fail
+% with "Missing control sequence inserted".
+\global\font\txiding=pzdr at 10pt
+\global\DeclareUnicodeCharacter{2702}{\leavevmode\hbox{\txiding\char34}}% BLACK SCISSORS
+\global\DeclareUnicodeCharacter{270E}{\leavevmode\hbox{\txiding\char46}}% LOWER RIGHT PENCIL
+\global\DeclareUnicodeCharacter{270F}{\leavevmode\hbox{\txiding\char47}}% PENCIL
+\global\DeclareUnicodeCharacter{2714}{\leavevmode\hbox{\txiding\char52}}% HEAVY CHECK MARK
+\global\DeclareUnicodeCharacter{2717}{\leavevmode\hbox{\txiding\char55}}% BALLOT X
+\global\DeclareUnicodeCharacter{2718}{\leavevmode\hbox{\txiding\char56}}% HEAVY BALLOT X
