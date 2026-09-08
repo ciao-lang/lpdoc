@@ -104,7 +104,7 @@ cached_image_convert(SrcBase, SrcExt, TargetBase, TargetExt, DocSt) :-
     assertz_fact(cached_image(SrcBase, SrcExt, TargetBase, TargetExt)).
 
 % ---------------------------------------------------------------------------
-:- doc(section, "Image Copy/Conversion").
+:- doc(internalsection, "Image Copy/Conversion").
 
 %% Names and paths of external commands used by lpdoc and other paths
 %% which get stored in the executable on installation:
