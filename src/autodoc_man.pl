@@ -18,6 +18,7 @@
 
 :- use_module(library(lists), [list_concat/2]).
 :- use_module(library(format_to_string), [format_to_string/3]).
+:- use_module(library(stream_utils), [file_to_string/2]).
 
 % ======================================================================
 
@@ -145,9 +146,17 @@ rw_command(href(URL, Text), _DocSt, NBody) :- !,
 rw_command(email(Address), _DocSt, Address) :- !.
 rw_command(email(Text, Address), _DocSt, NBody) :- !,
     NBody = [Text, raw(" ("), Address, raw(")")].
-rw_command(image_auto(IFile, _), DocSt, NBody) :- !,
-    locate_and_convert_image(IFile, ['.txt'], DocSt, IFile2),
-    NBody = [raw("[Image: "), raw(IFile2), raw("]")].
+% A man page is plain roff text, which cannot show an image. If a .txt
+% rendering has been provided (e.g., a diagram in ascii or utf8), that
+% is the best the man page represent and the file is inserted as is;
+% otherwise we just provide the name rather than convert it.
+rw_command(image_auto(IFile, _), _DocSt, NBody) :- !,
+    ( find_image_file(IFile, ['.txt'], TxtFile) ->
+        file_to_string(TxtFile, Text),
+        NBody = [raw(Text)]
+    ; image_alt(IFile, Alt),
+      NBody = [raw("[Image: "), raw(Alt), raw("]")]
+    ).
 %% Commands with a more or less direct translation to a man command
 rw_command(Command, _DocSt, NewAll) :-
     rw_command_body(Command, NewCommand, RBody),
