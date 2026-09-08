@@ -264,9 +264,18 @@ bibtex := 'bibtex'.
 
 :- doc(subsection, "Texinfo Related Commands").
 
-%% Define this to be the command that runs tex in your system
+%% Define this to be the command that runs tex in your system. Only
+%% the dvi and ps outputs go through it now; pdf is produced directly
+%% by ~pdftex (see below).
 :- export(tex/1).
 tex := 'tex'.
+
+%% The command that produces pdf from tex directly, without going
+%% through dvi and postscript. Apart from being one step instead of
+%% three, it reads .png and .pdf images as they are (no .eps needed),
+%% keeps their transparency, and writes pdf outlines.
+:- export(pdftex/1).
+pdftex := 'pdftex'.
 
 %% The command that runs texindex in your system
 :- export(texindex/1).
@@ -282,12 +291,10 @@ dvips := 'dvips'.
 
 %% The command that converts postscript to pdf in your system. Make
 %% sure it generates postscript fonts, not bitmaps (selecting -Ppdf in
-%% dvips often does the trick)
+%% dvips often does the trick). Only reachable through the ps output;
+%% pdf no longer goes this way.
 :- export(ps2pdf/1).
 ps2pdf := 'ps2pdf'.
-
-%% The command that converts tex to pdf in your system
-%% texpdf := 'pdftex'.
 
 %% The command that converts texinfo files into info
 %% files in your system. Set also the appropriate flags.
