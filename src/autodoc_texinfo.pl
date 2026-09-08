@@ -202,13 +202,16 @@ rw_command(email(Address), _, NBody) :- !,
     NBody = [raw("@email{"), Address, raw("}")].
 rw_command(email(Text, Address), _DocSt, NBody) :- !,
     NBody = [raw("@email{"), Address, raw(","), Text, raw("}")].
-% One @image serves both alternatives of this backend, because each
-% picks its own extension: texinfo.tex tacks on .eps for the dvi route
-% (which is the one taken here, texi->dvi->ps->pdf), while makeinfo
-% looks for .png and writes an image reference that Emacs renders. Both
-% files are therefore left in the same directory, named relative to the
-% .texi (see info_img_dir/1), and that directory is copied next to the
-% .info afterwards (see copy_info_images/0).
+% One @image serves every alternative of this backend, because each
+% looks for its own extension. Under pdftex, which is how the pdf is
+% made, texinfo.tex reads .png (and .pdf, and .jpg) directly; makeinfo
+% reads .png too and writes an image reference that Emacs renders; only
+% the dvi and ps alternatives still go through plain tex, whose branch
+% of texinfo.tex is \epsfbox{name.eps}. So the raster image is always
+% produced, the eps only when something actually asks for dvi or ps,
+% and both go to the same directory, named relative to the .texi (see
+% info_img_dir/1). That directory is copied next to the .info
+% afterwards (see copy_info_images/0), rasters only.
 %
 % Note that a missing image is not an error for makeinfo: it falls back
 % to the alt text, which is why one is always passed.
@@ -216,45 +219,40 @@ rw_command(image_auto(IFile0, Opts), DocSt, NBody) :- !,
     all_setting_values(docformat, Formats),
     info_img_dir(ImgDir),
     image_alt(IFile0, Alt),
+    ( locate_and_convert_image_in(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileR0) ->
+        IFileR = IFileR0
+    ; IFileR = none
+    ),
+    ( ( member(dvi, Formats) ; member(ps, Formats) ) ->
+        % Only these still need eps, and they are the reason the
+        % conversion is kept at all
+        ( locate_and_convert_image_in(ImgDir, IFile0, ['.eps'], DocSt, IFileE0) ->
+            IFileE = IFileE0
+        ; IFileE = none
+        )
+    ; IFileE = none
+    ),
     ( member(info, Formats) ->
-        % The info output refers to a raster image, not to the eps
-        ( locate_and_convert_image_in(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileInfo0) ->
-            IFileInfo = IFileInfo0
-        ; IFileInfo = none
-        ),
         % A hand-written .txt rendering of the image, if the author
         % supplied one, goes beside it: makeinfo picks it up on its own
-        % and adds it to the image reference as text=, which is what a
-        % reader that cannot show the picture is given (and what Emacs
-        % falls back to when it cannot find the image). 
+        % and puts its contents in the image reference as text=, which
+        % is what a reader that cannot show the picture is given. Only a
+        % real one -- lpdoc used to invent one saying "[Image file:
+        % foo.txt]", and warn about not finding what it was writing.
         ( find_image_file(IFile0, ['.txt'], _) ->
             ( locate_and_convert_image_in(ImgDir, IFile0, ['.txt'], DocSt, _) -> true
             ; true
             )
         ; true
         )
-    ; IFileInfo = none
+    ; true
     ),
-    ( \+ Formats = [info],
-      % Not generating only info: need eps
-      locate_and_convert_image_in(ImgDir, IFile0, ['.eps'], DocSt, IFile1) ->
-          ( append(IFile2, ".eps", IFile1) -> true % required by texinfo.tex
-          ; IFile2 = IFile1
-          ),
-          % TODO: Possible bug here: make sure that IFile is a relative
-          % file and that images are preserved (for distributing .texi)
-          build_texinfo_image_command(IFile2,Opts,Alt,NBody)
-    ; \+ IFileInfo = none ->
-          % Generating info only: the raster image located above is the
-          % one referred to, and no eps is needed
-          ( append(IFile2Info, ".png", IFileInfo) -> true
-          ; append(IFile2Info, ".jpg", IFileInfo) -> true
-          ; IFile2Info = IFileInfo
-          ),
-          build_texinfo_image_command(IFile2Info,Opts,Alt,NBody)
-    ;
-          autodoc_message(error, "-> Adding dummy text for missing image ~w", [IFile0]),
-          NBody = [raw("[ Image: "),raw(IFile0),raw(" ]")]
+    % The name in @image carries no extension, each back end appends its
+    % own, so either conversion tells us what to write
+    ( image_ref_name(IFileR, IFileE, IFile2) ->
+        build_texinfo_image_command(IFile2,Opts,Alt,NBody)
+    ; autodoc_message(error, "-> Adding dummy text for missing image ~w", [IFile0]),
+      NBody = [raw("[ Image: "),raw(IFile0),raw(" ]")]
     ).
 rw_command('}',                _, raw("@}")) :- !.
 rw_command('{',                _, raw("@{")) :- !.
@@ -513,6 +511,19 @@ texinfo_colfracs_([W|Ws], Fs) :-
 texinfo_tab_join([], []).
 texinfo_tab_join([X], [X]) :- !.
 texinfo_tab_join([X|Xs], [X, raw(" @tab ")|Ys]) :- texinfo_tab_join(Xs, Ys).
+
+image_ref_name(IFileR, IFileE, Name) :-
+    ( \+ IFileR = none -> IFile = IFileR
+    ; \+ IFileE = none -> IFile = IFileE
+    ),
+    strip_img_ext(IFile, Name).
+
+strip_img_ext(IFile, Name) :-
+    ( append(Name0, ".png", IFile) -> Name = Name0
+    ; append(Name0, ".jpg", IFile) -> Name = Name0
+    ; append(Name0, ".eps", IFile) -> Name = Name0 % required by texinfo.tex
+    ; Name = IFile
+    ).
 
 % Alt is the image as it was written in the source. It becomes the
 % fourth argument of @image, which makeinfo puts in place of an image it
@@ -935,7 +946,7 @@ texindex_or_awk := ~awk.
 alt_requires_cmd('') := [].
 alt_requires_cmd(dvi) := [~tex, ~texindex_or_awk].
 alt_requires_cmd(ps) := [~tex, ~texindex_or_awk, ~dvips].
-alt_requires_cmd(pdf) := [~tex, ~texindex_or_awk, ~dvips, ~ps2pdf].
+alt_requires_cmd(pdf) := [~pdftex, ~texindex_or_awk].
 alt_requires_cmd(info) := [~makeinfo].
 alt_requires_cmd(ascii) := [~makeinfo].
 
@@ -998,12 +1009,8 @@ texinfo_gen_alternative(ps, TexiFile, FileBase) :- !,
     clean_tex_intermediate(TexiFile).
 %
 texinfo_gen_alternative(pdf, TexiFile, FileBase) :- !,
-    DVIFile = ~atom_concat(FileBase, '.dvi'),
-    PSFile = ~atom_concat(FileBase, '.ps'),
     PDFFile = ~atom_concat(FileBase, '.pdf'),
-    do_texi_to_dvi(TexiFile, DVIFile, FileBase),
-    do_dvi_to_ps(TexiFile, DVIFile, PSFile),
-    do_ps_to_pdf(PSFile, PDFFile),
+    do_texi_to_pdf(TexiFile, PDFFile, FileBase),
     clean_tex_intermediate(TexiFile).
 %
 texinfo_gen_alternative(info, TexiFile, FileBase) :- !,
@@ -1066,12 +1073,27 @@ copy_dir_images_([F|Fs], From, To) :-
 % TODO: We allow errors in ~tex (can it be fixed?)
 do_texi_to_dvi(TexiFile, DVIFile, FileBase) :-
     autodoc_message(verbose, "Generating .dvi using ~w", [~tex]),
+    run_tex_passes(~tex, TexiFile, FileBase),
+    collect_tex_output(TexiFile, '.dvi', DVIFile).
+
+% Straight to pdf, without dvi and postscript in between. texinfo.tex
+% notices it is running under pdftex (\ifpdf) and takes its other
+% branch throughout, which is where images are read as .png or .pdf
+% rather than .eps, and where the pdf outlines come from.
+do_texi_to_pdf(TexiFile, PDFFile, FileBase) :-
+    autodoc_message(verbose, "Generating .pdf using ~w", [~pdftex]),
+    run_tex_passes(~pdftex, TexiFile, FileBase),
+    collect_tex_output(TexiFile, '.pdf', PDFFile).
+
+% Two passes with texindex in between: the first writes the raw index
+% files, texindex sorts them, and the second typesets the result.
+run_tex_passes(Cmd, TexiFile, FileBase) :-
     texipaths(TexiFile, TexiDir, TexiName, FileBase, _AbsFileBase),
     copy_texinfo_style_if_needed(TexiDir),
     TexArgs = ['-file-line-error-style',
                ~atom_concat(['\\nonstopmode\\input ', TexiName])],
     cmd_logbase(texinfo, 'run_tex1', LogBase1),
-    autodoc_process_call(path(~tex), TexArgs,
+    autodoc_process_call(path(Cmd), TexArgs,
                          [logbase(LogBase1), cwd(TexiDir), status(_)]),
     path_splitext(TexiFile, TexiNoext, _),
     texindex_indices(TexiNoext, Indices),
@@ -1082,13 +1104,16 @@ do_texi_to_dvi(TexiFile, DVIFile, FileBase) :-
       run_texindex(Indices, LogBaseIdx, TexiDir)
     ),
     cmd_logbase(texinfo, 'run_tex2', LogBase2),
-    autodoc_process_call(path(~tex), TexArgs,
-                         [logbase(LogBase2), cwd(TexiDir), status(_)]),
-    atom_concat(TexiNoext, '.dvi', DVIFile0),
-    file_exists(DVIFile0),
-    del_file_nofail(DVIFile),
-    copy_file(DVIFile0, DVIFile, [overwrite]).
-    % rename_file(DVIFile0, DVIFile).
+    autodoc_process_call(path(Cmd), TexArgs,
+                         [logbase(LogBase2), cwd(TexiDir), status(_)]).
+
+collect_tex_output(TexiFile, Ext, File) :-
+    path_splitext(TexiFile, TexiNoext, _),
+    atom_concat(TexiNoext, Ext, File0),
+    file_exists(File0),
+    del_file_nofail(File),
+    copy_file(File0, File, [overwrite]).
+    % rename_file(File0, File).
 
 run_texindex(Indices, LogBaseIdx, TexiDir) :-
     ( find_executable(~awk,_) ->
