@@ -37,6 +37,17 @@ rw_command(sp(NS), _, NewAll) :- !,
     N1 is N+1,
     ascii_blank_lines(N1, NewCommand),
     NewAll = raw(NewCommand).
+% roff collapses runs of spaces, so an unpaddable "\ " is used for each
+rw_command(hsp(NS), _, R) :- !,
+    ( catch(number_codes(N, NS), _, fail) -> true ; N = 1 ),
+    roff_spaces(N, R0),
+    R = raw(R0).
+% A man page has no lengths. The vertical one is left out (see
+% @hfill); the horizontal one becomes a single space, so that the words
+% on either side do not run together.
+rw_command(hspace(_), _, R) :- !, R = raw("\ ").
+rw_command(vspace(_), _, R) :- !, R = raw("").
+
 rw_command(linebreak,              _, [raw_fc, raw_nleb]) :- !.
 % roff's .br request must sit alone on its own line.
 rw_command(br(_),                  _, [raw_fc, raw(".br"), raw_nl]) :- !.
@@ -302,3 +313,9 @@ autodoc_finish_hook(man) :- true.
 % note: no alternative formats here
 autodoc_gen_alternative_hook(man, _) :- fail.
 
+% roff collapses runs of spaces, so an unpaddable one is used for each
+% (see rw_command(hsp(_),...))
+roff_spaces(N, R) :- roff_spaces_(N, "", R).
+
+roff_spaces_(N, A, A) :- N =< 0, !.
+roff_spaces_(N, A, R) :- N1 is N-1, roff_spaces_(N1, "\\ "||A, R).

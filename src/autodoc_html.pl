@@ -64,6 +64,19 @@ rw_command(missing_link(Text), DocSt, R) :- !,
     fmt_link('lpdoc-missing', no_label, no_link, DocSt, string_esc(Text), R).
 % TODO: 'sp' replaced by just 'p', which yield better documents
 rw_command(sp(_), _, R) :- !, R = raw("<p>").
+% N spaces that a browser will not collapse
+rw_command(hsp(NS), _, R) :- !,
+    ( catch(number_codes(N, NS), _, fail) -> true ; N = 1 ),
+    nbsps(N, R0),
+    R = raw(R0).
+% A length. An empty inline-block of that width, and a block of that
+% height. Both are exact here.
+rw_command(hspace(Len), _, R) :- !,
+    R = [raw("<span style=\"display:inline-block;width:"), raw(Len),
+         raw("\"></span>")].
+rw_command(vspace(Len), _, R) :- !,
+    R = [raw("<div style=\"height:"), raw(Len), raw("\"></div>")].
+
 %rw_command(sp(NS), _, R) :- !,
 %       number_codes(N, NS),
 %       N1 is N+1,
@@ -1099,3 +1112,9 @@ autodoc_gen_alternative_hook(html, _) :- fail.
    this: @@begin@{displaymath@}
    @@newcommand@{@@neck@}@{@@textbf@{:-@}@} @@end@{displaymath@}
    (JFMC)").
+
+% N spaces a browser will not collapse (see rw_command(hsp(_),...))
+nbsps(N, R) :- nbsps_(N, "", R).
+
+nbsps_(N, A, A) :- N =< 0, !.
+nbsps_(N, A, R) :- N1 is N-1, nbsps_(N1, "&nbsp;"||A, R).

@@ -400,12 +400,40 @@ get_authors(DocSt) := AuthorRs :-
       ( docst_currmod_is_main(DocSt) ->
           % Do not add defauthor in this case
           % (this is the cover!)
-          AuthorRs1 = AuthorRs0
+          cover_author_lines(AuthorRs0, AuthorRs1)
       ; add_author_defs(AuthorRs0, DocSt, AuthorRs1)
       ),
       % TODO: good idea?
       CreditsRs = ~get_doc(credits, ignore, DocSt),
       AuthorRs = ~append(AuthorRs1, CreditsRs)
+    ).
+
+% Author may be written with line breaks in it, e.g., to put an
+% affiliation under a name: 
+%
+%     :- doc(author, "Ada Lovelace@br Analytical Engine Dept.").
+%
+% On the cover each line becomes an author of its own. @author in
+% texinfo is a line command and thus ends at the break. The other back
+% ends put each author on its own line anyway.
+%
+cover_author_lines([], []).
+cover_author_lines([A|As], Rs) :-
+    ( A = [_|_] -> break_at_br(A, Ls) ; Ls = [A] ),
+    append(Ls, Rs0, Rs),
+    cover_author_lines(As, Rs0).
+
+break_at_br([], []) :- !.
+break_at_br(Xs, [Line|Ls]) :-
+    take_to_br(Xs, Line, Rest),
+    break_at_br(Rest, Ls).
+
+take_to_br([], [], []).
+take_to_br([X|Xs], Line, Rest) :-
+    ( X = br(_) ->
+        Line = [], Rest = Xs
+    ; Line = [X|Line0],
+      take_to_br(Xs, Line0, Rest)
     ).
 
 add_author_defs([], _DocSt, []).
