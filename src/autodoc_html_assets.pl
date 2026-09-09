@@ -54,7 +54,7 @@ asset_file(js, Path) :-
     path_concat(Dir, F, Path).
 
 % ---------------------------------------------------------------------------
-:- doc(internalsection, "Other custom HTML assets").
+:- doc(section, "_Other custom HTML assets").
 % (directories, for images, css, etc.)
 
 prepare_asset_dirs(Dirs) :-

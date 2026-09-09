@@ -194,7 +194,7 @@ supported_file_format_check(F) :-
     
 
 % ===========================================================================
-:- doc(internalsection, "Documentation Checking").
+:- doc(section, "_Documentation Checking").
 % (special case for the 'nil' backend, which produces no output)
 
 autodoc_check_doc :-
@@ -570,7 +570,7 @@ targets([FileBase|FileBases], Backend, Subtarget) := [X|Xs] :-
     Xs = ~targets(FileBases, Backend, Subtarget).
 
 % ===========================================================================
-:- doc(internalsection, "Visualization").
+:- doc(section, "_Visualization").
 
 :- use_module(library(opendoc), [opendoc/1]).
 
@@ -583,7 +583,7 @@ view(Format) :-
     opendoc(File).
 
 % ===========================================================================
-:- doc(internalsection, "Cleaning up").
+:- doc(section, "_Cleaning up").
 % (after generating manuals)
 
 clean(intermediate) :- clean_intermediate. % leaves targets and .texi

@@ -47,7 +47,7 @@ The latter is possible because the assertions provide the compiler
 with information on the intended meaning or behaviour of the program
 (i.e., the specification) which can be checked at compile-time (by a
 suitable preprocessor/static analyzer) and/or at run-time (via checks
-inserted by a preprocessor). See @ref{The Ciao assertion language} for
+inserted by a preprocessor). See @ref{ciao:The Ciao assertion language} for
 more details.
 
 @bf{Machine-readable comments} are also declarations included in the
