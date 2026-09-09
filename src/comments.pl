@@ -1124,6 +1124,25 @@ escapeseq --> "@{"
    @em{N} @index{blank lines} of space. @cindex{space, extra lines}
    Forces also a paragraph break.
 
+   @item{@tt{@@hsp@{}@em{N}@tt{@}}} @cindex{@@hsp command} the
+   horizontal counterpart: @em{N} @index{spaces} of space
+   @cindex{space, horizontal} within a line.
+
+   @item{@tt{@@vspace@{}@em{length}@tt{@}} and
+   @tt{@@hspace@{}@em{length}@tt{@}}} @cindex{@@vspace command}
+   @cindex{@@hspace command} space given as a @index{length} ---
+   @tt{2em}, @tt{10pt} --- rather than as a count of lines or spaces, 
+   useful, e.g., in @index{slides}.
+
+   Only formats that has lengths can honour these, so what they do
+   depends on the back end. In @tt{html} both are exact. In print
+   @tt{@@vspace} is exact and @tt{@@hspace} becomes a single space
+   (due to texinfo limitations). In @tt{info} and in a @tt{man} page
+   @tt{@@vspace} is ignored and @tt{@@hspace} is again a single
+   space. Where the exact amount does not matter, @tt{@@sp} and
+   @tt{@@hsp} imply the same thing in every format and are thus
+   preferred.
+
    @item{@tt{@@hrule@{@}}} @cindex{@@hrule command} draws a
    @index{horizontal rule} across the page, forcing a paragraph break
    on both sides. Takes no argument. In markdown, a line on its own

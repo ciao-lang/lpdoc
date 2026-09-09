@@ -88,6 +88,14 @@ cmd_type(subsection(d)) :- !.
 cmd_type(subsubsection(d)) :- !.
 %
 cmd_type(sp(s)) :- !.
+% Horizontal counterpart of sp: N spaces. A count, like sp, so it
+% means the same thing in every back end.
+cmd_type(hsp(s)) :- !.
+% Space given as a length ("2em", "10pt") rather than a count. Only a
+% format with lengths can honour it: fully in html, only vertically in
+% texinf, and in info and man ignored (as @hfill).
+cmd_type(vspace(s)) :- !.
+cmd_type(hspace(s)) :- !.
 cmd_type(p(s)) :- !.
 cmd_type(noindent(s)) :- !.
 cmd_type(math(s)) :- !. % TODO: Allow $...$, \(...\) notation too?

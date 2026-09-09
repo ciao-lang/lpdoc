@@ -106,6 +106,24 @@ rw_command(ref_link(Link, Text), _DocSt, R) :- !,
     R = [raw("@ref"), raw("{"), raw(SectLabel), raw("}")].
 rw_command(sp(NS), _, NewCommand) :- !,
     NewCommand = infocmd("sp", raw(NS)).
+% "@ " is an interword space texinfo will not collapse, so N of them
+% are N spaces in the printed output and in info alike.
+rw_command(hsp(NS), _, R) :- !,
+    ( catch(number_codes(N, NS), _, fail) -> true ; N = 1 ),
+    tex_spaces(N, R).
+% A vertical length is sayable in print, through @tex, which has to be
+% on lines of its own -- makeinfo passes over the block, so info simply
+% does not get the space.
+rw_command(vspace(Len), _, R) :- !,
+    R = [raw_nl, raw("@tex"), raw_nl, raw("\\vskip "), raw(Len), raw_nl,
+         raw("@end tex"), raw_nl].
+% A horizontal one is not: @tex cannot appear in the middle of a line
+% ("@tex should only appear at the beginning of a line"), and texinfo
+% has no length command of its own. One space then, rather than none:
+% the amount is lost either way, but leaving it out altogether runs the
+% words on either side together, which is worse than approximating.
+rw_command(hspace(_), _, R) :- !, R = raw("@ ").
+
 rw_command(p(""),        _, [raw_fc, raw_nleb]) :- !.
 rw_command(noindent(""), _, infocmd("noindent")) :- !.
 rw_command(mathenv(S),          _, [infoenv("tex", [raw("$"), raw(S), raw("$")])]) :- !.
@@ -782,6 +800,10 @@ fmt_backend_idx([IdxName|Ids], KeyR, DocSt, Rs) :-
     ),
     fmt_backend_idx(Ids, KeyR, DocSt, Rs0).
 
+% Note each author is written on its own line, and that an author's
+% own line breaks have already been turned into separate authors
+% upstream (see cover_author_lines/2 in autodoc.pl): @author is a line
+% command and would otherwise end at the break.
 fmt_authors(AuthorRs, R) :-
     ( AuthorRs = [] ->
         R = infocmd("author") % Nicer front pg than if no auth command
@@ -1484,4 +1506,6 @@ clean_tex_intermediate(TexiFile) :-
 % texitmp_ext('bbl').
 % texitmp_ext('blg').
 
-
+% N interword spaces texinfo will not collapse (see rw_command(hsp(_),...))
+tex_spaces(N, R) :- N =< 0, !, R = [].
+tex_spaces(N, [raw("@ ")|Rs]) :- N1 is N-1, tex_spaces(N1, Rs).
