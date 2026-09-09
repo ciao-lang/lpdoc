@@ -378,8 +378,11 @@ doc_id_type(section, multiple, docstr). % dofail
 
      A section that contains no documented predicates or text is left
      out rather than printed as an empty heading, and a warning is
-     issued. Use @tt{internalsection} for one that is meant to group
-     code rather than documentation, to avoid the warning.
+     issued. If a section is indeed meant to group code rather than
+     documentation, and so expected to end up empty, begin its title
+     with an @index{underscore} @tt{_}: the warning is then not
+     issued. The underscore is a mark and not part of the title, and
+     does not appear in the output.
 
      @bf{Placing the generated blocks.} @apl{lpdoc} writes some blocks
      of a module's documentation by itself, and normally puts them in
@@ -440,35 +443,21 @@ doc_id_type(subsubsection, multiple, docstr). % dofail
 @begin{verbatim}
 :- doc(subsubsection,""Auxiliary Definitions"").
 @end{verbatim}
-     ".
 
-doc_id_type(internalsection, multiple, docstr). % dofail
-:- decl doc(CommentType,Section) => =(internalsection) * docstring
+     A title beginning with @tt{_} marks a section that groups code
+     rather than documentation --- typically internal predicates, which
+     are not documented --- and which is therefore expected to end up
+     with nothing in it. Such a section behaves in every way like any
+     other, except that when nothing documented falls under it, it is
+     left out without being reported:
 
-   # "Insert a @index{program section} that groups @em{code} rather than
-     documentation --- typically internal predicates, which are not
-     documented --- and so is expected to end up with nothing in it. It
-     behaves in every way like @tt{section}, except that when nothing
-     documented falls under it, it is left out without being reported
-     (see @tt{section}).
-
-     @begin{itemize}
-     @item @em{Example:}
-     @end{itemize}
 @begin{verbatim}
-:- doc(internalsection,""Parsing helpers"").
+:- doc(section,""_Parsing helpers"").
 @end{verbatim}
+
+     The same mark works wherever a section title is written, so in a
+     documentation comment it is @tt{%! # _Parsing helpers}.
      ".
-
-doc_id_type(internalsubsection, multiple, docstr). % dofail
-:- decl doc(CommentType,SubSection) => =(internalsubsection) * docstring
-
-   # "As @tt{internalsection}, one level down.".
-
-doc_id_type(internalsubsubsection, multiple, docstr). % dofail
-:- decl doc(CommentType,SubSubSection) => =(internalsubsubsection) * docstring
-
-   # "As @tt{internalsection}, two levels down.".
 
 doc_id_type(pred(_), single, docstr). % dofail
 :- decl doc(PredName,CommentText) => predname * docstring

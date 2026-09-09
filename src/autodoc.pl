@@ -256,7 +256,7 @@ compose_main_title(Version, DocSt, MainTitleR) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Get module documentation"). % (including changelog)
+:- doc(subsection, "_Get module documentation"). % (including changelog)
 
 % TODO: doc_interface and mod_comment should be treated *together* so that we can
 %   interleave text and module comments 
@@ -310,7 +310,7 @@ doc_text_decl(D) :-
     ( clause_read(_, 1, doc(Id, Text), _, S, LB, LE)
     ; clause_read(_, 1, comment(Id, Text), _, S, LB, LE)
     ),
-    ( source_section_level(Id, _Level, _Internal) ->
+    ( source_section_level(Id, _Level) ->
         D = sect
     ; Id == module ->
         doc_pos(S, LB, Pos),
@@ -391,7 +391,7 @@ parse_changelog_title(2, Entry) --> spaces_or_tabs, parse_changelog_version(Vers
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Format Authors").
+:- doc(subsection, "_Format Authors").
 
 get_authors(DocSt) := AuthorRs :-
     ( docst_opt(no_authors, DocSt) ->
@@ -495,7 +495,7 @@ infodir_version(Version, VersionR) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Version Extraction").
+:- doc(subsection, "_Version Extraction").
 % TODO: Merge with bundle/bundle_info.pl
 % TODO: This could be extended to extract version info other revision
 %       control system (such as SVN, GIT, Hg)
@@ -552,7 +552,7 @@ get_last_local_version(Changes, Version, DocSt) :-
 
 %% ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Document Module").
+:- doc(subsection, "_Document Module").
 
 :- doc(fmt_module(DocSt,ModCommentR,Changes,Version,GlobalVers,ModR),
    "This predicate defines the first part of the format of the main
@@ -945,11 +945,11 @@ fmt_module_man(DocSt, GlobalVers) := ModR :-
 
 % ======================================================================
 
-:- doc(internalsection, "The Front/Back Matter").
+:- doc(section, "_The Front/Back Matter").
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "References/Bibliography Section").
+:- doc(subsection, "_References/Bibliography Section").
 
 fmt_biblio(DocSt, BiblioR) :-
     ( docst_opt(no_biblio, DocSt) ->
@@ -970,7 +970,7 @@ gen_biblio_section(_DocSt, BiblioR) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Search (dynamic)").
+:- doc(subsection, "_Search (dynamic)").
 % NOTE: only in HTML
 
 fmt_search(DocSt, SearchR) :- docst_backend(DocSt, html), !,
@@ -1003,7 +1003,7 @@ search_msg("Search this manual",
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Index Sections (static)").
+:- doc(subsection, "_Index Sections (static)").
 % NOTE: not in HTML (use search instead)
 
 fmt_indices(DocSt, IndicesR) :- docst_backend(DocSt, html), !,
@@ -1040,7 +1040,7 @@ get_idxsub(IdxName, SubName) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Formatting Abstract/Summary").
+:- doc(subsection, "_Formatting Abstract/Summary").
 
 fmt_summary(Version, DocSt) := SummaryR :-
     SummaryR0 = ~get_mod_doc(summary, DocSt),
@@ -1080,7 +1080,7 @@ summary_sect(DocSt, TextR, SummaryR) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Full Table of Contents").
+:- doc(subsection, "_Full Table of Contents").
 
 fmt_full_toc(DocSt) := R :-
     show_full_toc(DocSt),
@@ -1095,7 +1095,7 @@ fmt_full_toc(_) := [].
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Copyright").
+:- doc(subsection, "_Copyright").
 
 fmt_copyright(CopyrightR, DocSt) := CopyrightR2 :-
     % TODO: Note: I cannot creat subfiles during the backend treatment (references will not work)
@@ -1111,7 +1111,7 @@ fmt_copyright(CopyrightR, DocSt) := CopyrightR2 :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Appendix Section").
+:- doc(subsection, "_Appendix Section").
 % TODO: Document sections could make this obsolete.
 
 fmt_appendix(DocSt) := AppendixR :-
@@ -1125,7 +1125,7 @@ fmt_appendix(DocSt) := AppendixR :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Acknowledgments").
+:- doc(subsection, "_Acknowledgments").
 % TODO: Support big/small acknowledgment sections?
 
 fmt_acknowledges(DocSt) := AckR :-
@@ -1138,7 +1138,7 @@ fmt_acknowledges(DocSt) := AckR :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Stability"). 
+:- doc(subsection, "_Stability"). 
 
 fmt_stability(DocSt) := RText :-
     ( docst_opt(no_stability, DocSt) ->
@@ -1209,7 +1209,7 @@ stability_text_wrapper(warning,Stability,Text,[raw_nl,
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Bugs, Issues, Planned Improvements"). % wish list?
+:- doc(subsection, "_Bugs, Issues, Planned Improvements"). % wish list?
 % TODO: This needs a major rework...
 % TODO: Add identifiers to bugs
 
@@ -1233,7 +1233,7 @@ gen_bugs_([BugR|BugRs], [C|Cs]) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Format the Changelog").
+:- doc(subsection, "_Format the Changelog").
 % TODO: In a real book, changes w.r.t. real editions are explained in
 %       the foreword (which appears just after the contents)
 
@@ -1282,7 +1282,7 @@ mark_heading_only_([X|Xs], [Y|Ys]) :-
 
 % ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Helper Code for Non-body (Front/Back) Matter Sections").
+:- doc(subsection, "_Helper Code for Non-body (Front/Back) Matter Sections").
 % TODO: Rename
 
 nonbody_section(Special, Sub, Title, BodyR, DocSt) := SectR :-
@@ -1361,7 +1361,7 @@ change(_).
 
 % ======================================================================
 
-:- doc(internalsubsection, "Module Inferface Formatting").
+:- doc(subsection, "_Module Inferface Formatting").
 
 :- pred doc_interface/2 # "Document the module interface.".
 
@@ -1960,7 +1960,7 @@ classify_files([File|Files], Base, UFiles, SFiles, EFiles, DocSt) :-
 
 %% ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Sections declared in the source").
+:- doc(subsection, "_Sections declared in the source").
 
 % A file that includes any ":- doc(section, ...)" declaration (or
 % subsection, or subsubsection) is documented in *section mode*: the
@@ -1976,22 +1976,38 @@ classify_files([File|Files], Base, UFiles, SFiles, EFiles, DocSt) :-
 % "internal" ones are for parts of a file that group code rather than
 % documentation --- typically internal predicates, which are not
 % documented --- and so are expected to end up with nothing in them.
-source_section_level(section,               2, no).
-source_section_level(subsection,            3, no).
-source_section_level(subsubsection,         4, no).
-source_section_level(internalsection,       2, yes).
-source_section_level(internalsubsection,    3, yes).
-source_section_level(internalsubsubsection, 4, yes).
+source_section_level(section,       2).
+source_section_level(subsection,    3).
+source_section_level(subsubsection, 4).
 
 % A section declared in the source: its level, whether it is an internal
 % one, its title (still the raw string as written) and where it was
 % written.
 source_section(Level, Internal, Title, loc(S, LB, LE), Pos) :-
-    source_section_level(Id, Level, Internal),
-    ( clause_read(_, 1, doc(Id, Title), _, S, LB, LE)
-    ; clause_read(_, 1, comment(Id, Title), _, S, LB, LE)
+    source_section_level(Id, Level),
+    ( clause_read(_, 1, doc(Id, Title0), _, S, LB, LE)
+    ; clause_read(_, 1, comment(Id, Title0), _, S, LB, LE)
     ),
+    internal_title(Title0, Internal, Title),
     doc_pos(S, LB, Pos).
+
+% A title starting with "_", "@section{_Internals}" and "%! #
+% _Internals", marks a section that is internal, grouping code rather
+% than documentation: it is dropped when there is no documentation
+% (comments or exported predicates) within its scope.  In a doccomment
+% the underscore is looked for past the \\dc{} mark and the mark put
+% back in.
+internal_title(Title0, Internal, Title) :-
+    ( append(Mark, Rest0, Title0), Mark = "\\dc{}" ->
+        true
+    ; Mark = "", Rest0 = Title0
+    ),
+    ( Rest0 = [0'_|Rest] ->
+        Internal = yes,
+        append(Mark, Rest, Title)
+    ; Internal = no,
+      Title = Title0
+    ).
 
 % Is this file documented in section mode?
 section_mode :- source_section(_, _, _, _, _), !.
@@ -2249,8 +2265,8 @@ fmt_sectioned_defs(Groups, DocSt, R) :-
 % the documentation rather than printed as a bare heading, but not
 % silently: one warning is issued per file, naming them, since a
 % section grouping only internal predicates is a normal thing to
-% write. Declare it with @tt{internalsection} marks that it is meant
-% this way and avoids the warning.
+% write. Beginning its title with "_" says it is meant this way and
+% avoids the warning (see internal_title/3).
 add_item_tag([], []).
 add_item_tag([Pos-X|Xs], [Pos-1-X|Ys]) :- add_item_tag(Xs, Ys).
 
@@ -2263,8 +2279,8 @@ warn_empty_sections(Empties) :-
     empty_section_names(Empties, Names),
     autodoc_message(warning,
       "~w section(s) had nothing documented in them and were left out: ~s. "||
-      "Use :- doc(internalsection, ...) for a section that groups code "||
-      "rather than documentation.", [N, Names]).
+      "Begin the title with \"_\" for a section that groups code rather "||
+      "than documentation.", [N, Names]).
 
 empty_section_names([T], T) :- !.
 empty_section_names([T|Ts], Names) :-
@@ -2353,7 +2369,7 @@ filter_out_exports([Pred|Preds], Exports, [Pred|FPreds]) :-
 
 %% ---------------------------------------------------------------------------
 
-:- doc(internalsubsection, "Document Definitions (predicates or declarations)").
+:- doc(subsection, "_Document Definitions (predicates or declarations)").
 
 :- pred fmt_definitions/4
    # "Generates documentation for a list of predicates.
@@ -3232,7 +3248,7 @@ autodoc_gen_alternative(Backend, Alt) :-
 
 % ===========================================================================
 
-:- doc(internalsection, "Auxiliary Definitions").
+:- doc(section, "_Auxiliary Definitions").
 
 :- pred eliminate_duplicates(X,Y) # "@var{Y} is @var{X} where
    duplicated elements has been removed".
@@ -3250,9 +3266,9 @@ eliminate_duplicates_([H|T], Seen, [H|NT]) :-
 
 % ===========================================================================
 
-:- doc(internalsection, "Tasks and Issues (private)").
+:- doc(section, "_Tasks and Issues (private)").
 
-:- doc(internalsubsection, "Future Work").
+:- doc(subsection, "_Future Work").
 
 :- doc(bug, "Reexports: now included if 'doinclude'. Perhaps instead
    include by default and not do it with 'hide'?").
@@ -3325,12 +3341,12 @@ eliminate_duplicates_([H|T], Seen, [H|NT]) :-
 
 :- doc(bug, "generalize @@iso command (for other labels other than ISO)").
 
-:- doc(internalsubsection, "Known Bugs").
+:- doc(subsection, "_Known Bugs").
 
 :- doc(bug, "Make sure that richer paths are valid in @@image
    command").
 
-:- doc(internalsubsection, "Older or Unclassified Bugs (need review)").
+:- doc(subsection, "_Older or Unclassified Bugs (need review)").
 
 :- doc(bug, "single-sided versus double-sided").
 
