@@ -320,6 +320,9 @@ icmd_type(show_biblio).
 icmd_type(simple_link(t,t,t,s)).
 icmd_type(menu_link(t,s)). % (for texinfo)
 icmd_type(ref_link(t,s)).
+% A reference resolved in *another* manual: manual's name, the link
+% inside it, and the text as written (see ext_ref_lookup/3)
+icmd_type(ext_ref_link(t,t,s)).
 icmd_type(missing_link(s)).
 icmd_type(pred_in_toc(t,t)).
 % Write text aligned to the left and aligned to the right, in the same
@@ -666,6 +669,11 @@ project_section_props([P|Ps0], Ps) :-
 
 projected_prop(level(_)).
 projected_prop(is_special(_)).
+% Headings lpdoc writes itself around a module's contents (e.g.,
+% "Usage and interface"). They travel with the section so that the
+% index of labels a manual offers to the others can leave them out, to
+% avoid creating too many clashes.
+projected_prop(autogen).
 
 doctree_scan_refs_args([], [], _DocSt).
 doctree_scan_refs_args([T|Ts], [X|Xs], DocSt) :-
@@ -1562,14 +1570,70 @@ fmt_ref(Ref0, DocSt, R) :-
     ; throw(error(no_full_toc_tree, fmt_ref/3))
     ).
 
+% References are first looked for in the current manual with the whole
+% string, and, if that fails and the argument names a manual (as in
+% @ref{ciaopp:Available abstract domains}) in the named manual.  This
+% allows having and preserving section names with ':' in (e.g,,
+% "Chapter 3: other commands").
 resolve_ref(Ref, FullTree, R) :-
-    % TODO: make RefPairs a dictionary so that this can be faster
     ( secttree_resolve(Ref, FullTree, Link) ->
         R = ref_link(Link, Ref)
-    ; % TODO: Emit warning here?
-      R = missing_link(Ref),
+    ; qualified_ref(Ref, Manual, Name) ->
+        ( own_manual(Manual) ->
+            % The manual named is the one being built. A module
+            % documented in more than one manual reaches this: the
+            % same source says @ref{mymanual:...}, and inside the
+            % mymanual manual, so link directly. If not found now is a
+            % really a dangling reference.
+            ( secttree_resolve(Name, FullTree, Link) ->
+                R = ref_link(Link, Name)
+            ; R = missing_link(Name),
+              autodoc_message(warning, "Could not resolve @ref{~s}~n", [Ref])
+            )
+        ; % Another manual was named, so that is where this points. If
+          % a section of ours happens to have the same title, it is
+          % not the right target, since another manual is explicitly
+          % mentioned.
+          %
+          % With that manual's index we can say which page the section
+          % is on, without it we point at the manual. Either way there
+          % is nothing really dangling.
+          ( ext_ref_in(Manual, Name, ExtLink0) -> ExtLink = ExtLink0
+          ; ExtLink = no_link
+          ),
+          R = ext_ref_link(Manual, ExtLink, Name)
+        )
+    ; R = missing_link(Ref),
       autodoc_message(warning, "Could not resolve @ref{~s}~n", [Ref])
     ).
+
+% "manual:Name". The manual is a *name* of a manual; it may not
+% contain blanks; this keeps an ordinary title with a colon in it from
+% being read as one.
+qualified_ref(Ref, Manual, Name) :-
+    split_at_colon(Ref, ManualS, Rest),
+    ManualS = [_|_],
+    manual_name(ManualS),
+    skip_blanks(Rest, Name),
+    Name = [_|_],
+    atom_codes(Manual, ManualS).
+
+split_at_colon([0': |Cs], [], Cs) :- !.
+split_at_colon([C|Cs], [C|Ms], Rest) :- split_at_colon(Cs, Ms, Rest).
+
+manual_name([]).
+manual_name([C|Cs]) :- manual_name_char(C), manual_name(Cs).
+
+manual_name_char(C) :- C >= 0'a, C =< 0'z, !.
+manual_name_char(C) :- C >= 0'A, C =< 0'Z, !.
+manual_name_char(C) :- C >= 0'0, C =< 0'9, !.
+manual_name_char(0'_).
+manual_name_char(0'-).
+manual_name_char(0'.).
+
+skip_blanks([0' |Cs], Name) :- !, skip_blanks(Cs, Name).
+skip_blanks(Cs, Cs).
+
 
 % ---------------------------------------------------------------------------
 

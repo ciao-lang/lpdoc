@@ -83,6 +83,20 @@ rw_command(missing_link(Text), _DocSt, R) :- !,
     % TODO: leave as @ref or as normal text?
     SectLabel = Text, % just in case the reference was not found
     R = [raw("@ref"), raw("{"), raw(SectLabel), raw("}")].
+% texinfo's own way of pointing into another manual: the fourth
+% argument of @ref names the info file, and info turns it into "*note
+% (manual)node::", which the reader resolves when the document is
+% read. Nothing here has to have seen that manual: without its index
+% the node is the label as written, which is exactly what the node is
+% named after anyway. In print it comes out simply as a mention of the
+% section and the manual.
+rw_command(ext_ref_link(Manual, Link, Text), _DocSt, R) :- !,
+    ( Link = link_to(_, SectLabel0) ->
+        get_nodename(SectLabel0, SectLabel)
+    ; fix_nodename(Text, SectLabel)
+    ),
+    atom_codes(Manual, ManualS),
+    R = [raw("@ref"), raw("{"), raw(SectLabel), raw(",,,"), raw(ManualS), raw("}")].
 rw_command(ref_link(Link, Text), _DocSt, R) :- !,
     % TODO: Use SectLabel0 or _Text?
     ( Link = link_to(_, SectLabel0) ->
