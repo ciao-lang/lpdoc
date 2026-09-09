@@ -51,11 +51,11 @@ kelvin_to_celsius(K, C) :- C is K - 273.15.
 
 boiling(373.15).
 
-:- doc(internalsection, "Helpers").
+:- doc(section, "_Helpers").
 
 % Nothing under this section is exported, so nothing is documented
-% under it and the heading is left out. Declaring it \internalsection
-% rather than \section signals that this is intended: a plain section
-% would trigger a warning that the section has been left out.
+% under it and the heading is left out. The "_" beginning its title
+% signals that this is intended: without it, a warning would be issued
+% saying the section has been left out.
 
 near(X, Y) :- Z is X - Y, abs(Z) < 0.01.
