@@ -29,7 +29,6 @@ available when invoking @apl{lpdoc}:
 :- use_module(lpdoc(docmaker), [doc_cmd/3]).
 :- use_module(lpdoc(autodoc_messages), [reset_error_count/0, error_count/1]).
 
-% TODO: (MH) Should print at the end the Name=Value options
 usage_message("\
 lpdoc [<opts>] <input>
 
@@ -44,12 +43,11 @@ General options:
 
   -t TARGET              Format (pdf|ps|html|info|manl|nil)
 
-  --Name=Value           Set or override configuration option Name to Value.
-                         For the list of admissible values for 'Name' see the 
-                         'Documentation configuration options' chapter 
-                         (doccfg) of the LPdoc manual, and 'Admissible values
-                         for the documentation configuration options' for the 
-                         corresponding admissible 'Value's. 
+  --Name=Value           Give the value Value to the configuration setting
+                         Name, overriding what the settings (doccfg) file of
+                         the manual says. The settings, and the values that
+                         each of them admits, are listed at the end of this
+                         help.
 
   -op SUFFIX             Use SUFFIX as the suffix for optimized (or otherwise 
                          transformed) code.
@@ -181,7 +179,158 @@ lpdoc_cmd(Cmd, [InFile]) :-
 
 usage :-
     usage_message(Str),
-    message(user, [$$(Str)]).
+    message(user, [$$(Str)]),
+    settings_usage.
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Help on the configuration settings").
+
+% This part of the help is generated from the definitions in doccfg
+% (see doccfg_props.pl), so that it does not diverge from what lpdoc
+% actually accepts.
+
+:- use_module(library(doccfg/doccfg_props),
+    [supported_setting/1, setting_comment/2, setting_valtype/2,
+     type_value/2, supported_option/1, option_comment/2]).
+
+settings_usage :-
+    format(user, "Configuration settings (see --Name=Value above):~n~n", []),
+    ( % (failure-driven loop)
+      setting_comment(Name, Comment),
+        setting_usage(Name, Comment),
+        fail
+    ; true
+    ),
+    format(user, "~nValues for --doc_mainopts and --doc_compopts:~n~n", []),
+    ( % (failure-driven loop)
+      supported_option(Opt),
+        option_comment(Opt, OptComment),
+        atom_codes(Opt, OptS),
+        help_entry(OptS, OptComment),
+        fail
+    ; true
+    ),
+    format(user, "~n", []).
+
+setting_usage(Name, Comment) :-
+    atom_codes(Name, NameS),
+    append("--", NameS, Left),
+    help_entry(Left, Comment),
+    ( setting_alts(Name, Vs) ->
+        help_alts(Vs)
+    ; true
+    ).
+
+% The values of Name, for the settings that take one of a fixed set
+% (all but the documentation options, which are too many and are listed
+% with their own comments below)
+setting_alts(Name, Vs) :-
+    setting_valtype(Name, Type),
+    \+ Type = supported_option,
+    findall(V, type_value(Type, V), Vs),
+    Vs = [_|_].
+
+% The values Vs in one line, for an error message
+alts(Vs, S) :- pack_alts(Vs, 1000000, [S]).
+
+% ---------------------------------------------------------------------------
+% Two-column layout for the help
+
+help_col(25). % where the description begins
+help_width(78).
+
+% Left in the first column, Text wrapped in the second
+help_entry(Left, Text) :-
+    help_col(Col),
+    length(Left, N0),
+    N is N0+2,
+    blanks(2, B),
+    ( N < Col ->
+        Pad is Col-N,
+        blanks(Pad, P),
+        format(user, "~s~s~s", [B, Left, P])
+    ; blanks(Col, C),
+      format(user, "~s~s~n~s", [B, Left, C])
+    ),
+    put_wrapped(Text, Col).
+
+% The admissible values, under the description of the entry just
+% written, one step in
+help_alts(Vs) :-
+    help_col(Col0),
+    Col is Col0+2,
+    help_width(W),
+    Width is W-Col,
+    blanks(Col, B),
+    format(user, "~s", [B]),
+    pack_alts(Vs, Width, Lines),
+    put_lines(Lines, Col).
+
+put_wrapped(Text, Col) :-
+    help_width(W),
+    Width is W-Col,
+    wrap_words(Text, Width, Lines),
+    put_lines(Lines, Col).
+
+% (the first line continues what has just been written, the rest start
+% at column Col)
+put_lines([], _) :- !, format(user, "~n", []).
+put_lines([L], _) :- !, format(user, "~s~n", [L]).
+put_lines([L|Ls], Col) :-
+    format(user, "~s~n", [L]),
+    blanks(Col, B),
+    format(user, "~s", [B]),
+    put_lines(Ls, Col).
+
+blanks(N, Bs) :- N =< 0, !, Bs = [].
+blanks(N, [0' |Bs]) :- N1 is N-1, blanks(N1, Bs).
+
+% Text as lines no wider than Width, broken at spaces
+wrap_words(Text, Width, Lines) :-
+    words(Text, Ws),
+    pack_words(Ws, Width, Lines).
+
+words([], []) :- !.
+words([0' |Cs], Ws) :- !, words(Cs, Ws).
+words(Cs, [W|Ws]) :- word(Cs, W, Cs1), words(Cs1, Ws).
+
+word([], [], []) :- !.
+word([0' |Cs], [], Cs) :- !.
+word([C|Cs], [C|W], Rest) :- word(Cs, W, Rest).
+
+% Vs as lines no wider than Width, "a | b | c", broken after a bar
+pack_alts([], _, []).
+pack_alts([V|Vs], Width, [Line|Lines]) :-
+    atom_codes(V, VS),
+    pack_alts_(Vs, Width, VS, Rest, Line),
+    pack_alts(Rest, Width, Lines).
+
+pack_alts_([], _, Line, [], Line).
+pack_alts_([V|Vs], Width, Acc, Rest, Line) :-
+    atom_codes(V, VS),
+    append(Acc, " | ", Acc0),
+    append(Acc0, VS, Acc1),
+    length(Acc1, N),
+    ( N =< Width ->
+        pack_alts_(Vs, Width, Acc1, Rest, Line)
+    ; append(Acc, " |", Line),
+      Rest = [V|Vs]
+    ).
+
+pack_words([], _, []).
+pack_words([W|Ws], Width, [Line|Lines]) :-
+    pack_words_(Ws, Width, W, Rest, Line),
+    pack_words(Rest, Width, Lines).
+
+pack_words_([], _, Line, [], Line).
+pack_words_([W|Ws], Width, Acc, Rest, Line) :-
+    append(Acc, " ", Acc0),
+    append(Acc0, W, Acc1),
+    length(Acc1, N),
+    ( N =< Width ->
+        pack_words_(Ws, Width, Acc1, Rest, Line)
+    ; Rest = [W|Ws], Line = Acc
+    ).
 
 % ---------------------------------------------------------------------------
 
@@ -207,10 +356,24 @@ parse_opts([Opt, Arg|Args], Rest) :-
     !,
     handle_option1(Opt, Arg),
     parse_opts(Args, Rest).
+parse_opts([Opt], _) :-
+    is_option1(Opt),
+    !,
+    throw(autodoc_error("Option '~w' needs an argument.~n"||
+                        "Use 'lpdoc -h' for help.~n", [Opt])).
+parse_opts([Opt|_], _) :-
+    looks_like_option(Opt),
+    !,
+    throw(autodoc_error("Unknown option '~w'.~n"||
+                        "Use 'lpdoc -h' for help.~n", [Opt])).
 parse_opts([Arg|Args], Rest) :- !,
     Rest = [Arg|Rest0],
     parse_opts(Args, Rest0).
 parse_opts([], []).
+
+% An argument that begins with '-' and has got this far is a
+% misspelled option rather than the name of a file to document
+looks_like_option(Opt) :- atom_codes(Opt, [0'-|_]).
 
 parse_name_value(NameValue, Name, Value) :-
     parse_name_value_string(NameValue, Name, ValueS),
@@ -270,7 +433,7 @@ opt(name_value(Name, Value)) :- opt_name_value(Name, Value).
 
 % ---------------------------------------------------------------------------
 
-:- use_module(library(lists), [list_concat/2]).
+:- use_module(library(lists), [list_concat/2, append/3, length/2]).
 
 is_option0('-h').
 handle_option0('-h') :-
@@ -326,7 +489,34 @@ handle_name_value('warning', Value) :- !, % (alias)
     % TODO: use opt_autodoc_option for both verbosity and warning_level (JF)
     handle_name_value('warning_level', Value).
 handle_name_value(Name, Value) :-
+    check_name_value(Name, Value),
     assertz_fact(opt_name_value(Name, Value)).
+
+% Detect a setting that does not exist, or a value that is not one of
+% those admitted
+check_name_value(Name, _Value) :-
+    \+ supported_setting(Name),
+    !,
+    throw(autodoc_error("Unknown configuration setting '~w'.~n"||
+                        "Use 'lpdoc -h' for the list of settings.~n",
+                        [Name])).
+check_name_value(Name, Value) :-
+    setting_valtype(Name, Type),
+    type_value(Type, _), % (the setting takes one of a fixed set)
+    \+ type_value(Type, Value),
+    !,
+    bad_value_error(Name, Value, Type).
+check_name_value(_, _).
+
+bad_value_error(Name, Value, supported_option) :- !,
+    throw(autodoc_error("Bad value '~w' for configuration setting '~w'.~n"||
+                        "Use 'lpdoc -h' for the documentation options.~n",
+                        [Value, Name])).
+bad_value_error(Name, Value, Type) :-
+    findall(V, type_value(Type, V), Vs),
+    alts(Vs, Alts),
+    throw(autodoc_error("Bad value '~w' for configuration setting '~w'.~n"||
+                        "Admissible values: ~s~n", [Value, Name, Alts])).
 
 clean_cmd('--clean', intermediate).
 clean_cmd('--docsclean', docs_no_texi).

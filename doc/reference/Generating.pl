@@ -43,6 +43,32 @@ Use @tt{lpdoc --help}, @ref{Documentation configuration options} and
 or @lib{doccfg} for a complete list of the available command line and
 configuration file options.
 
+@subsection{Setting options in the command line}
+
+@cindex{command line options}
+@cindex{options, in the command line}
+
+Everything that a @index{documentation configuration} file can set (see
+@ref{Documentation configuration options}) can also be given in the
+command line, as @tt{--}@em{Name}@tt{=}@em{Value}. For example:
+
+@begin{verbatim}
+lpdoc -t html --allow_markdown=no --output_dir=/tmp/doc SETTINGS.pl
+@end{verbatim}
+
+A setting given in the command line replaces @em{all} the values that
+the configuration file gives it; repeating the option adds another
+value, which is what the settings that take more than one value
+(@pred{filepath/1}, @pred{index/1}, @pred{docformat/1}, ...) need. A
+@tt{-} in @em{Name} is read as an underscore, so that
+@tt{--warning-level} and @tt{--warning_level} are the same option.
+
+A name that is not a setting is reported as an error, and so is a value
+that is not one of those that its setting admits.
+
+Running @tt{lpdoc -h} lists the settings, each with the values that it
+admits, together with the rest of the command line options.
+
 @subsection{Generating manuals}
 
 Manuals can be generated from a single module, in which case no
