@@ -1313,10 +1313,10 @@ nonbody_props(Special, Sub, DocSt, SecProps, SectLabel) :-
 %%              display(nobodyhere), nl,
 %%              SecProps = [level(0),subfile(Sub)],
 %%              SectLabel = global_label(_)
-        ; SecProps = [level(2)],
+        ; SecProps = [level(2),autogen],
           SectLabel = local_label(_)
         )
-    ; SecProps = [with_parent,level(2)],
+    ; SecProps = [with_parent,level(2),autogen],
       SectLabel = local_label(_)
     ).
 
@@ -1441,7 +1441,7 @@ doc_interface(DocSt) := R :-
     ( \+ filetype_include_or_package(FileType),
       is_nonempty_doctree(Rimports) ->
         ModuleDepsR = section_env(
-            [with_parent,level(2)],
+            [with_parent,level(2),autogen],
             local_label(_),
             string_esc("Documentation on imports"),
             [string_esc("This module has the following direct dependencies:"),
@@ -1514,7 +1514,7 @@ fmt_module_usage_and_itf(DocSt, CExports, Mults,
     ),
     %
     R = section_env(
-          [with_parent,level(2)],
+          [with_parent,level(2),autogen],
           local_label(_),
           string_esc("Usage and interface"),
           cartouche(itemize_env(bullet, [Pa1, Pa2, Ro, Rm, Rd, Rb]))
@@ -2328,7 +2328,7 @@ fmt_definitions_kind(DefKind, Desc, Items, DocSt, R) :-
         R = []
     ; fmt_definitions(Items, DefKind, DocSt, ItemsR),
       Title = "Documentation on "||Desc,
-      R = section_env([with_parent,level(2)], local_label(_), string_esc(Title), ItemsR)
+      R = section_env([with_parent,level(2),autogen], local_label(_), string_esc(Title), ItemsR)
     ).
 
 %% ---------------------------------------------------------------------------
@@ -3143,6 +3143,9 @@ autodoc_compute_grefs(Backend, Mod, Opts) :-
     autodoc_message(progress, "Resolving references globally", []),
     docst_new_no_src(Backend, Mod, Opts, DocSt),
     compute_refs_and_biblio(DocSt),
+    % Say which labels this manual defines, so that the others can refer
+    % to them (see write_refs_index/1)
+    write_refs_index(DocSt),
     autodoc_message(verbose,"Done resolving references", []).
 
 % ===========================================================================

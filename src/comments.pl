@@ -1288,7 +1288,30 @@ escapeseq --> "@{"
    @item{@tt{@@ref@{@em{section title}@}}} @cindex{@@ref command}
    introduces at point a reference to the section or node @em{section
    title}, where @em{section title} must be the exact @em{text} of the
-   section title. 
+   section title, in @em{this} manual.
+
+   @item{@tt{@@ref@{@em{manual}@tt{:}@em{section title}@}}}
+   @cindex{@@ref command} @cindex{references across manuals}
+   @index{cross-manual references} a reference to a section of
+   @em{another} manual, named by its @tt{output_name}, as in
+   @tt{@@ref@{ciao:The interactive debugger@}}. 
+
+   Note that the reference manual may need not have been built yet. In
+   @tt{info} the reference becomes texinfo own @tt{*note
+   (}@em{manual}@tt{)}@em{node}@tt{::}, which the reader follows when
+   the document is read; in @tt{html} it is a relative link to the
+   other manual, which sits beside this one.  When that manual
+   @em{has} been built, the index of labels it leaves beside it (a
+   @tt{.refs} file) is used to link to the very page the section is on
+   rather than to the manual as a whole. Building the manuals in one
+   order or another therefore costs precision, but not correctness,
+   and never produces a complaint about a reference that is fine.
+
+   Naming a manual always means a reference into that manual (i.e., it
+   will not match a section of the current manual that happens to have
+   the same title). Also, @tt{@@ref@{}@em{this
+   manual}@tt{:}@em{section}@tt{@}} is the same as writing no manual
+   field.
 
    @item{@tt{@@href@{@em{URL}@}}} @cindex{@@href command}
    introduces at point a reference to the @index{Universal Resource

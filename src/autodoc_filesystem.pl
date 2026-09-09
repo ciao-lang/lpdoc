@@ -576,6 +576,9 @@ other_pattern('*.itf').
 other_pattern('*.po').
 other_pattern('*.asr').
 other_pattern('*.testout').
+% The index of labels this manual offers the others (see
+% write_refs_index/1 in autodoc_refsdb); build state, not output
+other_pattern('*.refs').
 
 :- export(pred_to_glob_pattern/2).
 :- meta_predicate pred_to_glob_pattern(pred(1), ?).

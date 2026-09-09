@@ -187,6 +187,7 @@ rw_command_body(key(Body), "B",          Body) :- !.
 rw_command_body(var(Body), "I",          Body) :- !.
 rw_command_body(missing_link(Text), "I", R) :- !, R = raw(Text).
 rw_command_body(ref_link(_Link, Text), "I", R) :- !, R = raw(Text).
+rw_command_body(ext_ref_link(_Manual, _Link, Text), "I", R) :- !, R = raw(Text).
 
 % Join a row's already-rewritten cell results with two spaces between
 % them (not before the first or after the last).

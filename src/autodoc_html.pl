@@ -47,6 +47,19 @@ autodoc_rw_command_hook(html, DocSt, Command, NewCommand) :- !,
 
 rw_command(ref_link(Link, Text), DocSt, R) :- !,
     fmt_link(default, no_label, Link, DocSt, string_esc(Text), R).
+% Manuals are generated side by side, each in its own directory, so a
+% reference into another one is an ordinary relative link. A global
+% label names a whole page and a local one an anchor within it (see
+% doclabel_to_html_id/2).
+%
+% Without that manual's index there is no way to know which page the
+% label is on, and the link is to the manual itself. Less precise, but
+% a link, and it gets precise as soon as the other manual has been
+% built once.
+rw_command(ext_ref_link(Manual, Link, Text), DocSt, R) :- !,
+    ext_ref_url(Manual, Link, URL),
+    fmt_link(default, no_label, link_to(url(URL), no_label), DocSt,
+             string_esc(Text), R).
 rw_command(missing_link(Text), DocSt, R) :- !,
     fmt_link('lpdoc-missing', no_label, no_link, DocSt, string_esc(Text), R).
 % TODO: 'sp' replaced by just 'p', which yield better documents
@@ -875,13 +888,30 @@ fmt_structuring(SecProps, TitleR, R) :-
     ),
     R = htmlenv(Cmd, TitleR).
 
-% From a doclabel, obtain a HTML element identifier
+% From a doclabel, obtain an HTML element identifier
 % in HTML, only local_label is significant; global_label is ignored
 doclabel_to_html_id(local_label(Label), Id) :- !,
     Id = Label.
 doclabel_to_html_id(localnum_label(Label), Id) :- !,
     Id = Label.
 doclabel_to_html_id(_, Id) :- !, Id = "".
+
+ext_ref_url(Manual, no_link, URL) :- !,
+    atom_codes(Manual, ManualS),
+    append("../", ManualS, U1),
+    append(U1, ".html/", URLS),
+    atom_codes(URL, URLS).
+ext_ref_url(Manual, link_to(Base, Label), URL) :-
+    doclabel_to_html_id(Label, Id),
+    ( Id = "" -> Anchor = "" ; Anchor = "#"||Id ),
+    atom_codes(Manual, ManualS),
+    atom_codes(Base, BaseS),
+    append("../", ManualS, U1),
+    append(U1, ".html/", U2),
+    append(U2, BaseS, U3),
+    append(U3, ".html", U4),
+    append(U4, Anchor, URLS),
+    atom_codes(URL, URLS).
 
 % From a doclink, obtain a HTML href 
 doctree_to_href(Link, DocSt) := HRef :-
