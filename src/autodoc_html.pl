@@ -16,7 +16,7 @@
 :- use_module(library(lists), [member/2, append/3, list_concat/2]).
 :- use_module(library(aggregates), [findall/3]).
 :- use_module(library(dict)).
-:- use_module(library(pathnames), [path_basename/2]).
+:- use_module(library(pathnames), [path_basename/2, path_concat/3]).
 :- use_module(lpdoc(comments), [stringcommand/1]).
 :- use_module(library(format_to_string), [format_to_string/3]).
 %
@@ -904,21 +904,24 @@ doclabel_to_html_id(localnum_label(Label), Id) :- !,
 doclabel_to_html_id(_, Id) :- !, Id = "".
 
 ext_ref_url(Manual, no_link, URL) :- !,
-    atom_codes(Manual, ManualS),
-    append("../", ManualS, U1),
-    append(U1, ".html/", URLS),
-    atom_codes(URL, URLS).
+    ext_manual_dir(Manual, Dir),
+    atom_concat(Dir, '/', URL). % (a directory, so that the reader gets its index)
 ext_ref_url(Manual, link_to(Base, Label), URL) :-
+    ext_manual_dir(Manual, Dir),
+    atom_concat(Base, '.html', File),
+    path_concat(Dir, File, Page),
     doclabel_to_html_id(Label, Id),
-    ( Id = "" -> Anchor = "" ; Anchor = "#"||Id ),
-    atom_codes(Manual, ManualS),
-    atom_codes(Base, BaseS),
-    append("../", ManualS, U1),
-    append(U1, ".html/", U2),
-    append(U2, BaseS, U3),
-    append(U3, ".html", U4),
-    append(U4, Anchor, URLS),
-    atom_codes(URL, URLS).
+    ( Id = "" ->
+        URL = Page
+    ; atom_codes(IdA, Id),
+      atom_concat(Page, '#', Page1),
+      atom_concat(Page1, IdA, URL)
+    ).
+
+% The html of another manual, beside this one's.
+ext_manual_dir(Manual, Dir) :-
+    atom_concat(Manual, '.html', Name),
+    path_concat('..', Name, Dir).
 
 % From a doclink, obtain a HTML href 
 doctree_to_href(Link, DocSt) := HRef :-
