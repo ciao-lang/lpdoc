@@ -348,25 +348,19 @@ source_deps_([F|Fs], Ds) :-
     source_deps_(Fs, Ds0).
 
 % ---------------------------------------------------------------------------
-% Keeping sependency on the options a file is built with
+% Keeping a dependency on the options a file is built with
 %
 % The options are not in any file that fsmemo could watch: they come
 % from the doccfg, from the command line, and from whether the file is
 % the main one or a component. So they are written to a file that is
-% is named as a dependency. It is only rewritten when the options
-% really differ, so that its date contains when they were last changed
-% and a build with the same options can be made to not recompute.
+% named as a dependency, rewritten only when they really differ:
+% rewriting it on every run would give it the same date as the targets,
+% and 'newer' would then either always or never hold.
 %
-% Note that this has to be a dependency of the translation as well as
-% of the doctree: several options (e.g., no_pauses) are read by the
-% back-end when translating, and leave the doctree unchanged, so a
-% dependency on the doctree alone would not detect any changes.
-
-% Note that writing the options to a file and naming it as a
-% dependency does not work, whichever way round it is compared because
-% the file is written by the same run as the targets, so their dates
-% fall in the same second, and 'newer' then either always or never
-% holds.
+% It has to be a dependency of the translation as well as of the
+% doctree: several options (e.g., no_pauses) are read by the back-end
+% when translating and leave the doctree unchanged, so a dependency on
+% the doctree alone would not detect a change.
 
 invalidate_on_opts_change(Format) :-
     ( parent_format(Format, ParentFormat),

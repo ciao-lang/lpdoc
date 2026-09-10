@@ -1291,11 +1291,10 @@ gen_changes_([change(Version, ChangeTextR0)|Changes], NoPatches, Cs) :-
     gen_changes_(Changes, NoPatches, Cs0).
 
 %% Version entries are rendered as items in a description (not as a
-%% section). However, the headings below ("### Added" etc.) were
-%% previously rendered as numbered subsubsections which left a hole in
-%% the section numbering (e.g. 2.2.0.1) and also polluted the index in
-%% texinfo/pdf. We now render them as plain headings instead: unnumbered,
-%% and out of the table of contents.
+%% section). The headings below ("### Added" etc.) are plain headings,
+%% unnumbered and out of the table of contents, so that they leave no
+%% hole in the section numbering (e.g. 2.2.0.1) and do not reach the
+%% texinfo/pdf index.
 mark_heading_only(R0, R) :- ( R0 = [] ; R0 = [_|_] ), !,
     mark_heading_only_(R0, R).
 mark_heading_only(section_env(SecProps, Label, TitleR, Body0), R) :- !,
@@ -1999,6 +1998,13 @@ classify_files([File|Files], Base, UFiles, SFiles, EFiles, DocSt) :-
 % of a fixed report of its interface. Everything ahead of the first
 % section is a preamble and gets no heading of its own, as text
 % before the first heading does in any document.
+
+% TODO: review indexing and complexity, here and in "Positions" below.
+%   These clause_read/7 queries leave the first argument unbound, so
+%   each one walks every clause of the file; doc_pos/3 walks once per
+%   position and pred_pos/2 computes up to four per predicate, making
+%   section mode about O(preds * clauses). Memoizing doc_pos_file/3
+%   and the declared sections per file would be the fix.
 
 % Levels match the ones the markup commands use inside a doc string. The
 % "internal" ones are for parts of a file that group code rather than

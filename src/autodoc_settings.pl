@@ -291,8 +291,7 @@ dvips := 'dvips'.
 
 %% The command that converts postscript to pdf in your system. Make
 %% sure it generates postscript fonts, not bitmaps (selecting -Ppdf in
-%% dvips often does the trick). Only reachable through the ps output;
-%% pdf no longer goes this way.
+%% dvips often does the trick). Only used for the ps output.
 :- export(ps2pdf/1).
 ps2pdf := 'ps2pdf'.
 

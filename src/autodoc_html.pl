@@ -136,9 +136,6 @@ rw_command(env_('note', X), _, note(X)) :- !.
 rw_command(env_('alert', X), _, alert(X)) :- !.
 rw_command(env_('quotation', X), _, quotation(X)) :- !.
 rw_command(env_('verbatim', X),     _, htmlenv(pre, [class="lpdoc-codeblock"], X)) :- !.
-% Raw html, written through (already turned into raw_string
-% by rewrite_command_/3, before it could be escaped). This is the escape
-% hatch for what the mark-up cannot say: a <style> block, an iframe.
 rw_command(html_raw(X),             _, X) :- !.
 % Side-by-side columns. The widths are shared out for flexible growth
 % (flex-grow class), so the gutter comes out of the gap in the
@@ -184,18 +181,15 @@ rw_command('\\',                  _, raw("\\")) :- !.
 rw_command(today(""),             _, R) :- !, fmt_date(R).
 rw_command(hfill(""),             _, raw("")) :- !.
 rw_command(hrule(_),              _, raw("<hr>")) :- !.
-% A reveal step boundary (slide mode). Block level on purpose: the
-% reveal code splits a slide by walking its children, so an inline
-% span nested in a paragraph will not be seen as a boundary.
+% A reveal step boundary (slide mode). 
 rw_command(pause(_),              DocSt, R) :- !,
     ( docst_opt(no_pauses, DocSt) ->
         % Emitting no marker leaves the slide with no reveal steps, so
-        % lpdoc.js shows all of it at once (for printing, or while the
-        % deck is being written).
+        % lpdoc.js shows all of it at once.
         R = nop
     ; R = raw("<div class=\"lpdoc-pause\"></div>")
     ).
-% Ask lpdoc.js to start the document in slide mode. This runs while the
+% Ask lpdoc.js to start the document in slide mode. Runs while the
 % body is being parsed, so the flag is set before the DOMContentLoaded
 % handler that builds main_doc reads it. Same lpdocCfg object the
 % playground mode flag uses.
