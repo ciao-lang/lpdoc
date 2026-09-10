@@ -2526,21 +2526,78 @@ fmt_definition(F/A, DefKind, FileSt, DocSt, R) :-
     ( pred_has_docprop(F/A, doinclude) ->
         autodoc_message(verbose, "Following reexport chain for ~w to ~w", [F/A, UM]),
         fmt_definition(F/A, DefKind, fileinfo(UM, UBase), DocSt, R)
-    ;
-        autodoc_message(verbose, "~w reexported from ~w (not documented)", [F/A, UM]),
-        Type = udreexp,
-        assrt_type_text(Type, PText, _, _),
-        atom_codes(UM, UMS),
-        list_concat(["\n\Imported from @lib{", UMS,
-                "} (see the corresponding documentation for details)"],
-            Text),
-        parse_docstring0(DocSt, Text, RText),
-        R = [defpred(local_label(_), Type, PText, F/A, [], [~add_lines(RText)]),
-             sp("1"), raw_nl]
+    ; autodoc_message(verbose, "~w reexported from ~w", [F/A, UM]),
+      fmt_reexported(F/A, DefKind, UM, DocSt, R)
     ).
+
 fmt_definition(P, _, _FileSt, _DocSt, R) :-
     R = [],
     autodoc_message(error,_, "Could not document predicate or new declaration ~w", [P]).
+
+:- pred fmt_reexported/5
+   # "Generates documentation for a predicate that this module exports
+      but takes from another one.
+
+      The entry is not repeated here: it is shown as it looks --- the
+      usage head and the line of text that goes with it, from the
+      assertions, which do travel between modules in the @tt{.asr} ---
+      and then says where it comes from, with a link to the module
+      where it is really documented.
+
+      What is left out is the block of call and exit properties, which
+      is the bulk of an entry; a module like @lib{streams}, which is
+      nothing but reexports, would otherwise carry a second copy of the
+      whole of @lib{stream_basic} and @lib{io_basic}.
+
+      A @tt{:- doc(doinclude, }@var{PredName}@tt{)} asks for the whole
+      entry here instead (see @pred{fmt_definition/5}), which is what
+      to use when the module it comes from is not part of this
+      document.".
+
+fmt_reexported(F/A, DefKind, UM, DocSt, R) :-
+    functor(P, F, A),
+    predicate_usages(P, DefKind, UM, DocSt, Usages0),
+    % (the type is read before the properties go, since a regtype is
+    % recognized by one of them)
+    ( ( DefKind == decl
+      ; DefKind == modedef
+      ) ->
+        PType = DefKind
+    ; look_for_pred_type(Usages0, F/A, PType)
+    ),
+    assrt_type_text(PType, PText, _, _),
+    usages_head_only(Usages0, Usages),
+    doc_usages(Usages, F/A, PType, DocSt, UsagesR),
+    reexported_from(UM, DocSt, FromR),
+    R = [defpred(local_label(_), PType, PText, F/A, [], [
+           UsagesR, p(""), FromR
+         ]),
+         sp("1"), raw_nl].
+
+% Where it comes from. The @lib command links to the documentation of
+% the module wherever it is: another chapter here, or another manual
+% through the cross-manual references.
+reexported_from(UM, DocSt, FromR) :-
+    atom_codes(UM, UMS),
+    list_concat(["Reexported from @lib{", UMS, "}."], Text),
+    parse_docstring0(DocSt, Text, FromR).
+
+% The same assertions with their property fields emptied, keeping the
+% head and the comment that goes with it (see fmt_reexported/5). The
+% properties are dropped here rather than after formatting them because
+% formatting resolves each property name, and a module that merely
+% reexports a predicate need not see the properties its assertions are
+% written with: 'classic_predicates' reexports 'winpath/3' from
+% 'system', whose 'winpath_option/1' is not visible there.
+usages_head_only([], []).
+usages_head_only([A0|As0], [A|As]) :-
+    ( A0 = assertion_read(P, M, Status, Type, NAss0, Dict, S, LB, LE),
+      assertion_body(PB, _DP, _CP, _AP, _GP, CO, NAss0) ->
+        assertion_body(PB, [], [], [], [], CO, NAss),
+        A = assertion_read(P, M, Status, Type, NAss, Dict, S, LB, LE)
+    ; A = A0
+    ),
+    usages_head_only(As0, As).
 
 %% ---------------------------------------------------------------------------
 %% Abstracted out parts of doc_predicate:
@@ -2888,8 +2945,6 @@ assrt_type_text(prop,    "PROPERTY",    "",    "") :- !.
 assrt_type_text(regtype, "REGTYPE",     "",    "") :- !.
 assrt_type_text(decl,    "DECLARATION", ":- ", ".") :- !.
 assrt_type_text(modedef, "MODE",        "",    "") :- !.
-%% This one just for undocumented reexports:
-assrt_type_text(udreexp, "(UNDOC_REEXPORT)",     "",    "") :- !.
 assrt_type_text(_,       "UNKNOWN",     "",    "") :- !.
 
 % Text for the assertion type that can be used in paragraphs
