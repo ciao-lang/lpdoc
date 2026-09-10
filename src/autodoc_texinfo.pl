@@ -491,12 +491,14 @@ rw_command(defassrt(_Status, StatusStr, UsageStr, HeadR, DescR, UsageProps), _Do
          p(""), DescR,
          UsageProps].
 rw_command(assrtprops(DPR, CPR, APR, NGPR), _DocSt, R) :- !,
-    R = itemize_env(minus, [
-          DPR,
-          CPR,
-          APR,
-          NGPR
-        ]).
+    % A usage with no properties at all (a reexported predicate shown
+    % without them, see fmt_reexported/5 in autodoc.pl, or an assertion
+    % that simply has none) must not leave an empty list behind.
+    ( doctree_is_empty(DPR), doctree_is_empty(CPR),
+      doctree_is_empty(APR), doctree_is_empty(NGPR) ->
+        R = []
+    ; R = itemize_env(minus, [DPR, CPR, APR, NGPR])
+    ).
 rw_command(if(Cond, X), _DocSt, R) :- !,
     % TODO: with a real .tex backend some conditional environments could disappear
     ( Cond = tex ->
