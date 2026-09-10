@@ -220,8 +220,6 @@ prefix01(Sub, Ns, Ns0) :-
 
 % ---------------------------------------------------------------------------
 
-% ---------------------------------------------------------------------------
-
 :- doc(section, "The index of labels that a manual offers to the others").
 
 % A reference to a section of another manual cannot be resolved from
@@ -237,8 +235,7 @@ prefix01(Sub, Ns, Ns0) :-
 % @ref{node,,,manual}, which info follows across manuals, and html into
 % a relative link to the other manual's directory.
 
-:- use_module(library(stream_utils), [string_to_file/2]).
-:- use_module(library(format_to_string), [format_to_string/3]).
+:- use_module(library(write), [writeq/2, write/2]).
 
 :- export(write_refs_index/1).
 :- pred write_refs_index(DocSt) # "Write the index of labels defined by
@@ -248,9 +245,12 @@ write_refs_index(DocSt) :-
     get_secttree(DocSt, SectTree),
     secttree_labels(SectTree, Refs, []),
     main_output_name(texinfo, OutName), % (the name is backend-neutral)
-    refs_index_text(OutName, Refs, Text),
     refs_index_file(OutName, File),
-    string_to_file(Text, File).
+    open(File, write, OS),
+    write(OS, '% Labels defined by this manual (generated).\n'),
+    writeq(OS, refs_manual(OutName)), write(OS, '.\n'),
+    write_refs_entries(Refs, OS),
+    close(OS).
 
 refs_index_file(OutName, File) :-
     atom_concat(OutName, '.refs', Name),
@@ -258,19 +258,12 @@ refs_index_file(OutName, File) :-
     % write to and therefore where the other manuals are as well
     File = Name.
 
-refs_index_text(OutName, Refs, Text) :-
-    format_to_string("% Labels defined by this manual (generated).~n"||
-                     "refs_manual(~q).~n", [OutName], Head),
-    refs_entries(Refs, EntriesS),
-    append(Head, EntriesS, Text).
-
 % The name is written as an atom.
-refs_entries([], []).
-refs_entries([ref(Name, Base, Kind)|Rs], Text) :-
+write_refs_entries([], _).
+write_refs_entries([ref(Name, Base, Kind)|Rs], OS) :-
     atom_codes(NameA, Name),
-    format_to_string("refs_entry(~q, ~q, ~q).~n", [NameA, Base, Kind], S),
-    refs_entries(Rs, Ss),
-    append(S, Ss, Text).
+    writeq(OS, refs_entry(NameA, Base, Kind)), write(OS, '.\n'),
+    write_refs_entries(Rs, OS).
 
 % Every label of the tree that another manual could sensibly refer to,
 % with the file it is defined in. The automatic sections lpdoc writes
