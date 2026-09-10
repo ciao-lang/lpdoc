@@ -153,14 +153,12 @@ cmd_type(tt(d)) :- !.
 cmd_type(span(s,d)) :- !.
 cmd_type(key(d)) :- !.
 cmd_type(var(d)) :- !.
-% Tables (@begin{table} ... @end{table}).  Cells are separated by @&
-% and end in @br. @hrow starts a header row. If cell text is bare it
-% is assumed to be wrapped in @cell{...} (or @hcell inside
-% @hrow). @cellr{...} and @hcellr{...}  make cells right-justified.
-% table_group_rows/2 (called from rewrite_command_/3) turns the flat,
-% as-parsed body into a list of hrow(CellList)/row(CellList) terms,
-% consuming @br/@& in the process, before normal bottom-up rewriting
-% sees the cells.
+% Tables (@begin{table} ... @end{table}): cells separated by @&, rows
+% ended by @br, a header row started by @hrow, bare cell text taken as
+% @cell (or @hcell in a header row), @cellr and @hcellr right-justified.
+% table_group_rows/2, called from rewrite_command_/3, turns the flat
+% body into hrow(Cells)/row(Cells) and consumes @br and @& before
+% bottom-up rewriting sees the cells.
 cmd_type(hrow(d)) :- !.
 cmd_type(cell(d)) :- !.
 cmd_type(cellc(d)) :- !.
@@ -169,15 +167,13 @@ cmd_type(hcell(d)) :- !.
 cmd_type(hcellc(d)) :- !.
 cmd_type(hcellr(d)) :- !.
 % Side-by-side columns (@begin{columns} ... @column ... @end{columns}).
-% @column opens a column; optional argument is column's share of the
-% width as a percentage (@column{30}). Columns that do not define width
-% divide up whatever the others leave, so plain @column throughout gives
-% equal columns.  columns_group/3 (called from rewrite_command_/3) turns
-% the body into col(Width, Contents) terms with the widths already
-% resolved, before bottom-up rewriting sees the contents. Note this is
-% side-by-side content, and so a different thing from the twocolumns/1
-% icmd, where text runs from one column into the next, used to lay out
-% the indices.
+% @column takes an optional share of the width as a percentage
+% (@column{30}); the columns without one divide up what the rest leave,
+% so plain @column throughout gives equal columns. columns_group/3,
+% called from rewrite_command_/3, resolves the widths into
+% col(Width, Contents) before bottom-up rewriting sees the contents.
+% Not the twocolumns/1 icmd, where text flows from one column into the
+% next (used for the indices).
 cmd_type(column(s)) :- !.
 % These can be used to place manually in the document the different
 % blocks that lpdoc generates by itself.  Those not mentioned are
@@ -946,11 +942,11 @@ rewrite_command_(env_('enumerate', Body0), DocSt, R) :-
     ; R2 = env_('enumerate', Body)
     ),
     rewrite_command_(R2, DocSt, R).
-% Group a table's raw body into hrow(_)/row(_) terms: split on @br
-% into rows, treat leading @hrow marking a header row, split each row
-% on @& into cells, and default an simple cell to @cell/@hcell
-% (explicit @cellr{...} etc. is left untouched). @br/@hrow/@& are
-% consumed here and never reach rewriting themselves.
+% Group a table's raw body into hrow(_)/row(_): split on @br into
+% rows, a leading @hrow marking a header row, split each row on @&
+% into cells, and wrap a bare cell in @cell/@hcell (an explicit
+% @cellr and the like is left alone). @br, @hrow and @& are consumed
+% here and never reach rewriting.
 rewrite_command_(env_('table', Body0), DocSt, R) :- !,
     table_group_rows(Body0, Rows),
     rewrite_command_(table_grouped(Rows), DocSt, R).
@@ -961,10 +957,8 @@ rewrite_command_(env_('columns', Body0), DocSt, R) :- !,
     columns_group(Body0, Widths, Cols),
     rewrite_command_(columns_grouped(Widths, Cols), DocSt, R).
 % Raw html. The body was read in verbatim mode, so it arrives as
-% string_verb/1, which the generic rewriting below would escape, 
-% which in this environment we obviously should not do. We turn it
-% into raw_string/1 here, before that happens, and the rewriting
-% leaves it alone from now on.
+% string_verb/1, which the generic rewriting would escape; it becomes
+% raw_string/1 here, before that happens.
 rewrite_command_(env_('html', Body0), DocSt, R) :- !,
     raw_html_body(Body0, Body),
     rewrite_command_(html_raw(Body), DocSt, R).

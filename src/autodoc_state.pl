@@ -376,16 +376,15 @@ docst_mdata_save(DocSt) :-
 %   Entry is a datum appearing in Base
 
 % The document and backend whose references are currently loaded (if
-% any). The contents reachable from the main file do not change while
-% a document is being generated: all the .rr files are written in the
-% doctree phase, before any translation takes place. Thus they are
-% read once and kept in memory (they used to be read again, and thrown
-% away, for each translated file, which made generation quadratic on
-% the number of files).
+% any). The contents reachable from the main file do not change while a
+% document is being generated: all the .rr files are written in the
+% doctree phase, before any translation takes place. So they are read
+% once and kept in memory; re-reading them for each translated file
+% would make generation quadratic on the number of files.
 %
-% Note that each backend writes its own .rr files, and that a single
-% run can generate several formats (e.g., 'lpdoc -t all'), so the
-% backend is part of the key.
+% Each backend writes its own .rr files, and a single run can generate
+% several formats (e.g., 'lpdoc -t all'), so the backend is part of the
+% key.
 :- data gdata_loaded/2.
 
 :- export(docst_gdata_query/2).
