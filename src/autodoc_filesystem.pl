@@ -76,14 +76,9 @@ add_docpath(Path) :-
    does not.".
 
 under_docpath(File) :-
-    docpath(Path0),
-    strip_final_slash(Path0, Path),
-    atom_concat(Path, Rest, File),
-    atom_concat('/', _, Rest),
+    docpath(Path),
+    path_get_relative(Path, File, _),
     !.
-
-strip_final_slash(P0, P) :- atom_concat(P1, '/', P0), !, P = P1.
-strip_final_slash(P, P).
 
 :- export(vpath_indir/1).
 % InDir is the first path in vpath (see load_vpaths/1)
