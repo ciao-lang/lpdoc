@@ -278,6 +278,7 @@ supported_index := regtype.
 supported_index := decl.
 supported_index := op.
 supported_index := modedef.
+supported_index := flag.
 supported_index := file.
 supported_index := global.
 supported_index := all.
@@ -304,6 +305,7 @@ index_comment(regtype, "Regular type index").
 index_comment(decl, "Declaration index").
 index_comment(op, "Operator index").
 index_comment(modedef, "Mode index").
+index_comment(flag, "Flag index").
 index_comment(file, "File/directory index").
 index_comment(concept, "Concept index").
 index_comment(author, "Author index").

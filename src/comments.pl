@@ -1237,6 +1237,13 @@ escapeseq --> "@{"
    in the usage index. In on-line manuals, a direct access to the
    corresponding operator definition may also be generated.
 
+   @item{@tt{@@flag@{}@em{flagname}@tt{@}}} @cindex{@@flag command}
+   @em{flagname} is the name of a flag and will be printed in
+   fixed-width, typewriter-like font. This command should be used when
+   referring to a flag in a documentation string. A reference will be
+   included in the flag index, when the document has one (see
+   @pred{index/1}), as well as in the usage index.
+
    @item{@tt{@@decl@{}@em{declname}@tt{@}}} @cindex{@@decl command}
    @em{declname} (which should be in functor/arity form) is the name
    of a declaration and will be printed in fixed-width,
@@ -1560,6 +1567,7 @@ stringcommand(cindex(B)         ) :- string(B).
 stringcommand(cite(B)           ) :- string(B).
 stringcommand(pred(B)           ) :- string(B).
 stringcommand(op(B)             ) :- string(B).
+stringcommand(flag(B)           ) :- string(B).
 stringcommand(decl(B)           ) :- string(B).
 stringcommand(lib(B)            ) :- string(B).
 stringcommand(apl(B)            ) :- string(B).

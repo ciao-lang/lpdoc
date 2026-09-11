@@ -45,6 +45,7 @@ typeindex(regtype,'te',"code","Regular Type Index",    string_esc("")).
 typeindex(decl,   'de',"code","Declaration Index",     string_esc("")).
 typeindex(op,     'op',"code","Operator Index",        string_esc("")).
 typeindex(modedef,'mo',"code","Mode Index",            string_esc("")).
+typeindex(flag,   'fl',"code","Flag Index",            string_esc("")).
 typeindex(file,   'fi',"code","File/Directory Index",             string_esc("")).
 typeindex(concept,'co',""    ,"Concept Index",         string_esc("")).
 typeindex(author, 'au',"" ,"Author Index",                     string_esc("")).
@@ -109,6 +110,9 @@ index_cmd(concept, concept, no, normal) :- !.
 index_cmd(author, author, no, normal) :- !.
 %% Citation references
 index_cmd(cite, cite, no, normal) :- !.
+%% Flags have no definition entries yet, so every reference goes to
+%% the flag index
+index_cmd(flag, flag, yes, tt) :- !.
 %% Predicate/Application/Property/Type/Operator/Library/File/etc. references
 index_cmd(Type, Type, no, tt) :- codetype(Type), !.
 
@@ -132,6 +136,7 @@ codetype(regtype).
 codetype(decl).
 codetype(op).
 codetype(modedef).
+codetype(flag).
 codetype(file).
 codetype(code). % TODO: guess the code type?
 
