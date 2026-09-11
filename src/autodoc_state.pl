@@ -196,7 +196,9 @@ load_source_lpdoc(F, M, Base, Dir, Text) :-
 % load_source_pl_assrt(+F, +Opts, -M, -Base, -Dir)
 load_source_pl_assrt(F, Opts, M, Base, Dir) :-
     prolog_flag(quiet, _, off),
-    get_code_and_related_assertions_opts(F, Opts, M, Base, _Suffix, Dir).
+    % (doc_decls: for reexported predicates, see get_ext_doc/5)
+    get_code_and_related_assertions_opts(F, [doc_decls|Opts], M, Base,
+                                         _Suffix, Dir).
 
 %% ---------------------------------------------------------------------------
 
@@ -660,6 +662,35 @@ doc_assertion_read(P, M, Status, Type, NAss2, Dict2, S, LB, LE) :-
     ; NAss2 = NAss,
       Dict2 = Dict
     ).
+
+:- export(get_ext_doc/5).
+:- pred get_ext_doc(Base, PredName, DocSt, Head, Doc)
+   # "@var{Doc} is what the module in @var{Base} says about its
+      exported predicate @var{PredName}, and @var{Head} is the head it
+      wrote the declaration with: @tt{F/A}, or a term whose arguments
+      are the names it gave them. Fails if no documentation is available.
+
+      These come from the @tt{.docdecl} file of that module (see
+      @lib{assertions/assrt_lib}) and are recorded at head 0; the
+      declarations of the file being documented are at 1, so the two
+      will not be confused.".
+
+get_ext_doc(Base, F/A, DocSt, Head, Doc) :-
+    functor(CP, F, A),
+    ( ext_docdecl(Base, F/A, RContent, Dict, Loc) -> Head = F/A
+    ; ext_docdecl(Base, CP, RContent, Dict, Loc) -> Head = CP
+    ),
+    process_content(docstr, DocSt, Dict, Loc, RContent, Doc).
+
+ext_docdecl(Base, Id, Field, Dict, Loc) :-
+    clause_read(Base, 0, doc(Id, Field0), Dict0, S, LB, LE),
+    ( extract_varnames(Field0, Field1, Dict1) ->
+        Field = Field1,
+        Dict = Dict1
+    ; Field = Field0,
+      Dict = Dict0
+    ),
+    Loc = loc(S, LB, LE).
 
 :- export(get_docdecl/4).
 % Query a `:- doc(Cmd, Val)` declaration in the source, with variable

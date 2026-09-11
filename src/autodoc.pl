@@ -2437,7 +2437,7 @@ fmt_definition(F/A, DefKind, FileSt, DocSt, R) :-
        [M, F, A]),
     functor(P, F, A),
     predicate_usages(P, DefKind, M, DocSt, Usages),
-    predicate_level_comment(F/A, DocSt, CommentR, CommentHead),
+    predicate_level_comment(F/A, Base, DocSt, CommentR, CommentHead),
     other_assertions(P, DefKind, M, DocSt, OtherAssrt),
     %
     ( ( DefKind == decl
@@ -2527,38 +2527,32 @@ fmt_definition(F/A, DefKind, FileSt, DocSt, R) :-
         autodoc_message(verbose, "Following reexport chain for ~w to ~w", [F/A, UM]),
         fmt_definition(F/A, DefKind, fileinfo(UM, UBase), DocSt, R)
     ; autodoc_message(verbose, "~w reexported from ~w", [F/A, UM]),
-      fmt_reexported(F/A, DefKind, UM, DocSt, R)
+      fmt_reexported(F/A, DefKind, UM, UBase, DocSt, R)
     ).
 
 fmt_definition(P, _, _FileSt, _DocSt, R) :-
     R = [],
     autodoc_message(error,_, "Could not document predicate or new declaration ~w", [P]).
 
-:- pred fmt_reexported/5
-   # "Generates documentation for a predicate that this module exports
-      but takes from another one.
+% TODO: The decision of leaving out the props may be revisited
+:- pred fmt_reexported/6
+   # "Generates documentation for a predicate that this module
+      reexports from another one.  The documentation is not fully
+      repeated: we do show the head (in the same way as the module it
+      comes from), the usages (the assertions, taken from the
+      @tt{.asr}), and the module it is reexported from, with a link
+      to access the full documentation there. I.e., the block of call
+      and exit properties is not included. A @tt{:- doc(doinclude,
+      }@var{PredName}@tt{)} can be used to include the whole entry
+      instead (see @pred{fmt_definition/5}), which is what to use when
+      the original module is not part of the document being
+      generated.".
 
-      The entry is not repeated here: it is shown as it looks --- the
-      usage head and the line of text that goes with it, from the
-      assertions, which do travel between modules in the @tt{.asr} ---
-      and then says where it comes from, with a link to the module
-      where it is really documented.
-
-      What is left out is the block of call and exit properties, which
-      is the bulk of an entry; a module like @lib{streams}, which is
-      nothing but reexports, would otherwise carry a second copy of the
-      whole of @lib{stream_basic} and @lib{io_basic}.
-
-      A @tt{:- doc(doinclude, }@var{PredName}@tt{)} asks for the whole
-      entry here instead (see @pred{fmt_definition/5}), which is what
-      to use when the module it comes from is not part of this
-      document.".
-
-fmt_reexported(F/A, DefKind, UM, DocSt, R) :-
+fmt_reexported(F/A, DefKind, UM, UBase, DocSt, R) :-
     functor(P, F, A),
     predicate_usages(P, DefKind, UM, DocSt, Usages0),
-    % (the type is read before the properties go, since a regtype is
-    % recognized by one of them)
+    % (the type and the ISO mark are read before the properties go,
+    % since both come from them)
     ( ( DefKind == decl
       ; DefKind == modedef
       ) ->
@@ -2566,13 +2560,32 @@ fmt_reexported(F/A, DefKind, UM, DocSt, R) :-
     ; look_for_pred_type(Usages0, F/A, PType)
     ),
     assrt_type_text(PType, PText, _, _),
+    usages_standard(Usages0, Standard),
     usages_head_only(Usages0, Usages),
     doc_usages(Usages, F/A, PType, DocSt, UsagesR),
+    reexported_from_head(F/A, UBase, PType, Standard, DocSt, HeadR),
     reexported_from(UM, DocSt, FromR),
-    R = [defpred(local_label(_), PType, PText, F/A, [], [
+    R = [defpred(local_label(_), PType, PText, F/A, HeadR, [
            UsagesR, p(""), FromR
          ]),
          sp("1"), raw_nl].
+
+% The head, as in the original module, e.g.  "open(File, Mode,
+% Stream)", with its ISO mark. Only the head is taken: the
+% description stays where the predicate is documented.
+reexported_from_head(F/A, UBase, PType, Standard, DocSt, HeadR) :-
+    ( get_ext_doc(UBase, F/A, DocSt, Head0, _) -> Head = Head0
+    ; Head = F/A
+    ),
+    fmt_head_descriptor(Head, PType, Standard, HeadR).
+
+usages_standard(Usages, Standard) :-
+    ( member(assertion_read(_, _, _, _, NAss, _, _, _, _), Usages),
+      assertion_body(_, _, _, _, GP, _, NAss),
+      member(iso(_), GP) ->
+        Standard = iso
+    ; Standard = non_iso
+    ).
 
 % Where it comes from. The @lib command links to the documentation of
 % the module wherever it is: another chapter here, or another manual
@@ -2627,13 +2640,17 @@ enum_predicate_usages(P, DefKind, M, DocSt, Assrt) :-
     \+ omit_usage(Assrt, DocSt).
 
 %% Get any comment declarations, compute CommentHead:
-predicate_level_comment(F/A, DocSt, CommentR, CommentHead) :-
+predicate_level_comment(F/A, Base, DocSt, CommentR, CommentHead) :-
     functor(CP, F, A),
     % TODO: cuts were missing here, remove this comment if everything is OK
     ( CommentR = ~get_doc(pred(F/A), dofail, DocSt) ->
         CommentHead = F/A
     ; CommentR = ~get_doc(pred(CP), dofail, DocSt) ->
         CommentHead = CP
+    ; % Following a reexport chain, Base is the module the predicate
+      % comes from, where the info is located
+      get_ext_doc(Base, F/A, DocSt, CommentHead, CommentR) ->
+        true
     ; CommentHead = F/A, empty_doctree(CommentR)
     ).
 
