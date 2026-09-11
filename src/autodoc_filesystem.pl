@@ -570,6 +570,7 @@ clean_intermediate :-
 other_pattern('*.itf').
 other_pattern('*.po').
 other_pattern('*.asr').
+other_pattern('*.docdecl').
 other_pattern('*.testout').
 % The index of labels this manual offers the others (see
 % write_refs_index/1 in autodoc_refsdb); build state, not output
