@@ -942,6 +942,15 @@ rewrite_command_(env_('enumerate', Body0), DocSt, R) :-
     ; R2 = env_('enumerate', Body)
     ),
     rewrite_command_(R2, DocSt, R).
+% A texinfo item label is the rest of the @item line, which the line
+% command of an index entry would cut short: entries in a label go
+% after that line instead.
+rewrite_command_(item(Label0), DocSt, R) :-
+    docst_backend(DocSt, texinfo),
+    item_label_idx(Label0, Label, Idx),
+    \+ Idx = [],
+    !,
+    rewrite_command_([item(Label)|Idx], DocSt, R).
 % Group a table's raw body into hrow(_)/row(_): split on @br into
 % rows, a leading @hrow marking a header row, split each row on @&
 % into cells, and wrap a bare cell in @cell/@hcell (an explicit
@@ -975,6 +984,22 @@ rewrite_command_(Command, DocSt, NewCommand2) :-
     B1 =.. [Cmd|Ys],
     rewrite_cmd(B1, DocSt, NewCommand),
     rewrite_command_(NewCommand, DocSt, NewCommand2).
+
+% Each index entry in Label0 stays in Label as text only, and an
+% entry-only copy of it goes to Idx.
+item_label_idx(Label0, Label, Idx) :-
+    item_label_idx_(Label0, Label, Idx, []).
+
+item_label_idx_([], [], Idx, Idx) :- !.
+item_label_idx_([X|Xs], [Y|Ys], Idx, Idx0) :- !,
+    item_label_idx_(X, Y, Idx, Idx1),
+    item_label_idx_(Xs, Ys, Idx1, Idx0).
+item_label_idx_(idx_env(Mode, Type, IdxLabel, Ref, Body), Y, Idx, Idx0) :-
+    \+ Mode = use_noidx,
+    !,
+    Y = idx_env(use_noidx, Type, IdxLabel, Ref, Body),
+    Idx = [idx_env(Mode, Type, IdxLabel, Ref, [])|Idx0].
+item_label_idx_(X, X, Idx, Idx).
 
 rewrite_cmd(L0, DocSt, R) :-
     L0 = section_env(SecProps, SectLabel, TitleR, Body),
