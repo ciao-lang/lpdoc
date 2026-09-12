@@ -399,7 +399,13 @@ rw_command(bibitem(Label,_Ref), _DocSt, R) :- !,
     R = [item(bf([string_esc("["), string_esc(Label), string_esc("]")]))]. % TODO: use item_env
 rw_command(idx_anchor(Mode, Type, _Label, Key, _OutLink, Text), DocSt, R) :- !,
     Indices = ~idx_get_indices(Mode, Type),
-    R = [~fmt_backend_idx(Indices, Key, DocSt), Text].
+    IdxR = ~fmt_backend_idx(Indices, Key, DocSt),
+    ( doctree_is_empty(IdxR) -> R = Text
+    ; % Index entries take lines of their own, so the text before them
+      % has to end in a comment: otherwise its line break is read as a
+      % space, as in "(@pred{foo/1}" -> "( foo/1".
+      R = [raw_fc_end("@c"), IdxR, Text]
+    ).
 rw_command(copyright_page(CopyrightR), _DocSt, R) :-
     R = [backend_comment("Copyright page"),
          infocmd("page"),

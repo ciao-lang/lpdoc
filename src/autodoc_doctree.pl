@@ -248,6 +248,9 @@ icmd_type(raw(t)). % raw text (no processing at all)
 icmd_type(raw_string(t)). % raw string (already escaped)
 icmd_type(raw_nl). % a raw new line
 icmd_type(raw_fc). % ensure that text is written at the column 0
+% like raw_fc, but when a line break is needed it is preceded by the
+% given text (a comment mark, so that the break is not read as a space)
+icmd_type(raw_fc_end(t)).
 % a new line that eats the blanks following in the next line
 %   e.g. "foo\n  bar" ==> "foo  \nbar"
 icmd_type(raw_nleb).
@@ -349,6 +352,7 @@ primitive_icmd(nop).
 primitive_icmd(raw(_)).
 primitive_icmd(raw_nl).
 primitive_icmd(raw_fc).
+primitive_icmd(raw_fc_end(_)).
 primitive_icmd(raw_nleb).
 primitive_icmd(raw_string(_)).
 
@@ -796,6 +800,8 @@ doctree_to_rawtext_(p(""), _DocSt, Ys, Zs) :- !, Ys = " "||Zs.
 doctree_to_rawtext_(raw_nl, _DocSt, Ys, Zs) :- !,
     Ys = "\n"||Zs.
 doctree_to_rawtext_(raw_fc, _DocSt, Ys, Zs) :- !,
+    Ys = "\n"||Zs.
+doctree_to_rawtext_(raw_fc_end(_), _DocSt, Ys, Zs) :- !,
     Ys = "\n"||Zs.
 doctree_to_rawtext_(raw_nleb, _DocSt, Ys, Zs) :- !,
     Ys = "\n"||Zs.
@@ -1440,6 +1446,9 @@ doctokens_write_(raw(String), _NL, nonl, _DocSt, OS) :- nonvar(String), !,
 doctokens_write_(raw_fc, nl, nl, _DocSt, _OS) :- !.
 doctokens_write_(raw_fc, nonl, nl, _DocSt, OS) :- !,
     format(OS, "~n", []).
+doctokens_write_(raw_fc_end(_), nl, nl, _DocSt, _OS) :- !.
+doctokens_write_(raw_fc_end(S), nonl, nl, _DocSt, OS) :- !,
+    format(OS, "~s~n", [S]).
 doctokens_write_(raw_nl, _, nl, _DocSt, OS) :- !,
     format(OS, "~n", []).
 doctokens_write_(raw_nleb, _, nl_eat_blank, _DocSt, _OS) :- !.
