@@ -1136,6 +1136,7 @@ write_as_subfile(SubSuffix, DocR0, DocSt, SubName) :-
     docst_backend(DocSt1, Backend),
     docst_currmod(DocSt1, SubName),
     absfile_for_subtarget(SubName, Backend, cr, SubFile),
+    note_written_subfile(SubFile),
     % TODO: close file on exception
     open(SubFile, write, SubOS),
     doctree_prepare_docst_translate_and_write(DocR, DocSt1, SubOS),

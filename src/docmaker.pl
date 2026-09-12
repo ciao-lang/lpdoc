@@ -449,7 +449,38 @@ translate_doctree(Backend, FileBase) :-
 %       display(user_error, translating_doctree(Backend, Base)), nl(user_error),
     get_autodoc_opts(Backend, Base, Opts),
     ensure_output_dir_prepared(Backend, Opts),
-    autodoc_translate_doctree(Backend, Opts, Base).
+    clean_written_subfiles,
+    autodoc_translate_doctree(Backend, Opts, Base),
+    save_subfile_targets(Backend, Base).
+
+% A translation also writes the sections that go to a file of their
+% own, and those files are part of its result: they have to be
+% compared as well for changes. Their names are known only once
+% written, so they are recorded and read back in the next run,
+% similarly to the source dependencies.
+
+'fsmemo.extra_targets'(translate_doctree(Backend,Spec), Files) :- !,
+    path_basename(Spec, Name),
+    absfile_for_subtarget(Name, Backend, sf, File),
+    ( file_exists(File),
+      read_first_term(File, Files0),
+      nonvar(Files0), Files0 = [_|_] -> % (see source_deps/3)
+        existing_files(Files0, Files)
+    ; Files = []
+    ).
+
+save_subfile_targets(Backend, Name) :-
+    findall(F, written_subfile(F), Files),
+    absfile_for_subtarget(Name, Backend, sf, File),
+    format_to_string("~q.~n", [Files], Text),
+    string_to_file(Text, File).
+
+% A file recorded earlier may not be written any more (e.g., a section
+% was renamed); a missing file would make the whole result incomparable.
+existing_files([], []).
+existing_files([F|Fs], Gs) :-
+    ( file_exists(F) -> Gs = [F|Gs0] ; Gs = Gs0 ),
+    existing_files(Fs, Gs0).
 
 % ---------------------------------------------------------------------------
 % 3b) Witness of the references of all the files

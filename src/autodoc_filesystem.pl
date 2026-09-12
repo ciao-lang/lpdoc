@@ -133,6 +133,7 @@ subtarget(gr). % globally resolved references (including biblio)
 subtarget(rd). % witness of the references of all the files (see docmaker)
 subtarget(op). % the options a file was built with (see docmaker)
 subtarget(sd). % the source files a file was built from (see docmaker)
+subtarget(sf). % the files a translation wrote (see docmaker)
 
 % Use the output name for this subtarget?
 % TODO: Base on some backend option?
@@ -180,6 +181,9 @@ target_ext(Backend, Subtarget, Ext) :-
     ; Subtarget = sd -> % the source files the file was built from
         backend_comp_ext(Backend, Ext0),
         atom_concat(Ext0, '_sd', Ext)
+    ; Subtarget = sf -> % the files the translation wrote
+        backend_comp_ext(Backend, Ext0),
+        atom_concat(Ext0, '_sf', Ext)
     ; fail
     ).
 
@@ -252,6 +256,21 @@ format_get_subtarget(htmlmeta, html, fr).
 format_get_file(Format, Mod, File) :-
     format_get_subtarget(Format, Backend, Subtarget),
     absfile_for_subtarget(Mod, Backend, Subtarget, File).
+
+% ---------------------------------------------------------------------------
+% The files that a translation writes besides its target, i.e., the
+% sections that go to a file of their own (see write_as_subfile/4 in
+% autodoc_doctree). Their names are known only as they are written, so
+% they are noted here for docmaker to record.
+
+:- export(written_subfile/1).
+:- data written_subfile/1.
+
+:- export(note_written_subfile/1).
+note_written_subfile(File) :- assertz_fact(written_subfile(File)).
+
+:- export(clean_written_subfiles/0).
+clean_written_subfiles :- retractall_fact(written_subfile(_)).
 
 % ---------------------------------------------------------------------------
 
