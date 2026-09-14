@@ -101,7 +101,10 @@ the @pred{output_dir/1} and @pred{output_name/1} options to change the
 location or name of the output).
 
 To enable incremental documentation generation, @apl{lpdoc} maintains
-intermediate files in a directory named @tt{file.cachedoc/}. See
+intermediate files in a directory named @tt{file.cachedoc/}. The
+errors, warnings, and notes reported while generating a part of the
+document are kept there too, and reported again on later runs for as
+long as that part is up to date and thus not generated again. See
 @ref{Cleaning up documentation} for cleanup commands to remove both
 the intermediate and target files.
 

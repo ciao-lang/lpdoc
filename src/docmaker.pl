@@ -227,6 +227,7 @@ autodoc_check_doc :-
 :- entry 'fsmemo.deps'(Action, _) : ground(Action).
 :- entry 'fsmemo.run'(Action) : ground(Action).
 :- entry 'fsmemo.stamp'(Action, _) : ground(Action).
+:- entry 'fsmemo.reuse'(Action) : ground(Action).
 
 % Where fsmemo records that a task ran and produced the same contents
 % as the ones its target already had. Normally that file would go
@@ -234,19 +235,52 @@ autodoc_check_doc :-
 % .texi of a manual sits in the manual's own directory, and the
 % .htmlmeta inside the directory that gets installed), so the stamps
 % would litter those and survive cleaning, which only knows the
-% extensions it generates. Thus, tyhey belong instead with the rest of
+% extensions it generates. Thus, they belong instead with the rest of
 % the build state, in the cache directory.
-%
+'fsmemo.stamp'(Action, Stamp) :-
+    action_cache_file(Action, '.fsmemo-run', Stamp).
+
+% The errors, warnings, and notes that a task reports are kept in the
+% cache, so that they can be reported again even if a result is reused
+% instead of recomputed (which otherwsie woule be silent). The file
+% exists only if the last run reported something.
+'fsmemo.run'(Action) :-
+    action_cache_file(Action, '.msgs', File),
+    del_file_nofail(File),
+    begin_message_log,
+    once_port_reify(run_action(Action), Port),
+    end_message_log(Msgs),
+    ( Msgs = [] -> true
+    ; save_messages(File, Msgs)
+    ),
+    port_call(Port).
+
+'fsmemo.reuse'(Action) :-
+    action_cache_file(Action, '.msgs', File),
+    ( file_exists(File) ->
+        restore_messages(File, Msgs),
+        reused_text(Action, Text, Args),
+        report_messages(Msgs, Text, Args)
+    ; true
+    ).
+
+:- discontiguous run_action/1.
+:- discontiguous reused_text/3.
+
 % Every task carries its backend as first argument, which is what says
 % which cache directory to use; the target's name, extension included,
-% distinguishes the tasks within one.
-'fsmemo.stamp'(Action, Stamp) :-
+% distinguishes the tasks within one. The name is absolute: a task may
+% leave the working directory changed (e.g., when a source cannot be
+% read).
+action_cache_file(Action, Ext, File) :-
     arg(1, Action, Backend),
     'fsmemo.key'(Action, Target),
     get_cache_dir(Backend, Dir),
     path_basename(Target, Base),
-    atom_concat(Base, '.fsmemo-run', StampName),
-    path_concat(Dir, StampName, Stamp).
+    atom_concat(Base, Ext, Name),
+    working_directory(WD, WD),
+    path_concat(Dir, Name, File0),
+    path_concat(WD, File0, File).
 
 'fsmemo.key'(gen_doctree(Backend,Spec), Target) :- !,
     path_basename(Spec,Name),
@@ -257,9 +291,11 @@ autodoc_check_doc :-
     add_settings_dep(AbsFile, Deps0),
     source_deps(Backend, Name, SrcDeps),
     append(SrcDeps, Deps0, Deps).
-'fsmemo.run'(gen_doctree(Backend, Spec)) :- !,
+run_action(gen_doctree(Backend, Spec)) :- !,
     % autodoc_message(simple, "Generating doctree for ~w",[Spec]),
     timed(doctree, Spec, gen_doctree(Backend, Spec)).
+reused_text(gen_doctree(Backend, Spec),
+            "Reusing ~w documentation for ~w", [Backend, Spec]).
 
 gen_doctree(Backend, FileBase) :-
     query_source(FileBase, FileAbs), % TODO: only for FileExt; simplify?
@@ -421,9 +457,10 @@ drop_subtarget(Name, Backend, Subtarget) :-
     get_mainmod_spec(Spec),
     components_target(Backend,dr,FdrComps),
     Deps = [gen_doctree(Backend,Spec)|FdrComps].
-'fsmemo.run'(compute_grefs(Backend)) :- !,
+run_action(compute_grefs(Backend)) :- !,
     autodoc_message(verbose, "Computing globally resolved references"),
     timed(grefs, Backend, compute_grefs(Backend)).
+reused_text(compute_grefs(_), "Reusing globally resolved references", []).
 
 compute_grefs(Backend) :-
     Mod = ~get_mainmod,
@@ -440,9 +477,12 @@ compute_grefs(Backend) :-
 'fsmemo.deps'(translate_doctree(Backend,Spec),Deps) :- !,
     Deps = [gen_doctree(Backend,Spec),compute_grefs(Backend),
             compute_refs_digest(Backend)].
-'fsmemo.run'(translate_doctree(Backend,Spec)) :- !,
+run_action(translate_doctree(Backend,Spec)) :- !,
     % autodoc_message(simple, "Translating doctree for ~w",[Spec]),
     timed(translate, Spec, translate_doctree(Backend,Spec)).
+reused_text(translate_doctree(Backend, Spec),
+            "Reusing ~w backend output for ~w", [Backend, Name]) :-
+    path_basename(Spec, Name).
 
 translate_doctree(Backend, FileBase) :-
     path_basename(FileBase, Base),
@@ -504,9 +544,11 @@ existing_files([F|Fs], Gs) :-
     get_mainmod_spec(Spec),
     components_target(Backend,dr,FdrComps),
     Deps = [gen_doctree(Backend,Spec)|FdrComps].
-'fsmemo.run'(compute_refs_digest(Backend)) :- !,
+run_action(compute_refs_digest(Backend)) :- !,
     autodoc_message(verbose, "Collecting the references of all the files"),
     timed(refs_digest, Backend, compute_refs_digest(Backend)).
+reused_text(compute_refs_digest(_),
+            "Reusing the references of all the files", []).
 
 compute_refs_digest(Backend) :-
     get_mainmod(Mod),
@@ -556,9 +598,10 @@ write_refs_files([File|Files], OS) :-
     get_mainmod_spec(Spec),
     components_target(Backend,cr,FcrComps),
     Deps = [translate_doctree(Backend,Spec)|FcrComps].
-'fsmemo.run'(autodoc_finish(Backend)) :- !,
+run_action(autodoc_finish(Backend)) :- !,
     autodoc_message(verbose, "Post-processing the document"),
     timed(finish, Backend, autodoc_finish(Backend)).
+reused_text(autodoc_finish(_), "Reusing the post-processed document", []).
 
 % ---------------------------------------------------------------------------
 % (extra) Alternative final results (e.g. PDF, PS, etc.)
@@ -576,9 +619,11 @@ write_refs_files([File|Files], OS) :-
     get_mainmod_spec(Spec),
     components_target(Backend,cr,FcrComps),
     Deps = [autodoc_finish(Backend),translate_doctree(Backend,Spec)|FcrComps].
-'fsmemo.run'(autodoc_gen_alternative(Backend,Alt)) :- !,
+run_action(autodoc_gen_alternative(Backend,Alt)) :- !,
     autodoc_message(verbose, "Generating document in ~w format",[Alt]),
     timed(alt(Alt), Backend, autodoc_gen_alternative(Backend,Alt)).
+reused_text(autodoc_gen_alternative(_, Alt),
+            "Reusing document in ~w format", [Alt]).
 
 % ---------------------------------------------------------------------------
 

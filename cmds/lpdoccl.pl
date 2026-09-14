@@ -32,22 +32,22 @@ available when invoking @apl{lpdoc}:
 usage_message("\
 lpdoc [<opts>] <input>
 
-Generates documentation for the given input
+Generates documentation for the given input. This can be:
+   A .pl, .md, or .lpdoc file, to document a single file, or
+   A settings (doccfg) file, describing the structure of a multifile document
 
 General options:
 
-  -h|--help              Show help
+  -h | --help            Show help
   --version              Show version and exit
   -T <toplevel-opts>     Start an LPdoc toplevel (single option)
                          (using <toplevel-opts> as options for the toplevel)
 
   -t TARGET              Format (pdf|ps|html|info|manl|nil)
 
-  --Name=Value           Give the value Value to the configuration setting
-                         Name, overriding what the settings (doccfg) file of
-                         the manual says. The settings, and the values that
-                         each of them admits, are listed at the end of this
-                         help.
+  --Name=Value           Give value Value to configuration setting Name.
+                         Overrides any values in a settings (doccfg) file.
+                         See list at the end of possible settings and values.
 
   -op SUFFIX             Use SUFFIX as the suffix for optimized (or otherwise 
                          transformed) code.
@@ -63,38 +63,37 @@ Options to view or clean the documentation output:
 
 Options to control messaging during execution:
 
-  --verbosity=<value>    Verbosity level
-                     (quiet|progress(default)|full)
+  --verbosity=<value>    Verbosity level (quiet|progress(default)|full)
 
   --warning=<value>      Warning level reported 
-                      - none: no warnings (only errors) reported
-                      - normal (default): warnings reported
-                      - all: warnings and notes reported
+                         - none: no warnings (only errors) reported
+                         - normal (default): warnings reported
+                         - all: warnings and notes reported
 
   -q                     Synomym for --verbosity=quiet
-                             and --warning=none
+                                 and --warning=none
   -v                     Synomym for --verbosity=all
-                             and --warning=all
+                                 and --warning=all
 
   --trace-deps           Trace dependencies (for debugging)
 
   --timing               Report the wall time spent on each generation
-                             step (for diagnosing slow manuals)
+                         step (for diagnosing slow manuals)
 
 Exit status:
 
   0                      No errors were reported
 
-  1                      Errors were reported, and the documentation may
-                             therefore be missing or incorrect; or the
-                             command line could not be understood
+  1                      Errors were reported or the command line 
+                         was not understood. Documentation may 
+                         therefore be missing or incorrect.
 
-Errors do not stop the run: LPdoc carries on so that a single pass
-reports as many problems as possible, and reflects them in the exit
-status at the end. Warnings and notes do not affect it, whatever the
---warning level is. Note also that the status covers the files actually
-processed: on an up-to-date cache, files that are not regenerated are
-not checked again.
+Errors do not stop the run: LPdoc continues so that as many problems
+are reported as possible, and reflects them in the exit
+status. Warnings and notes do not affect this count, whatever the
+--warning level is. Errors, warnings, and notes are also kept in
+cache, and reported again on later runs even if that part is up to
+date and thus not regenerated.
 
 ").
 % TODO: MH: --trace-deps does nothing!
