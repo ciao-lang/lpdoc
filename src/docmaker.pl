@@ -242,7 +242,7 @@ autodoc_check_doc :-
 
 % The errors, warnings, and notes that a task reports are kept in the
 % cache, so that they can be reported again even if a result is reused
-% instead of recomputed (which otherwsie woule be silent). The file
+% instead of recomputed (which otherwise would be silent). The file
 % exists only if the last run reported something.
 'fsmemo.run'(Action) :-
     action_cache_file(Action, '.msgs', File),
@@ -256,8 +256,9 @@ autodoc_check_doc :-
     port_call(Port).
 
 'fsmemo.reuse'(Action) :-
-    action_cache_file(Action, '.msgs', File),
-    ( file_exists(File) ->
+    ( \+ setting_value(pending_messages, no),
+      action_cache_file(Action, '.msgs', File),
+      file_exists(File) ->
         restore_messages(File, Msgs),
         reused_text(Action, Text, Args),
         report_messages(Msgs, Text, Args)

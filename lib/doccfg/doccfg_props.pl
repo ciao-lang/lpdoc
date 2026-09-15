@@ -50,6 +50,7 @@ setting_comment(allow_markdown,   "Allow LPdoc-flavored markdown in docstrings")
 setting_comment(syntax_highlight, "Syntax highlight code blocks (html output)").
 setting_comment(verbosity,        "How much progress information is reported").
 setting_comment(warning_level,    "Which messages are reported").
+setting_comment(pending_messages, "Repeat the messages of parts reused from the cache").
 setting_comment(autogen_warning,  "Include an 'automatically generated' notice").
 setting_comment(html_layout,      "Layout for html output").
 setting_comment(htmlurl,          "Deploy URL for html output").
@@ -85,6 +86,7 @@ setting_valtype(allow_markdown,   yesno).
 setting_valtype(syntax_highlight, yesno).
 setting_valtype(verbosity,        verbosity_t).
 setting_valtype(warning_level,    warning_level_t).
+setting_valtype(pending_messages, yesno).
 setting_valtype(autogen_warning,  yesno).
 setting_valtype(html_layout,      term).
 setting_valtype(htmlurl,          term).

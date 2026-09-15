@@ -42,7 +42,9 @@ lpdoc_single_mod(Spec) :-
     ; % Generate at tmp_doc
       ModPath = ~absolute_file_name(Spec),
       OutDir = ~tmp_doc_path,
-      doc_cmd(ModPath, [name_value(output_dir, OutDir)], gen(html)),
+      doc_cmd(ModPath, [name_value(output_dir, OutDir),
+                        name_value(pending_messages, no)],
+              gen(html)),
       DocPath = ~lpdoc_single_mod_path(Spec)
     ).
 
@@ -57,6 +59,7 @@ lpdoc_single_mod_embedded(Spec) :-
     doc_cmd(ModPath, [name_value(output_dir, OutDir),
                       name_value(html_layout, embedded),
                       name_value(allow_markdown, yes),
+                      name_value(pending_messages, no),
                       name_value(syntax_highlight, yes)
 %                         name_value(syntax_highlight, no)
                      ],
@@ -104,6 +107,7 @@ docfile_to_html_term(ModPath, HtmlTerm) :-
     doc_cmd(ModPath, [name_value(output_dir, OutDir),
                       name_value(html_layout, embedded),
                       name_value(allow_markdown, yes),
+                      name_value(pending_messages, no),
                       name_value(syntax_highlight, yes)
 %                         name_value(syntax_highlight, no)
                      ],

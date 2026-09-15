@@ -70,9 +70,9 @@ Options to control messaging during execution:
                          - normal (default): warnings reported
                          - all: warnings and notes reported
 
-  -q                     Synomym for --verbosity=quiet
+  -q                     Synonym for --verbosity=quiet
                                  and --warning=none
-  -v                     Synomym for --verbosity=all
+  -v                     Synonym for --verbosity=full
                                  and --warning=all
 
   --trace-deps           Trace dependencies (for debugging)
@@ -93,7 +93,7 @@ are reported as possible, and reflects them in the exit
 status. Warnings and notes do not affect this count, whatever the
 --warning level is. Errors, warnings, and notes are also kept in
 cache, and reported again on later runs even if that part is up to
-date and thus not regenerated.
+date and thus not regenerated (unless --pending_messages=no).
 
 ").
 % TODO: MH: --trace-deps does nothing!

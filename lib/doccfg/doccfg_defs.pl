@@ -306,6 +306,18 @@
     warning_level(normal)
 ]).
 
+:- export(pending_messages/1).
+:- pred pending_messages/1 => yesno
+# "Whether the errors, warnings, and notes reported when a part of the
+   document was generated are reported again (and the errors counted
+   for the exit status) on later runs that reuse that part from the
+   cache instead of generating it again. They are kept in the cache
+   either way. @tt{no} is meant, e.g., for programs that call
+   @apl{lpdoc} repeatedly on the same files. Default is @tt{yes}.".
+:- default_def(pending_messages/1, [
+    pending_messages(yes)
+]).
+
 % ---------------------------------------------------------------------------
 % Settings for texinfo backend
 
