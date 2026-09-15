@@ -307,8 +307,10 @@ gen_doctree(Backend, FileBase) :-
     path_basename(FileBase, Name),
     get_autodoc_opts(Backend, Name, Opts),
     autodoc_gen_doctree(Backend, FileBase, FileExt, Opts, Name),
-    path_splitext(FileAbs, SrcBase, _),
-    save_source_deps(Backend, Name, SrcBase).
+    ( Backend = nil -> true
+    ; path_splitext(FileAbs, SrcBase, _),
+      save_source_deps(Backend, Name, SrcBase)
+    ).
 
 % query_source(+Spec, -Path)
 % If the doc_structure names the source with its extension, make sure

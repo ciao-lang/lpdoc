@@ -12,7 +12,10 @@ e.g., to perform a quick syntactic check on the documentation.").
 
 :- multifile autodoc_escape_string_hook/5.
 
-autodoc_escape_string_hook(nil, _InputType, _NS, _DocSt, _VS) :- !.
+% Nothing is written, but the text may still be inspected (e.g., the
+% version in a changelog section title), so it is kept as is.
+autodoc_escape_string_hook(nil, _InputType, NS, _DocSt, VS) :- !,
+    VS = NS.
 
 % ======================================================================
 
