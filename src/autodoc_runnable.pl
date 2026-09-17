@@ -14,9 +14,14 @@
    It follows @tt{scan_dyncell} and @tt{complete_code} in
    @tt{ciao_playground.js}, and has to be kept in step with them. The
    one intended difference is that a query cell is recognized, as
-   documented, only when the text starts with @tt{?-}.").
+   documented, only when the text starts with @tt{?-}.
 
-:- use_module(library(lists), [append/3]).
+   Besides @tt{runnable}, the attributes of a block can give the name
+   of the file its code comes from, @tt{filename=}@em{name}, and/or the
+   mode of the playground, @tt{ext=}@em{ext}, as the options of the
+   same names do in @tt{prologrun.sty}. ").
+
+:- use_module(library(lists), [member/2, append/3]).
 
 % ---------------------------------------------------------------------------
 
@@ -25,8 +30,65 @@
    # "A code block with language @var{Lang} and attributes @var{Attr}
    is runnable.".
 
-runnable_codeblock(_, "runnable") :- !.
+runnable_codeblock(_, Attr) :-
+    attr_words(Attr, Ws),
+    member("runnable", Ws),
+    !.
 runnable_codeblock("ciao_runnable", _). % (deprecated)
+
+:- export(runnable_url_opts/2).
+:- pred runnable_url_opts(Attr, Opts) : string(Attr) => list(Opts)
+   # "@var{Opts} are the options for @pred{pg_code_url/4} given by the
+   attributes @var{Attr} of a runnable code block. The extension is
+   that of the file name unless given with @tt{ext=}.".
+
+runnable_url_opts(Attr, Opts) :-
+    attr_words(Attr, Ws),
+    ( attr_value(Ws, "filename", Name) -> Opts = [filename(Name)|Opts0]
+    ; Name = "", Opts = Opts0
+    ),
+    ( attr_value(Ws, "ext", Ext0) -> dotted_ext(Ext0, Ext), Opts0 = [ext(Ext)]
+    ; name_ext(Name, Ext) -> Opts0 = [ext(Ext)]
+    ; Opts0 = []
+    ).
+
+:- export(runnable_include_attr/4).
+:- pred runnable_include_attr(Lang, Attr0, File, Attr)
+   : (string(Lang), string(Attr0), string(File)) => string(Attr)
+   # "@var{Attr} are the attributes @var{Attr0} of a code block in
+   language @var{Lang} included from @var{File}, with the name of the
+   file added as @tt{filename=} if the block is runnable and does not
+   give a name itself.".
+
+runnable_include_attr(Lang, Attr0, File, Attr) :-
+    runnable_codeblock(Lang, Attr0),
+    attr_words(Attr0, Ws),
+    \+ attr_value(Ws, "filename", _),
+    \+ ( member(C, File), blank(C) ), % (it would not be one attribute)
+    !,
+    ( Ws = [] -> Attr = "filename="||File
+    ; append(Attr0, " filename="||File, Attr)
+    ).
+runnable_include_attr(_, Attr, _, Attr).
+
+:- export(runnable_block/4).
+:- pred runnable_block(Text, Opts, Shown, Load) : (string(Text), list(Opts))
+   => (string(Shown), runnable_load(Load))
+   # "As @pred{runnable_cell/3}, for a block with the options @var{Opts}
+   (see @pred{runnable_url_opts/2}). A block whose extension is not
+   @tt{.pl}, such as an active logic document, is shown and loaded
+   whole: markers in it belong to the document, not to the block.".
+
+runnable_block(Text, Opts, Shown, Load) :-
+    member(ext(Ext), Opts),
+    \+ Ext = '.pl',
+    !,
+    text_lines(Text, Lines0),
+    trim_blank_lines(Lines0, Lines),
+    lines_text(Lines, Shown),
+    Load = code(Text).
+runnable_block(Text, _Opts, Shown, Load) :-
+    runnable_cell(Text, Shown, Load).
 
 :- export(runnable_cell/3).
 :- pred runnable_cell(Text, Shown, Load) : string(Text)
@@ -115,6 +177,42 @@ complete_code(Pre0, Focus0, Post0, Code) :-
     append(Code0, "\n", Code).
 
 % ---------------------------------------------------------------------------
+
+% Attributes are separated by blanks, and an option is written Key=Value.
+attr_words(Cs0, Ws) :-
+    skip_blanks(Cs0, Cs),
+    ( Cs = [] -> Ws = []
+    ; attr_word(Cs, W, Cs1),
+      Ws = [W|Ws1],
+      attr_words(Cs1, Ws1)
+    ).
+
+attr_word([C|Cs], [C|W], Rest) :-
+    \+ blank(C),
+    !,
+    attr_word(Cs, W, Rest).
+attr_word(Cs, [], Cs).
+
+attr_value(Ws, Key, Value) :-
+    member(W, Ws),
+    append(Key, "="||Value, W),
+    !.
+
+% .md and md both give '.md', as in prologrun.sty.
+dotted_ext("."||Cs, Ext) :- !, atom_codes(Ext, "."||Cs).
+dotted_ext(Cs, Ext) :- atom_codes(Ext, "."||Cs).
+
+% The extension of the last component of a file name, if it has one.
+name_ext(Name, Ext) :-
+    ( append(_, "/"||Base, Name), \+ member(0'/, Base) -> true
+    ; Base = Name
+    ),
+    append(Stem, "."||ExtS, Base),
+    \+ Stem = [],
+    \+ ExtS = [],
+    \+ member(0'., ExtS),
+    !,
+    atom_codes(Ext, "."||ExtS).
 
 text_lines(Text, [Line|Lines]) :-
     append(Cs, [0'\n|Rest], Text),

@@ -1452,7 +1452,9 @@ escapeseq --> "@{"
    @cindex{@@includecode command} same as above, as a code block with
    the attributes @em{attrs} (see @tt{@@codeblock}). E.g.,
    @tt{@@includecode@{ciao@}@{runnable@}@{}@em{filename}@tt{@}}
-   includes the contents of @em{filename} as a runnable code block.
+   includes the contents of @em{filename} as a runnable code block,
+   whose link to the playground records the name of the file (see the
+   @tt{filename=} option of runnable code blocks).
 
    @item{@tt{@@includeverbatim@{}@em{filename}@tt{@}}}
    @cindex{@@includeverbatim command} (DEPRECATED) as above, but the

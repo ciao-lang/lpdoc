@@ -4,11 +4,18 @@
 
 :- doc(module, "Tests for @pred{runnable_cell/3}: the part of a runnable
    code block that is shown, and the code that is loaded into the
-   playground, which have to be those of the playground cell.").
+   playground, which have to be those of the playground cell. Also for
+   the options that the attributes of a block give to the link.").
 
-:- use_module(lpdoc(autodoc_runnable), [runnable_codeblock/2, runnable_cell/3]).
+:- use_module(lpdoc(autodoc_runnable), [runnable_codeblock/2, runnable_url_opts/2,
+    runnable_include_attr/4, runnable_cell/3, runnable_block/4]).
 runnable_codeblock(Lang, Attr) :- autodoc_runnable:runnable_codeblock(Lang, Attr).
+runnable_url_opts(Attr, Opts) :- autodoc_runnable:runnable_url_opts(Attr, Opts).
+runnable_include_attr(Lang, Attr0, File, Attr) :-
+    autodoc_runnable:runnable_include_attr(Lang, Attr0, File, Attr).
 runnable_cell(Text, Shown, Load) :- autodoc_runnable:runnable_cell(Text, Shown, Load).
+runnable_block(Text, Opts, Shown, Load) :-
+    autodoc_runnable:runnable_block(Text, Opts, Shown, Load).
 
 % ---------------------------------------------------------------------------
 :- doc(section, "Runnable code blocks").
@@ -24,6 +31,58 @@ runnable_cell(Text, Shown, Load) :- autodoc_runnable:runnable_cell(Text, Shown, 
 
 :- test runnable_codeblock(L, A) : (L = "js", A = "exec") + fails
    # "Nor is a block with other attributes.".
+
+:- test runnable_codeblock(L, A) : (L = "ciao", A = "runnable filename=app.pl")
+   # "Options may follow the runnable attribute.".
+
+:- test runnable_codeblock(L, A) : (L = "ciao", A = "filename=app.pl") + fails
+   # "Options alone do not make a block runnable.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Options for the link").
+
+:- test runnable_url_opts(A, O) : (A = "runnable") => (O = []) + not_fails
+   # "No options in the attributes, none for the link.".
+
+:- test runnable_url_opts(A, O) : (A = "runnable filename=ex/app.pl")
+   => (O = [filename("ex/app.pl"), ext('.pl')]) + not_fails
+   # "The extension is that of the file name.".
+
+:- test runnable_url_opts(A, O) : (A = " runnable  filename=nb.md ext=pl ")
+   => (O = [filename("nb.md"), ext('.pl')]) + not_fails
+   # "A given extension takes precedence, written with or without its dot.".
+
+:- test runnable_url_opts(A, O) : (A = "runnable filename=v1.2/plain")
+   => (O = [filename("v1.2/plain")]) + not_fails
+   # "A dot in a directory name does not start an extension.".
+
+:- test runnable_url_opts(A, O) : (A = "runnable ext=.md")
+   => (O = [ext('.md')]) + not_fails
+   # "An extension can be given without a name.".
+
+:- test runnable_include_attr(L, A0, F, A)
+   : (L = "ciao", A0 = "runnable", F = "ex/app.pl")
+   => (A = "runnable filename=ex/app.pl") + not_fails
+   # "A runnable block included from a file records the name as written.".
+
+:- test runnable_include_attr(L, A0, F, A)
+   : (L = "ciao_runnable", A0 = "", F = "app.pl")
+   => (A = "filename=app.pl") + not_fails
+   # "Also with the deprecated language.".
+
+:- test runnable_include_attr(L, A0, F, A)
+   : (L = "ciao", A0 = "runnable filename=other.pl", F = "app.pl")
+   => (A = "runnable filename=other.pl") + not_fails
+   # "A name given in the attributes is kept.".
+
+:- test runnable_include_attr(L, A0, F, A) : (L = "ciao", A0 = "", F = "app.pl")
+   => (A = "") + not_fails
+   # "A block that is not runnable is left alone.".
+
+:- test runnable_include_attr(L, A0, F, A)
+   : (L = "ciao", A0 = "runnable", F = "my app.pl")
+   => (A = "runnable") + not_fails
+   # "A name with blanks, which would not be one attribute, is left out.".
 
 % ---------------------------------------------------------------------------
 :- doc(section, "Cells").
@@ -103,3 +162,19 @@ runnable_cell(Text, Shown, Load) :- autodoc_runnable:runnable_cell(Text, Shown, 
 :- test runnable_cell(T, S, L) : (T = "p(a). % ?- p(X).\n")
    => (S = "p(a). % ?- p(X).", L = code("p(a). % ?- p(X).\n")) + not_fails
    # "A query that does not start the text is part of the program.".
+
+:- test runnable_block(T, O, S, L)
+   : (T = "# Notebook\n\n```ciao {runnable}\n%! \\begin{focus}\np.\n%! \\end{focus}\n```\n",
+      O = [filename("nb.md"), ext('.md')])
+   => (S = "# Notebook\n\n```ciao {runnable}\n%! \\begin{focus}\np.\n%! \\end{focus}\n```",
+       L = code("# Notebook\n\n```ciao {runnable}\n%! \\begin{focus}\np.\n%! \\end{focus}\n```\n"))
+   + not_fails
+   # "A document is shown and loaded whole, with the markers of its own
+   blocks.".
+
+:- test runnable_block(T, O, S, L)
+   : (T = "a.\n%! \\begin{focus}\nb.\n%! \\end{focus}\n",
+      O = [filename("app.pl"), ext('.pl')])
+   => (S = "b.", L = code("a.\n\n% << end of preamble, next is focused code >>\n\nb.\n"))
+   + not_fails
+   # "A program is a cell as usual.".

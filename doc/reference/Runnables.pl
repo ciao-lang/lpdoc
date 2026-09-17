@@ -180,6 +180,15 @@ of the same name does in @tt{html}. In @tt{pdf} the link is the text
 itself, while in @tt{info} its URL is given in a footnote. A query
 cell shows just the query, with no link.
 
+The link can also carry the name of the file the code comes from, and
+the mode in which the playground opens it, given as options after
+@tt{runnable}, as in `ciao @{runnable filename=append.pl@}` or
+`ciao @{runnable ext=.md@}`. A block included with @tt{@@includecode}
+takes the name, as written, from the file it includes, and by default
+the mode is given by the extension of that name. A file that is not a
+program, such as an @apl{ALD} in a @tt{.md} file, is then shown and
+loaded whole. 
+
 @comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
   displayed, offering a simplified version of the playground. It
   retains the structure of the playground but includes only the

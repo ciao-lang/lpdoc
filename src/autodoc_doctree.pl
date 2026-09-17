@@ -29,7 +29,8 @@
 :- use_module(lpdoc(comments), [version_descriptor/1, docstring/1,
     stringcommand/1]).
 :- use_module(lpdoc(autodoc_messages)).
-:- use_module(lpdoc(autodoc_runnable), [runnable_codeblock/2, runnable_cell/3]).
+:- use_module(lpdoc(autodoc_runnable), [runnable_codeblock/2, runnable_url_opts/2,
+    runnable_block/4]).
 :- use_module(library(openpg), [pg_code_url/4]).
 
 % The backends
@@ -928,9 +929,10 @@ rewrite_command_(codeblock(Lang,Attr,Content), DocSt, R) :-
     docst_backend(DocSt, Backend),
     \+ Backend = html,
     !,
-    runnable_cell(Content, Shown, Load),
+    runnable_url_opts(Attr, Opts),
+    runnable_block(Content, Opts, Shown, Load),
     ( Load = code(Code) ->
-        pg_code_url(ciaolang, Code, '.pl', URL),
+        pg_code_url(ciaolang, Code, Opts, URL),
         R0 = [playground_link(URL), codeblock(Lang, "", Shown)]
     ; R0 = codeblock(Lang, "", Shown)
     ),

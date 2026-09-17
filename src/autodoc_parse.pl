@@ -23,6 +23,7 @@
 :- use_module(lpdoc(autodoc_settings)).
 :- use_module(lpdoc(autodoc_filesystem), [find_file/2, find_doc_source/2]).
 :- use_module(lpdoc(autodoc_messages)).
+:- use_module(lpdoc(autodoc_runnable), [runnable_include_attr/4]).
 
 :- use_module(lpdoc(comments), [docstring/1]).
 
@@ -513,7 +514,9 @@ handle_incl_command(includecode(Lang,FileS), DocSt, Verb, RContent) :- !,
 handle_incl_command(includecode(Lang,Attr,FileS), DocSt, _Verb, RContent) :- !,
     atom_codes(RelFile, FileS),
     handle_incl_file(includeverbatim, RelFile, DocSt, plain, RContent0),
-    ( RContent0 = string_esc(Text) -> RContent = codeblock(Lang, Attr, Text)
+    ( RContent0 = string_esc(Text) ->
+        runnable_include_attr(Lang, Attr, FileS, Attr1),
+        RContent = codeblock(Lang, Attr1, Text)
     ; RContent = RContent0 % err(_)
     ).
 handle_incl_command(includeverbatim(FileS), DocSt, _Verb, RContent) :- !, % TODO: deprecate (at least direct usage)
