@@ -1,5 +1,166 @@
 # Changelog
 
+## [5.0.0] - 2026-09-16
+
+### Added
+
+ - Section mode: a file that declares sections (with `:- doc(section,
+   ...)`, or with `%! #` headings in doccomments) is documented as a
+   connected text, with definitions rendered in the order in which
+   they appear in the file, rather than in the order in which they are
+   exported, and its sections replace the usual "Documentation on
+   exports" heading. A section whose title starts with `_` only groups
+   code and is not shown.
+ - The blocks that lpdoc generates can be placed by hand within the
+   text (`@@interface`, `@@imports`, `@@toc`, `@@appendix`, `@@ack`,
+   `@@bugs`, `@@changelog`), or left out, for one file with
+   `:- doc(hide, ...)` or for a manual with the corresponding options
+   (`no_interface`, etc.).
+ - References to sections of other manuals:
+   `@@ref@{manual:Section title@}`.
+ - Tables: `@@begin@{table@}`, with `@@&` between cells, `@@br` at the
+   end of each row, `@@hrow` for header rows, and `@@cellc`, `@@cellr`
+   (`@@hcellc`, `@@hcellr`) for alignment. Also tables in markdown.
+   See `examples/example_tables.pl` and `examples/example_tables.md`.
+ - Side-by-side columns: `@@begin@{columns@}` and `@@column`, with an
+   optional width percentage. Real columns in html, pdf and info,
+   stacked in man. See `examples/example_columns.pl` and
+   `examples/example_columns.md`.
+ - Quotations: `@@begin@{quotation@}`, and lines starting with `>` in
+   markdown.
+ - Horizontal rules: `@@hrule@{@}`, and a line of three or more `-` or
+   `*` in markdown. Also, in markdown `--` and `---` now become en and
+   em dashes.
+ - `@@br` forces a line break (also in titles and author lines).
+ - Raw html blocks (`@@begin@{html@}`) and `@@span@{class@}@{text@}`,
+   to style parts of a document with CSS.
+ - Space commands: `@@hsp@{N@}` for N horizontal blanks, and
+   `@@vspace@{length@}` and `@@hspace@{length@}` for given lengths (in
+   pdf, only the vertical one).
+ - `@@flag@{name@}` command and a flag index (`flag` in the `index`
+   setting).
+ - In slides mode: `@@pause` for step-by-step reveal in html slide
+   mode, `@@slides` to open a document in slide mode, and the
+   `no_pauses` option to show all the steps at once.
+ - Runnable code blocks in pdf and info now show the same code as the
+   html cell (e.g., only the focused part, or the hint of an
+   exercise), with a "Load in playground" link that opens the Ciao
+   playground with the complete code of the cell. In info the link is
+   given in a footnote (the Ciao Emacs mode allows following such long
+   links from Emacs).  The link also carries the name of the file the
+   code comes from, taken from `@@includecode` or given as an option,
+   as in `ciao @{runnable filename=app.pl@}`, and a mode (`ext=`) that
+   follows its extension, so that, e.g., a `.md` file opens as a
+   notebook.
+ - `@@image` sizes: the width can be a percentage of the text width,
+   and either dimension can be left empty to keep the aspect ratio.
+   Images are never wider than the text, and get a reasonable size
+   when none is given. A `.txt` file beside an image is shown in man,
+   and by info readers that cannot display images.
+ - `--timing` option, which reports the time spent in each document
+   generation step.
+ - `mathjax_url` setting and bundle flag, to choose where MathJax is
+   loaded from (a CDN by default, or a local copy).
+
+### Improved
+
+ - Typical manuals are generated about twice as fast (a quadratic
+   step was removed).
+ - Improved incrementality of builds. Dependencies now include
+   settings, included files, and the modules under `docpath`,
+   transitively.
+ - pdf is produced directly with `pdftex` (faster, and no `.eps`
+   figures needed); `dvi` and `ps` remain as separate targets. Images
+   are converted to the best format for each back-end (e.g., `.eps` to
+   `.pdf` with `epstopdf`).
+ - Info now shows images directly (e.g., in Emacs).
+ - Ordinary markup (e.g., `@@pred`, `@@math`, `@@cite`, `@@footnote`,
+   or names in backquotes) can now be used in section titles.
+ - Box drawing characters are rendered in pdf.
+ - The command line help now lists all the settings and their values,
+   and unknown options or values are reported.
+ - Updated `texinfo.tex` to latest version (needed for tables).
+ - Manual documents all these recent improvements, as well as the exit
+   status and how to write runnable code blocks in lpdoc markup
+   (`@@codeblock`, `@@includecode`).
+
+### Changed
+
+ - lpdoc exits with status 1 when errors have been reported (e.g., for
+   an unsupported `-t` format).
+ - Changelog headings are no longer numbered nor included in the table
+   of contents in texinfo and pdf.
+ - In texinfo, a `part` file whose text has sections is no longer put
+   in a cartouche (with a warning), since texinfo does not allow
+   sections in a cartouche.
+ - In markdown, a predicate documentation entry at the start of a line
+   has to be written with the name immediately followed by `(` (quoted
+   if needed, e.g., for an operator), so that ordinary text followed by
+   `:` is not taken as one.
+
+### Fixed
+
+ - Documents containing some non-ASCII characters (such as some Greek
+   and Cyrillic letters, and mathematical symbols) stopped with a
+   syntax error and were not generated.
+ - Incremental builds: editing the text of the main file of a manual
+   did not update its output, and a step whose output did not change
+   was run again on every build.
+ - When a `.pl` and a `.md` file have the same name, the one named in
+   the settings is the one documented (before `.pl` took precedence).
+ - Markdown: nested emphasis, a paragraph starting with an ellipsis
+   (read as a list), emphasis next to digits or punctuation, and
+   arguments of commands such as `@@tt` that span several lines.
+ - html: the thin vertical line left after MathJax formulas, wide images
+   making the page scroll sideways, spurious space at the top of a page
+   without a title, slide navigation with events that only set
+   `event.key`, and text jumping over a `@@pause`.
+ - texinfo: index entries in `@@item` labels, and line breaks after an
+   index entry becoming spaces.
+ - `@@image` with an empty width or height.
+ - Manual: the names of the focus directives of runnable code blocks,
+   and the image formats accepted by `@@image`.
+
+## [4.0.0] - 2025-10-01
+
+### Added
+
+ - Code block attributes: the language of a code block can be followed
+   by attributes in braces, as in `ciao @{runnable@}` (a syntax also
+   used by, e.g., pandoc), and `@@includecode@{Lang@}@{Attrs@}@{File@}`
+   includes a file as such a block. In html, blocks with attributes are
+   dynamic (class `lpdoc-codeblock-dynamic`): e.g., runnable in the
+   playground or, with `js @{exec@}`, executed when the page is loaded.
+ - Example active logic documents (`min_ald.md`, `puzzle_ald.md`,
+   `slides_fairsr.md`), also available from the examples menu of the
+   playground.
+ - Documented more ALD tricks: dynamic previews (whose options must be
+   JSON) and using MathJax.
+
+### Changed
+
+ - Runnable code blocks are marked with `ciao @{runnable@}` (the old
+   `ciao_runnable` is still accepted, but deprecated), and JavaScript
+   code to be run when the page is loaded is written as a `js @{exec@}`
+   code block (instead of within `jseval` markers).
+ - Removed the `allow_runnable` setting: the support for runnable code
+   blocks is loaded whenever a document contains them.
+
+### Improved
+
+ - Printed slides keep their colors, also when printed from the
+   presentation mode of the playground.
+ - Improved the documentation of runnable code blocks, and updated the
+   slides and puzzle examples.
+
+### Fixed
+
+ - Slide mode is no longer set up for pages with the website layout.
+ - Drop-down menus with many entries.
+ - Missing CSS for some code faces.
+ - The internal `call_in_module/2` no longer appears in the
+   documentation.
+
 ## [3.9.0] - 2024-10-13
 
 ### Added
@@ -7,14 +168,14 @@
  - Slideshow view mode for HTML backend, including a slideshow
    button in the navigation bar for enabling "view as slides" mode.
    Slideshow allows keyboard navigation and a style for print media.
- - (lpdoc.css) Style for print media for slide mode.
+ - (`lpdoc.css`) Style for print media for slide mode.
  - Support for versioning URLs in lpdoc.js to invalidate
-   browser caches. URLs with version suffixes (e.g., .../foo.html?v=1)
+   browser caches. URLs with version suffixes (e.g., `.../foo.html?v=1`)
    allow invalidating browser caches when the version param is
    updated. That param is ignored when fetching data from the HTTP
    server.
  - Updated manual to mention new IDEs (Playground, VSCode).
- - .txt and .pdf as admissible formats for image handling.
+ - `.txt` and `.pdf` as admissible formats for image handling.
 
 ### Improved
 
@@ -35,28 +196,28 @@
 
 ### Added
 
- - Added .txt and .pdf as admissible formats.
+ - Added `.txt` and `.pdf` as admissible formats.
  - Cleanup of some unneeded intermediate formats in target dir (not cache).
  - Raise error if a requested output format out of several is not supported.
- - Support for @@frac and utf8 nearrow (extended texinfo.tex)
+ - Support for @@frac and utf8 nearrow (extended `texinfo.tex`)
  - Predicates starting with $ (normally internal predicates) are now
    not documented by default. This allows, e.g., correct documentation
-   of files using sr/bfall and others. Documentation can be forced
-   with doinclude. Also applied to call_in_module/2 as special case.
+   of files using `sr/bfall` and others. Documentation can be forced
+   with doinclude. Also applied to `call_in_module/2` as special case.
 
 ### Fixed
 
- - Recovered inclusion of .txt figures in info (was not working).
+ - Recovered inclusion of `.txt` figures in info (was not working).
  - Sometimes figures were not not being found by the texinfo backends.
    Fixed by running tex and conversion to pdf inside the cache dir.
  - Fixed spurious error message about no predicates being exported
-   when there are in fact some exported via :- doc(doinclude, ...).
+   when there are in fact some exported via `:- doc(doinclude, ...).`
  - Correction in documentation of verbosity (all->full).
  - Fixed in documentation some dangling references to sections and
    wrong commands.
  - Fixed too large cartouches that do not fit on one page (changed
    filetype from part to documentation).
- - Fixed problem w/texinfo backend related to dotless i,j,etc.
+ - Fixed problem w/texinfo backend related to dotless i, j, etc.
   
 ### Improved
 
@@ -65,9 +226,9 @@
     - Mention use within the new IDEs supported (playground, VSC) in
       manual.
     - Improved the pointers to the documentation of the options
-      available in SETTINGS files (doccfg) affecting manual
+      available in SETTINGS files (`doccfg`) affecting manual
       generation.
-    - Included additional mentioning of .md files and markdown.
+    - Included additional mentioning of `.md` files and markdown.
     - Reduced some indentations that were generating spurious
       verbatims since due to markdown activation by default.
  - For large documents lpdoc was sometimes silent for relatively
@@ -130,7 +291,7 @@
    This backports utf8 support from modern `texinfo.tex` files into our 
    `texinfo.tex` version (until we support new `texinfo.tex` versions).
  - `info` output now auto-refreshes, for a single file in info format
-   (`C-cDF` info; `C-cDB`) and viewing it in Emacs (`C-cDV`)
+   (`C-c D F` info; `C-c D B`) and viewing it in Emacs (`C-c D V`)
  - Added small note for escaping backslash characters inside strings
    in documentations correctly.
  - Nicer style for scrollbars, do not force vertical scrollbar anymore.
