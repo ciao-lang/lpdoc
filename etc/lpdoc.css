@@ -154,9 +154,37 @@ body, html {
     list-style-type: circle;
 }
 
+/* Font sizes (@small{...}, @begin{Large}, ...). As in LaTeX, each is
+   a factor of the normal text size, not of the size around it, so
+   sizes do not compound. Code blocks, whose size is fixed in pixels,
+   are scaled by the same factor. */
+.lpdoc-fontsize-tiny         { --lpdoc-fontsize: 0.5; }
+.lpdoc-fontsize-scriptsize   { --lpdoc-fontsize: 0.7; }
+.lpdoc-fontsize-footnotesize { --lpdoc-fontsize: 0.8; }
+.lpdoc-fontsize-small        { --lpdoc-fontsize: 0.9; }
+.lpdoc-fontsize-normalsize   { --lpdoc-fontsize: 1; }
+.lpdoc-fontsize-large        { --lpdoc-fontsize: 1.2; }
+.lpdoc-fontsize-Large        { --lpdoc-fontsize: 1.44; }
+.lpdoc-fontsize-LARGE        { --lpdoc-fontsize: 1.728; }
+.lpdoc-fontsize-huge         { --lpdoc-fontsize: 2.074; }
+.lpdoc-fontsize-Huge         { --lpdoc-fontsize: 2.488; }
+
+.lpdoc-fontsize {
+    font-size: calc(var(--lpdoc-fontsize) * 1rem);
+    line-height: 1.3em; /* body's 1.3em is inherited as a fixed length */
+}
+/* Inline code is smaller than the text (see below), in every size */
+tt .lpdoc-fontsize, code .lpdoc-fontsize, .lpdoc-var .lpdoc-fontsize {
+    font-size: calc(var(--lpdoc-fontsize) * 0.85rem);
+}
+/* The editor of runnable code sets its own font size, so it is zoomed */
+.lpdoc-fontsize .lpdoc-runnable-container {
+    zoom: var(--lpdoc-fontsize);
+}
+
 pre.lpdoc-codeblock {
     font-family: SFMono-Regular,Consolas,Liberation Mono,Menlo,monospace;
-    font-size: 14px;
+    font-size: calc(14px * var(--lpdoc-fontsize, 1));
     line-height: normal;
     padding: 8px;
     background-color: var(--codeblock-bg);

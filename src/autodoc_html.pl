@@ -126,6 +126,12 @@ rw_command(span(Class, X),         _, R) :- !,
         "and spaces only); its text is kept", [Class]),
       R = X
     ).
+% A font size is given by lpdoc.css, from the class
+rw_command(fontsize(Size, Kind, X), _, R) :- !,
+    atom_codes(Size, SizeS),
+    append("lpdoc-fontsize lpdoc-fontsize-", SizeS, Class),
+    ( Kind = block -> Tag = div ; Tag = span ),
+    R = htmlenv(Tag, [class=Class], X).
 rw_command(noindent(""),           _, nop) :- !.
 rw_command(newblock(""),           _, [raw("<br/>")]) :- !. % TODO: remove? just for bibrefs
 rw_command(env_('itemize', X),     _, htmlenv(ul, X)) :- !.

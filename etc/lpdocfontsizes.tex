@@ -1,0 +1,58 @@
+% lpdocfontsizes.tex -- font sizes (@small, @Large, ...) for the TeX output
+%
+% The sizes of LaTeX's 11pt class, the size of texinfo's text.
+% texinfo.tex has fonts for scriptsize (8pt), footnotesize (9pt) and
+% normalsize; the others are defined here, from the 10pt fonts scaled.
+% Code blocks (@smallexample) are a size below the text around them, as
+% they are in normal text. See fontsize/3 in autodoc_texinfo.pl for
+% where the output uses \lpdocsizebegin and \lpdocsizeend.
+
+% \lpdocfontset{NAME}{SCALE}{SIZE}{LEADING}{LSIZE}{LLLSIZE} defines
+% \NAMEfonts: the 10pt fonts at SCALE (four digits, which is also how
+% the EC fonts are named), i.e., at SIZE. LSIZE and LLLSIZE are the
+% sets one and three sizes smaller (see \definefontsetatsize).
+\gdef\lpdocfontset#1#2#3#4#5#6{{\globaldefs=1
+  \expandafter\setfont\csname #1rm\endcsname\rmshape{10}{#2}{OT1}%
+  \expandafter\setfont\csname #1tt\endcsname\ttshape{10}{#2}{OT1TT}%
+  \expandafter\setfont\csname #1bf\endcsname\bfshape{10}{#2}{OT1}%
+  \expandafter\setfont\csname #1it\endcsname\itshape{10}{#2}{OT1IT}%
+  \expandafter\setfont\csname #1sl\endcsname\slshape{10}{#2}{OT1}%
+  \expandafter\setfont\csname #1sf\endcsname\sfshape{10}{#2}{OT1}%
+  \expandafter\setfont\csname #1sc\endcsname\scshape{10}{#2}{OT1}%
+  \expandafter\setfont\csname #1ttsl\endcsname\ttslshape{10}{#2}{OT1TT}%
+  \expandafter\font\csname #1i\endcsname=cmmi10 scaled #2
+  \expandafter\font\csname #1sy\endcsname=cmsy10 scaled #2
+  \expandafter\def\csname #1ecsize\endcsname{#2}%
+  \expandafter\def\csname #1nominalsize\endcsname{#3}%
+  \definefontsetatsize{#1}{#5}{#6}{#4}{false}}}
+
+\lpdocfontset{lpdoctiny} {0600}{6pt}    {7pt} {lpdoctiny} {lpdoctiny}
+\lpdocfontset{lpdocsmall}{1000}{10pt}   {12pt}{small}     {smaller}
+\lpdocfontset{lpdoclarge}{1200}{12pt}   {14pt}{text}      {small}
+\lpdocfontset{lpdocLarge}{1440}{14.4pt} {18pt}{lpdoclarge}{reduced}
+\lpdocfontset{lpdocLARGE}{1728}{17.28pt}{22pt}{lpdocLarge}{text}
+\lpdocfontset{lpdochuge} {2074}{20.74pt}{25pt}{lpdocLARGE}{lpdoclarge}
+\lpdocfontset{lpdocHuge} {2488}{24.88pt}{30pt}{lpdochuge} {lpdocLarge}
+
+% Each size: the fonts of its text, and those of the code in it
+\gdef\lpdocsizetiny{\lpdoctinyfonts\let\smallexamplefonts\lpdoctinyfonts}
+\gdef\lpdocsizescriptsize{\smallerfonts\let\smallexamplefonts\lpdoctinyfonts}
+\gdef\lpdocsizefootnotesize{\smallfonts\let\smallexamplefonts\smallerfonts}
+\gdef\lpdocsizesmall{\lpdocsmallfonts\let\smallexamplefonts\smallerfonts}
+\gdef\lpdocsizenormalsize{\textfonts\let\smallexamplefonts\smallfonts}
+\gdef\lpdocsizelarge{\lpdoclargefonts\let\smallexamplefonts\lpdocsmallfonts}
+\gdef\lpdocsizeLarge{\lpdocLargefonts\let\smallexamplefonts\lpdoclargefonts}
+\gdef\lpdocsizeLARGE{\lpdocLARGEfonts\let\smallexamplefonts\lpdocLargefonts}
+\gdef\lpdocsizehuge{\lpdochugefonts\let\smallexamplefonts\lpdocLARGEfonts}
+\gdef\lpdocsizeHuge{\lpdocHugefonts\let\smallexamplefonts\lpdochugefonts}
+
+% \lpdocsizebegin{SIZE} ... \lpdocsizeend sets what is in between in
+% SIZE, in the style it had (italics, code, ...), and bold if the text
+% was (as in titles). Both are used inside @tex or @inlineraw, which
+% are groups of their own: hence \aftergroup.
+\gdef\lpdocsizebegin#1{\aftergroup\begingroup\aftergroup\lpdocsizeset
+  \expandafter\aftergroup\csname lpdocsize#1\endcsname}
+\gdef\lpdocsizeend{\aftergroup\endgroup}
+\gdef\lpdocsizeset#1{%
+  \ifrmisbold #1\rmisboldtrue\let\rmfont\bffont \else #1\fi
+  \csname\curfontstyle\endcsname}

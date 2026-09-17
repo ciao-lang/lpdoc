@@ -98,6 +98,9 @@ rw_command(pause(_), _, nop) :- !.
 rw_command(slides(_), _, nop) :- !.
 % No classes outside html: keep the text, drop the class.
 rw_command(span(_, X), _, X) :- !.
+% A man page has a single font size: keep the text
+rw_command(fontsize(_, block, X), _, [raw_fc, raw_nleb, X, raw_fc, raw_nleb]) :- !.
+rw_command(fontsize(_, inline, X), _, X) :- !.
 rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     ascii_hrule(Rule).
 % Plain, unaligned text: there is no column width to compute here

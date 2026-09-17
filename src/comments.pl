@@ -1111,6 +1111,35 @@ escapeseq --> "@{"
    will be formatted in a @index{fixed-width font} (i.e.,
    @index{typewriter-like font}).
 
+   @item{@tt{@@small@{}@em{text}@tt{@}}, @tt{@@Large@{}@em{text}@tt{@}},
+   etc.} @cindex{@@tiny command} @cindex{@@scriptsize command}
+   @cindex{@@footnotesize command} @cindex{@@small command}
+   @cindex{@@normalsize command} @cindex{@@large command}
+   @cindex{@@Large command} @cindex{@@LARGE command}
+   @cindex{@@huge command} @cindex{@@Huge command} @em{text} will be
+   set in another @index{font size}. The sizes are those of LaTeX,
+   from the smallest to the largest: @tt{@@tiny}, @tt{@@scriptsize},
+   @tt{@@footnotesize}, @tt{@@small}, @tt{@@normalsize},
+   @tt{@@large}, @tt{@@Large}, @tt{@@LARGE}, @tt{@@huge} and
+   @tt{@@Huge}. As in LaTeX, each is a size relative to the normal
+   text, not to the text around it: @tt{@@small} inside @tt{@@Large}
+   is small, and @tt{@@normalsize} goes back to the normal size. The
+   larger ones are about the sizes of headings: @tt{@@large} that of a
+   subsection, @tt{@@Large} that of a section.
+
+   @item{@tt{@@begin@{Large@}} ... @tt{@@end@{Large@}}, etc.}
+   @cindex{@@begin@{Large@} command} sets a whole block in one of the
+   sizes above: paragraphs, lists, and code, including runnable code,
+   which is scaled along with the text (useful, e.g., to make a
+   program fit in a @index{slide}).
+
+   Font sizes are exact in html and in print, except that a printed
+   section title is left at its own size. Info and man pages have a
+   single font size, and keep the text as it is. In html each size is
+   a CSS class, @tt{lpdoc-fontsize-Large} and so on, whose
+   @tt{--lpdoc-fontsize} (the factor of the normal size) a document
+   can change with CSS of its own, e.g., only for slide mode.
+
    @item{@tt{@@span@{}@em{class}@tt{@}@{}@em{text}@tt{@}}}
    @cindex{@@span command} puts @em{text} in the named @em{class}, so
    that a document can mark it as meaning something of its own and give

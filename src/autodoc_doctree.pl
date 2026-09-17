@@ -149,6 +149,11 @@ cmd_type(footnote(d)) :- !.
 cmd_type(bf(d)) :- !.
 cmd_type(em(d)) :- !.
 cmd_type(tt(d)) :- !.
+% A font size (see font_size/1), as in @Large{Text}. It can also be
+% an environment, @begin{Large} ... @end{Large}.
+cmd_type(Command) :-
+    functor(Command, Size, 1), font_size(Size), !,
+    arg(1, Command, d).
 % Puts text in a named class, so that a document can give it a
 % keyword (object in @span{object}{aristotle}) and style it from 
 % CSS. Only for html; other back-ends just keep the text.
@@ -236,6 +241,19 @@ cmd_type(newblock(s)) :- !.
 % ** Extensible commands ** (from doc_module)
 cmd_type(Cmd) :- doc_cmd_type(Cmd).
 
+:- export(font_size/1).
+% LaTeX's font sizes, from the smallest to the largest
+font_size(tiny).
+font_size(scriptsize).
+font_size(footnotesize).
+font_size(small).
+font_size(normalsize).
+font_size(large).
+font_size('Large').
+font_size('LARGE').
+font_size(huge).
+font_size('Huge').
+
 % TODO: Refine those commands 
 % Internal commands (cannot be parsed from any docstring, may depend
 % on the backend)
@@ -302,6 +320,9 @@ icmd_type(col(t,d)).
 icmd_type(columns_grouped(t,d)).
 icmd_type(html_raw(d)). % raw html, already past escaping (see env_('html', _) below)
 icmd_type(playground_link(t)). % link that loads a runnable code block into the playground (a URL string)
+% Text in a font size (see font_size/1), written as a command (inline)
+% or as an environment (block): only a block can hold paragraphs or code.
+icmd_type(fontsize(t,t,d)).
 % a line formatted like subsection titles (bigger/stronger fonts)
 % TODO: good idea? use real sections instead?
 icmd_type(subsection_title(d)).
@@ -545,6 +566,35 @@ doctree_simplify([X|Xs], Ys) :- doctree_is_empty(X), !,
 doctree_simplify([X|Xs], [X|Ys]) :- !,
     doctree_simplify(Xs, Ys).
 doctree_simplify(X, X).
+
+:- export(doctree_no_font_sizes/2).
+% R is R0 with the text of each font size (see font_size/1) in its place
+doctree_no_font_sizes(R0, R) :- ( var(R0) ; primitive_icmd(R0) ), !,
+    R = R0.
+doctree_no_font_sizes([], R) :- !, R = [].
+doctree_no_font_sizes([X|Xs], R) :- !,
+    R = [Y|Ys],
+    doctree_no_font_sizes(X, Y),
+    doctree_no_font_sizes(Xs, Ys).
+doctree_no_font_sizes(X, R) :-
+    functor(X, Size, 1), font_size(Size), !,
+    arg(1, X, X1),
+    doctree_no_font_sizes(X1, R).
+doctree_no_font_sizes(X, R) :-
+    functor(X, Cmd, A),
+    functor(BT, Cmd, A),
+    ( cmd_type(BT) -> true ; icmd_type(BT) ),
+    !,
+    X =.. [_|Xs],
+    BT =.. [_|Ts],
+    no_font_sizes_args(Ts, Xs, Ys),
+    R =.. [Cmd|Ys].
+doctree_no_font_sizes(X, X).
+
+no_font_sizes_args([], [], []).
+no_font_sizes_args([T|Ts], [X|Xs], [Y|Ys]) :-
+    ( T = d -> doctree_no_font_sizes(X, Y) ; Y = X ),
+    no_font_sizes_args(Ts, Xs, Ys).
 
 % TODO: improve documentation, generalize to replace other environments?
 :- export(doctree_putvars/5).
@@ -866,6 +916,7 @@ plaintext_ignore(em(_)).
 plaintext_ignore(email(_)).
 plaintext_ignore(key(_)).
 plaintext_ignore(footnote(_)).
+plaintext_ignore(X) :- functor(X, Size, 1), font_size(Size).
 
 :- use_module(library(lists), [list_concat/2, append/3]).
 
@@ -1115,6 +1166,12 @@ rewrite_cmd(column(_), _DocSt, R) :- !,
     autodoc_message(warning,
       "Ignoring @column outside @begin{columns}", []),
     R = [].
+rewrite_cmd(env_(Size, X), _DocSt, R) :- font_size(Size), !,
+    R = fontsize(Size, block, X).
+rewrite_cmd(Command, _DocSt, R) :-
+    functor(Command, Size, 1), font_size(Size), !,
+    arg(1, Command, X),
+    R = fontsize(Size, inline, X).
 rewrite_cmd(string_esc(X), DocSt, R) :- !,
     R = raw_string(X2),
     escape_string(normal, X, DocSt, X2).

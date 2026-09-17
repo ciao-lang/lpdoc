@@ -194,6 +194,24 @@ rw_command(pause(_), _, nop) :- !.
 rw_command(slides(_), _, nop) :- !.
 % No classes outside html: keep the text, drop the class.
 rw_command(span(_, X), _, X) :- !.
+% Font sizes exist only in TeX (see etc/lpdocfontsizes.tex); info keeps
+% the text. A block puts its TeX in @tex, which has to be on lines of
+% its own, and has blank lines around it so that info does not run the
+% paragraphs on either side together. Inline, it has to be @inlineraw.
+rw_command(fontsize(Size, block, X), _, R) :- !,
+    atom_codes(Size, SizeS),
+    R = [raw_fc, raw_nl, raw("@tex"), raw_nl,
+         raw("\\par\\lpdocsizebegin{"), raw(SizeS), raw("}"), raw_nl,
+         raw("@end tex"), raw_nl, raw_nl,
+         X,
+         raw_fc, raw_nl, raw("@tex"), raw_nl,
+         raw("\\par\\lpdocsizeend"), raw_nl,
+         raw("@end tex"), raw_nl, raw_nl].
+rw_command(fontsize(Size, inline, X), _, R) :- !,
+    atom_codes(Size, SizeS),
+    R = [raw("@inlineraw{tex,@lpdocsizebegin{"), raw(SizeS), raw("}}"),
+         X,
+         raw("@inlineraw{tex,@lpdocsizeend}")].
 rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
     % Texinfo has no rule primitive; a dashed line reads as one both
     % in info (plain text) and in the tex/pdf path.
@@ -864,10 +882,13 @@ fmt_header_and_cover(TitleR, PaperType, DocSt, R) :-
       raw("\\raggedbottom"), raw_nl,
       raw("\\input texinfo @c -*- texinfo -*-"), raw_nl,
       % Box-drawing characters, which texinfo.tex does not define (see
-      % etc/lpdocboxchars.tex). Only the TeX output needs them, hence
-      % the @tex: info and html keep the characters as they are.
+      % etc/lpdocboxchars.tex), and the font sizes (see
+      % etc/lpdocfontsizes.tex). Only the TeX output needs them, hence
+      % the @tex: info and html keep the characters as they are, and
+      % info has a single font size.
       raw("@tex"), raw_nl,
       raw("\\input lpdocboxchars"), raw_nl,
+      raw("\\input lpdocfontsizes"), raw_nl,
       raw("@end tex"), raw_nl,
       backend_comment("%**start of header"),
       infocmd("setfilename", string_esc(NameS)),
@@ -990,7 +1011,9 @@ fmt_structuring(SecProps, TitleR, R) :-
         )
     ; throw(error(no_level_prop(SecProps), fmt_structuring/3))
     ),
-    R = infocmd(Cmd, TitleR).
+    % A title is also written to the table of contents and the page
+    % headings, where @inlineraw breaks TeX: no font sizes in it.
+    R = infocmd(Cmd, ~doctree_no_font_sizes(TitleR)).
 
 :- doc(fix_nodename/2, "Normalize node names for info (eliminating
    illegal characters and collapsing multiple and trailing blanks").
@@ -1303,9 +1326,9 @@ texindex_indices(FileBase, Indices) :-
     Indices = ~glob(FileDir, ~atom_concat(FileName, '.??')).
 
 copy_texinfo_style_if_needed(TexiDir) :-
-    % The box-drawing definitions go in whether or not the bundled
-    % texinfo.tex is used: an external one has no box characters either.
-    copy_boxchars_style(TexiDir),
+    % lpdoc's own TeX definitions go in whether or not the bundled
+    % texinfo.tex is used: an external one does not have them either.
+    copy_lpdoc_tex_styles(TexiDir),
     ( setting_value(libtexinfo, no) ->
         % TODO: the default texinfo.tex is NOT able to process our
         % .texi output!
@@ -1317,13 +1340,21 @@ copy_texinfo_style_if_needed(TexiDir) :-
       autodoc_message(note, "Using internal texinfo.tex style", [])
     ).
 
-copy_boxchars_style(TexiDir) :-
+copy_lpdoc_tex_styles(TexiDir) :-
     ( setting_value(lpdoc_etc, EtcDir) ->
-        In = ~path_concat(EtcDir, 'lpdocboxchars.tex'),
-        Out = ~path_concat(TexiDir, 'lpdocboxchars.tex'),
-        warn_on_nosuccess(copy_file(In, Out, [overwrite]))
+        ( lpdoc_tex_style(File),
+            In = ~path_concat(EtcDir, File),
+            Out = ~path_concat(TexiDir, File),
+            warn_on_nosuccess(copy_file(In, Out, [overwrite])),
+            fail
+        ; true
+        )
     ; true
     ).
+
+% The files input by the header of the .texi (see fmt_header_and_cover/4)
+lpdoc_tex_style('lpdocboxchars.tex').
+lpdoc_tex_style('lpdocfontsizes.tex').
 
 %% Make sure it generates postscript fonts, not bitmaps (selecting
 %% -Ppdf often does the trick). -z preserves hypertext links.
