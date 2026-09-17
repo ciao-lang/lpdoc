@@ -1117,15 +1117,15 @@ escapeseq --> "@{"
    @cindex{@@normalsize command} @cindex{@@large command}
    @cindex{@@Large command} @cindex{@@LARGE command}
    @cindex{@@huge command} @cindex{@@Huge command} @em{text} will be
-   set in another @index{font size}. The sizes are those of LaTeX,
-   from the smallest to the largest: @tt{@@tiny}, @tt{@@scriptsize},
-   @tt{@@footnotesize}, @tt{@@small}, @tt{@@normalsize},
+   set in another @index{font size}. The sizes are the same as in
+   LaTeX: @tt{@@tiny}, @tt{@@scriptsize}, @tt{@@footnotesize},
+   @tt{@@small}, @tt{@@normalsize},
    @tt{@@large}, @tt{@@Large}, @tt{@@LARGE}, @tt{@@huge} and
-   @tt{@@Huge}. As in LaTeX, each is a size relative to the normal
+   @tt{@@Huge}. The sizes are relative to the normal
    text, not to the text around it: @tt{@@small} inside @tt{@@Large}
    is small, and @tt{@@normalsize} goes back to the normal size. The
-   larger ones are about the sizes of headings: @tt{@@large} that of a
-   subsection, @tt{@@Large} that of a section.
+   larger ones are basically the sizes of headings: @tt{@@large} that
+   of a subsection, @tt{@@Large} that of a section.
 
    @item{@tt{@@begin@{Large@}} ... @tt{@@end@{Large@}}, etc.}
    @cindex{@@begin@{Large@} command} sets a whole block in one of the
@@ -1135,7 +1135,7 @@ escapeseq --> "@{"
 
    Font sizes are exact in html and in print, except that a printed
    section title is left at its own size. Info and man pages have a
-   single font size, and keep the text as it is. In html each size is
+   single font size, so no sizing is done there. In html each size is
    a CSS class, @tt{lpdoc-fontsize-Large} and so on, whose
    @tt{--lpdoc-fontsize} (the factor of the normal size) a document
    can change with CSS of its own, e.g., only for slide mode.
