@@ -2,7 +2,8 @@
 
 :- doc(title, "Tests for doctree operations").
 
-:- doc(module, "Regression tests for @pred{doctree_to_rawtext/3}.
+:- doc(module, "Regression tests for @pred{doctree_to_rawtext/3}, and
+   tests for @pred{doctree_no_font_sizes/2}.
 
    Raw text is what a doctree becomes when it has to be reduced to a
    plain string: section labels and anchors, and index keys. Commands
@@ -11,7 +12,8 @@
    died with no document and no line number. That made most ordinary
    markup unusable in a section title.").
 
-:- use_module(lpdoc(autodoc_doctree), [doctree_to_rawtext/3]).
+:- use_module(lpdoc(autodoc_doctree),
+    [doctree_to_rawtext/3, doctree_no_font_sizes/2]).
 :- use_module(lpdoc(autodoc_state), [docst_new_no_src/4]).
 
 % ---------------------------------------------------------------------------
@@ -76,3 +78,28 @@ rawtext(Doctree, Text) :-
                               tt([string_esc("t")]), var([string_esc("V")])])
    => (T = "betV") + not_fails
    # "Font commands contribute their argument.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Font sizes").
+
+:- pred no_font_sizes(Doctree, Doctree1) # "@var{Doctree1} is
+   @var{Doctree} with the text of each font size in its place.".
+
+no_font_sizes(Doctree, Doctree1) :-
+    doctree_no_font_sizes(Doctree, Doctree1).
+
+:- test rawtext(D, T) : (D = [string_esc("a "), 'Large'([string_esc("b")])])
+   => (T = "a b") + not_fails
+   # "A font size contributes its text.".
+
+:- test no_font_sizes(D, R) : (
+       D = [string_esc("a "), 'Large'([string_esc("b")]),
+            bf([small([string_esc("c")])])]
+   ) => (R = [string_esc("a "), [string_esc("b")], bf([[string_esc("c")]])])
+   + not_fails
+   # "Each font size is replaced by its text, also inside another command.".
+
+:- test no_font_sizes(D, R) : (
+       D = [string_esc("a"), br(""), raw("b")]
+   ) => (R = [string_esc("a"), br(""), raw("b")]) + not_fails
+   # "A doctree without font sizes is left as it is.".
