@@ -230,6 +230,18 @@ rw_command(href(URL), _, NBody) :- !,
     NBody = [raw("@uref{"), raw(URL), raw("}")].
 rw_command(href(URL, Text), _DocSt, NBody) :- !,
     NBody = [raw("@uref{"), raw(URL), raw(","), Text, raw("}")].
+% The URL with the (whole) program is a clickable link with Label and
+% an arrow, hiding the link, and in info, where the link must be
+% written out, the URL is placed in a footnote. The conditionals go
+% outside @flushright, which prints every input line, even theirs.
+rw_command(playground_link(URL), _DocSt, R) :- !,
+    Label = "Load in playground",
+    R = [if(tex, infoenv("flushright",
+                   [raw("@uref{"), raw(URL), raw(",,@sansserif{"), raw(Label),
+                    raw("} @math{@nearrow}}")])),
+         if(info, infoenv("flushright",
+                    [raw(Label), raw(" "), footnote(href(URL))]))
+        ].
 rw_command(email(Address), _, NBody) :- !,
     NBody = [raw("@email{"), Address, raw("}")].
 rw_command(email(Text, Address), _DocSt, NBody) :- !,

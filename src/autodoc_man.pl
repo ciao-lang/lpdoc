@@ -69,6 +69,8 @@ rw_command(quotation(X),           _, [raw_fc, raw(".(l"), raw_nleb, X, raw_fc, 
 rw_command(env_('verbatim', X),    _, [raw_fc, raw(".DS"), raw_nleb, X, raw_fc, raw(".DE"), raw_nleb]) :- !.
 % Raw html means nothing in a man page; drop it.
 rw_command(html_raw(_),            _, nop) :- !.
+% In man pages we also playground links with URLs carrying programs.
+rw_command(playground_link(_),     _, nop) :- !.
 rw_command(item(S), _, NBody) :- !, % (items for lists and descriptions)
     % TODO: use item_env
     ( doctree_is_empty(S) ->

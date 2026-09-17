@@ -59,7 +59,7 @@ Emphasis can be nested, either way round:
 
 @subsection{Paragraphs}
 
-Paragraphs are break by blank lines, as follows:
+Paragraph breaks are introduced by blank lines, as follows:
 ```
 Begin of
 a paragraph.
@@ -364,8 +364,8 @@ with a complex string.
 
 @subsubsection{Code spans and code blocks}
 
-In addition to the @tt{\\@tt\\{\\}} markup environments, we support
-code spans with a single backtick, as follows:
+In addition to the @tt{\\@tt\\{\\}} markup environments, code spans
+are supported, introduced with a single backtick, as follows:
 
 ```
 This is a predicate name `append/3`, a variable name `X`, an
@@ -400,9 +400,9 @@ Text that is 4-char indented is recognized as code:
     list([X|Xs]) :- list(Xs)
 @end{note}
 
-Code blocks also support (optional) language specifier to enable
-syntax coloring and other special features (like @index{runnable} code
-blocks):
+Code blocks also support an (optional) language specifier to enable
+syntax coloring and other special features, like @index{runnable} code
+blocks (see @ref{Including Editable and Runnable Examples}):
 
 ~~~
 ```ciao

@@ -19,6 +19,7 @@ doc_structure :=
       'autodoc',
       'autodoc_state',
       'autodoc_doctree',
+      'autodoc_runnable',
       'autodoc_structure',
       'autodoc_settings',
       % Backends

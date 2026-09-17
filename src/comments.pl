@@ -977,6 +977,18 @@ escapeseq --> "@{"
    @item{@tt{@@end@{verbatim@}}} @cindex{@@end@{verbatim@} command}
    marks the end of formatted text.
 
+   @item{@tt{@@codeblock@{}@em{lang}@tt{@}@{}@em{attrs}@tt{@}@{}@em{code}@tt{@}}}
+   @cindex{@@codeblock command} marks @em{code} as a @index{code
+   block} in language @em{lang} (e.g., @tt{ciao}), with the attributes
+   @em{attrs}, which may be empty (i.e., this is the markup equivalent
+   of a markdown code block with that language and attributes): e.g.,
+   @tt{@@codeblock@{ciao@}@{runnable@}@{}@em{code}@tt{@}} is a
+   runnable code block (see @ref{Including Editable and Runnable
+   Examples}). Unlike the argument of other commands, @em{code} is
+   taken literally, i.e., no commands or escapes are interpreted in
+   it, so its braces have to be balanced (otherwise, see
+   @tt{@@includecode} below).
+
    @item{@tt{@@begin@{cartouche@}}} @cindex{@@begin@{cartouche@}
    command} marks the beginning of a section of text in a
    @index{framed box}, with round corners.
@@ -1436,6 +1448,12 @@ escapeseq --> "@{"
    @em{filename} will be included in-line and represented in language
    @em{lang}.
 
+   @item{@tt{@@includecode@{}@em{lang}@tt{@}@{}@em{attrs}@tt{@}@{}@em{filename}@tt{@}}}
+   @cindex{@@includecode command} same as above, as a code block with
+   the attributes @em{attrs} (see @tt{@@codeblock}). E.g.,
+   @tt{@@includecode@{ciao@}@{runnable@}@{}@em{filename}@tt{@}}
+   includes the contents of @em{filename} as a runnable code block.
+
    @item{@tt{@@includeverbatim@{}@em{filename}@tt{@}}}
    @cindex{@@includeverbatim command} (DEPRECATED) as above, but the
    contents of the file are not necessarily represented in verbatim
@@ -1664,7 +1682,7 @@ stringcommand(includecode(A,B,C)  ) :- string(A), string(B), string(C).
 stringcommand(includeverbatim(B)) :- string(B).
 stringcommand(includefact(B)    ) :- string(B).
 stringcommand(includedef(B)     ) :- string(B).
-stringcommand(codeblock(A,B,C)    ) :- string(A), string(B), string(C). % TODO: internal for markdown
+stringcommand(codeblock(A,B,C)    ) :- string(A), string(B), string(C). 
 
 % (see autodoc_doctree.pl)
 stringcommand(bibitem(A,B)      ) :- string(A), string(B).

@@ -25,6 +25,22 @@ the language is marked as @tt{ciao @{runnable@}}, as follows:
 ```
 ~~~
 
+Or, in @apl{LPdoc} markup, the same block is written with the
+@tt{@@codeblock} command, or included from a file with
+@tt{@@includecode}:
+
+~~~
+@codeblock{ciao}{runnable}{
+<<code>>
+}
+
+@includecode{ciao}{runnable}{<<file>>}
+~~~
+
+The code in @tt{@@codeblock} is taken literally, i.e., it is written
+exactly as in a markdown code block, but its braces have to be
+balanced. Code in which they are not can be included from a file.
+
 These code fragments are automatically rendered as editable cells that
 can be run, in place, embedded in the document, for
 formats/backends that support this (typically @tt{html}), or which can
@@ -36,14 +52,10 @@ available commands along with a brief explanation for each:
 
 @begin{itemize}
 
-@item @bf{Focus}: The @tt{\\@begin\\{focus\\}} and
-  @tt{\\@end\\{focus\\}} directives are used to selectively show
+@item @bf{Focus}: The @tt{%! \\\\begin\\{focus\\}} and
+  @tt{%! \\\\end\\{focus\\}} directives are used to selectively show
   certain sections of the code, while hiding the rest (typically
   module declarations, imports, or auxiliary code, tests, etc.).
-
-  To reload or reset the code in this cell, simply @bf{click on the
-  green tick mark} located in the top left corner of the pane. This
-  functionality enables you to reload the code at any time.
 
   Example:
 ~~~
@@ -91,6 +103,11 @@ partition([X|L],Y,[X|L1],L2) :-
 partition([X|L],Y,L1,[X|L2]) :-
     partition(L,Y,L1,L2).
 ```
+
+  To reload or reset the code in this cell, simply @bf{click on the
+  green tick mark or arrow} located in the top right corner of the
+  pane. This functionality enables you to reload the code at any time.
+
 
 
 @item @bf{Queries}: A query cell is specified by a runnable code block
@@ -153,6 +170,15 @@ Solution
 ~~~
 
 @end{itemize}
+
+In the output formats in which code cannot run, such as @tt{pdf} or
+@tt{info}, a runnable code block shows the same code as its cell
+(e.g., only the focused part, or the hint of an exercise, but not
+its solution), under a @em{Load in playground} link. The link opens
+the Ciao playground with the complete code of the cell, as the button
+of the same name does in @tt{html}. In @tt{pdf} the link is the text
+itself, while in @tt{info} its URL is given in a footnote. A query
+cell shows just the query, with no link.
 
 @comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
   displayed, offering a simplified version of the playground. It
@@ -299,7 +325,7 @@ factorial(N,F) :-
 
 Note that the example also shows how tests can be included, hints and
 solutions provided, etc. The following example further illustrates the
-use of @tt{\\@begin\\{focus\\}} and @tt{\\@end\\{focus\\}} directives
+use of @tt{%! \\\\begin\\{focus\\}} and @tt{%! \\\\end\\{focus\\}} directives
 to show only some parts of the code:
 
 ~~~

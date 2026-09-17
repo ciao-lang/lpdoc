@@ -29,6 +29,8 @@
 :- use_module(lpdoc(comments), [version_descriptor/1, docstring/1,
     stringcommand/1]).
 :- use_module(lpdoc(autodoc_messages)).
+:- use_module(lpdoc(autodoc_runnable), [runnable_codeblock/2, runnable_cell/3]).
+:- use_module(library(openpg), [pg_code_url/4]).
 
 % The backends
 :- use_module(lpdoc(autodoc_texinfo), []).
@@ -72,7 +74,7 @@ cmd_type(includecode(s,s)) :- !.
 cmd_type(includecode(s,s,s)) :- !.
 cmd_type(includefact(p)) :- !.
 cmd_type(includedef(p)) :- !.
-cmd_type(codeblock(s,s,s)) :- !. % TODO: internal for markdown
+cmd_type(codeblock(s,s,s)) :- !. % also, what markdown code blocks translate to
 cmd_type(cite(s)) :- !.
 % the following are translated during parsing to idx_env
 cmd_type(index(d)) :- !.
@@ -298,6 +300,7 @@ icmd_type(table_grouped(d)). % a table body after table_group_rows/2 has split i
 icmd_type(col(t,d)).
 icmd_type(columns_grouped(t,d)).
 icmd_type(html_raw(d)). % raw html, already past escaping (see env_('html', _) below)
+icmd_type(playground_link(t)). % link that loads a runnable code block into the playground (a URL string)
 % a line formatted like subsection titles (bigger/stronger fonts)
 % TODO: good idea? use real sections instead?
 icmd_type(subsection_title(d)).
@@ -916,6 +919,22 @@ rewrite_command(X0, DocSt, X2) :-
 rewrite_command_(L, _DocSt, L) :- ( var(L) ; primitive_icmd(L) ), !.
 rewrite_command_(A, DocSt, B) :- ( A = [] ; A = [_|_] ), !,
     rewrite_commands(A, DocSt, B).
+% In backends that cannot run code a runnable code block shows the
+% part of the code that would be visible initially in a playground
+% cell, with a link above that loads the full cell contents into the
+% playground.
+rewrite_command_(codeblock(Lang,Attr,Content), DocSt, R) :-
+    runnable_codeblock(Lang, Attr),
+    docst_backend(DocSt, Backend),
+    \+ Backend = html,
+    !,
+    runnable_cell(Content, Shown, Load),
+    ( Load = code(Code) ->
+        pg_code_url(ciaolang, Code, '.pl', URL),
+        R0 = [playground_link(URL), codeblock(Lang, "", Shown)]
+    ; R0 = codeblock(Lang, "", Shown)
+    ),
+    rewrite_command_(R0, DocSt, R).
 % Rewrite a codeblock if not supported by the backend
 rewrite_command_(codeblock(_Lang,_Attr,Content), DocSt, R) :-
     docst_backend(DocSt, Backend),
