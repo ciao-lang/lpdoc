@@ -16,6 +16,26 @@ is translated to the equivalent markup before processing.
 
 @section{Syntax}
 
+@subsection{Title, subtitle, and authors}
+
+A @tt{.md} or @tt{.lpdoc} file, which has no @tt{:- doc(...)}
+declarations, gives its title, subtitle, and authors on lines of their
+own, usually at the beginning:
+
+```
+\\title An Introduction to Computational Logic
+\\subtitle Course notes
+\\subtitle_extra Fall term
+\\author Ada Lovelace
+\\author Charles Babbage
+```
+
+Each line does what the declaration of the same name does in a module
+(@tt{:- doc(author, ...)}, etc.), filling the cover of the document
+(the first slide of a slide deck) or the heading of a chapter. Note
+that @tt{@@author@{}@em{name}@tt{@}} written in the text is not a
+declaration, but a mention of an author.
+
 @subsection{Sections}
 
 Sections are marked with one or more `#` symbols at the beginning of

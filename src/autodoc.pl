@@ -344,8 +344,8 @@ sectioned_mod_decls_([D|Ds], Seen, Ms) :-
 % Peek some special commands (e.g, title, in plain filetype)
 % TODO: ad-hoc... design a better way
 preproc_doctree([X|Xs]) := Ys :-
-    X = title(TitleR), !,
-    assertz_fact(custom_doc(title, TitleR)),
+    plain_doc_cmd(X, Id, R, _), !,
+    assertz_fact(custom_doc(Id, R)),
     Ys = ~preproc_doctree(Xs).
 preproc_doctree([X|Xs]) := [Y|Ys] :- !,
     Y = ~preproc_doctree(X),

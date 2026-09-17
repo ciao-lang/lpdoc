@@ -229,8 +229,12 @@ cmd_type(bullet(s)) :- !.
 cmd_type(result(s)) :- !.
 cmd_type(html_template(s)) :- !. % TODO: move to doc_module?
 cmd_type(tmplvar(s)) :- !. % TODO: move to doc_module?
-% (for plain .md .lpdoc filetype)
+% (for plain .md .lpdoc filetype, see plain_doc_cmd/4)
 cmd_type(title(d)) :- !.
+cmd_type(subtitle(d)) :- !.
+cmd_type(subtitle_extra(d)) :- !.
+% Document author from \author in markdown (rather than @author mention)
+cmd_type(docauthor(d)) :- !.
 %
 % ** Semi-private commamnds **
 %  Those are required just parsing bibrefs resolved with
@@ -240,6 +244,14 @@ cmd_type(newblock(s)) :- !.
 %
 % ** Extensible commands ** (from doc_module)
 cmd_type(Cmd) :- doc_cmd_type(Cmd).
+
+:- export(plain_doc_cmd/4).
+% Cmd stands for :- doc(Id, R) in the text of a plain file, where it is
+% written as Name (see preproc_doctree/2 in autodoc.pl)
+plain_doc_cmd(title(R), title, R, '@title').
+plain_doc_cmd(subtitle(R), subtitle, R, '@subtitle').
+plain_doc_cmd(subtitle_extra(R), subtitle_extra, R, '@subtitle_extra').
+plain_doc_cmd(docauthor(R), author, R, '\\author').
 
 :- export(font_size/1).
 % LaTeX's font sizes, from the smallest to the largest
@@ -1165,6 +1177,13 @@ rewrite_cmd(X, _DocSt, R) :- placing_cmd(X, _), !, R = [].
 rewrite_cmd(column(_), _DocSt, R) :- !,
     autodoc_message(warning,
       "Ignoring @column outside @begin{columns}", []),
+    R = [].
+% Not in the text of a plain file, where preproc_doctree/2 (in
+% autodoc.pl) takes these out
+rewrite_cmd(Cmd, _DocSt, R) :- plain_doc_cmd(Cmd, Id, _, Name), !,
+    autodoc_message(warning,
+      "Ignoring ~w, which declares the ~w only in a .md or .lpdoc file",
+      [Name, Id]),
     R = [].
 rewrite_cmd(env_(Size, X), _DocSt, R) :- font_size(Size), !,
     R = fontsize(Size, block, X).

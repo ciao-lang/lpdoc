@@ -544,6 +544,10 @@ get_doc(Id, MessageType, DocSt, Value) :-
 get_doc_(Id, single, _ValueType, _MessageType, _DocSt, Value) :-
     current_fact(custom_doc(Id, Value0)), !,
     Value = Value0.
+get_doc_(Id, multiple, _ValueType, _MessageType, _DocSt, Values) :-
+    findall(Value, current_fact(custom_doc(Id, Value)), Values),
+    Values \== [],
+    !.
 get_doc_(Id, single, ValueType, _MessageType, DocSt, Value) :-
     get_docdecl(Id, RContent, Dict, Loc),
     !,
