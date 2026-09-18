@@ -20,7 +20,8 @@
     clause_read/7,
     assertion_read/9,
     assertion_body/7,
-    get_code_and_related_assertions_opts/6
+    get_code_and_related_assertions_opts/6,
+    ensure_docdecls/1
    ]).
 :- use_module(library(compiler/c_itf)).
 :- use_module(library(assertions/assertions_props),
@@ -683,6 +684,7 @@ get_ext_doc(Base, F/A, DocSt, Head, Doc) :-
     process_content(docstr, DocSt, Dict, Loc, RContent, Doc).
 
 ext_docdecl(Base, Id, Field, Dict, Loc) :-
+    ensure_docdecls(Base),
     clause_read(Base, 0, doc(Id, Field0), Dict0, S, LB, LE),
     ( extract_varnames(Field0, Field1, Dict1) ->
         Field = Field1,
