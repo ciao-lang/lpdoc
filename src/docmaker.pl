@@ -229,6 +229,12 @@ autodoc_check_doc :-
 :- entry 'fsmemo.stamp'(Action, _) : ground(Action).
 :- entry 'fsmemo.reuse'(Action) : ground(Action).
 
+% The fsmemo hooks are multifile, and each of their clauses is for a
+% single action, the functor of its first argument: this keeps them
+% indexed, and leaves the other actions to other fsmemo clients. So
+% every action below has its own clause for each hook, which calls the
+% definitions that follow.
+
 % Where fsmemo records that a task ran and produced the same contents
 % as the ones its target already had. Normally that file would go
 % beside the target, but some targets are files we publish (e.g., the
@@ -237,36 +243,32 @@ autodoc_check_doc :-
 % would litter those and survive cleaning, which only knows the
 % extensions it generates. Thus, they belong instead with the rest of
 % the build state, in the cache directory.
-'fsmemo.stamp'(Action, Stamp) :-
+action_stamp(Action, Stamp) :-
     action_cache_file(Action, '.fsmemo-run', Stamp).
 
 % The errors, warnings, and notes that a task reports are kept in the
 % cache, so that they can be reported again even if a result is reused
 % instead of recomputed (which otherwise would be silent). The file
 % exists only if the last run reported something.
-'fsmemo.run'(Action) :-
+msglogged_action(Action, Goal) :-
     action_cache_file(Action, '.msgs', File),
     del_file_nofail(File),
     begin_message_log,
-    once_port_reify(run_action(Action), Port),
+    once_port_reify(Goal, Port),
     end_message_log(Msgs),
     ( Msgs = [] -> true
     ; save_messages(File, Msgs)
     ),
     port_call(Port).
 
-'fsmemo.reuse'(Action) :-
+msglogged_reuse(Action, Text, Args) :-
     ( \+ setting_value(pending_messages, no),
       action_cache_file(Action, '.msgs', File),
       file_exists(File) ->
         restore_messages(File, Msgs),
-        reused_text(Action, Text, Args),
         report_messages(Msgs, Text, Args)
     ; true
     ).
-
-:- discontiguous run_action/1.
-:- discontiguous reused_text/3.
 
 % Every task carries its backend as first argument, which is what says
 % which cache directory to use; the target's name, extension included,
@@ -292,11 +294,13 @@ action_cache_file(Action, Ext, File) :-
     add_settings_dep(AbsFile, Deps0),
     source_deps(Backend, Name, SrcDeps),
     append(SrcDeps, Deps0, Deps).
-run_action(gen_doctree(Backend, Spec)) :- !,
+'fsmemo.run'(A) :- A = gen_doctree(Backend, Spec), !,
     % autodoc_message(simple, "Generating doctree for ~w",[Spec]),
-    timed(doctree, Spec, gen_doctree(Backend, Spec)).
-reused_text(gen_doctree(Backend, Spec),
-            "Reusing ~w documentation for ~w", [Backend, Spec]).
+    msglogged_action(A, timed(doctree, Spec, gen_doctree(Backend, Spec))).
+'fsmemo.reuse'(A) :- A = gen_doctree(Backend, Spec), !,
+    msglogged_reuse(A, "Reusing ~w documentation for ~w", [Backend, Spec]).
+'fsmemo.stamp'(A, Stamp) :- A = gen_doctree(_, _), !,
+    action_stamp(A, Stamp).
 
 gen_doctree(Backend, FileBase) :-
     query_source(FileBase, FileAbs), % TODO: only for FileExt; simplify?
@@ -460,10 +464,14 @@ drop_subtarget(Name, Backend, Subtarget) :-
     get_mainmod_spec(Spec),
     components_target(Backend,dr,FdrComps),
     Deps = [gen_doctree(Backend,Spec)|FdrComps].
-run_action(compute_grefs(Backend)) :- !,
-    autodoc_message(verbose, "Computing globally resolved references"),
-    timed(grefs, Backend, compute_grefs(Backend)).
-reused_text(compute_grefs(_), "Reusing globally resolved references", []).
+'fsmemo.run'(A) :- A = compute_grefs(Backend), !,
+    msglogged_action(A,
+        ( autodoc_message(verbose, "Computing globally resolved references"),
+          timed(grefs, Backend, compute_grefs(Backend)) )).
+'fsmemo.reuse'(A) :- A = compute_grefs(_), !,
+    msglogged_reuse(A, "Reusing globally resolved references", []).
+'fsmemo.stamp'(A, Stamp) :- A = compute_grefs(_), !,
+    action_stamp(A, Stamp).
 
 compute_grefs(Backend) :-
     Mod = ~get_mainmod,
@@ -480,12 +488,14 @@ compute_grefs(Backend) :-
 'fsmemo.deps'(translate_doctree(Backend,Spec),Deps) :- !,
     Deps = [gen_doctree(Backend,Spec),compute_grefs(Backend),
             compute_refs_digest(Backend)].
-run_action(translate_doctree(Backend,Spec)) :- !,
+'fsmemo.run'(A) :- A = translate_doctree(Backend, Spec), !,
     % autodoc_message(simple, "Translating doctree for ~w",[Spec]),
-    timed(translate, Spec, translate_doctree(Backend,Spec)).
-reused_text(translate_doctree(Backend, Spec),
-            "Reusing ~w backend output for ~w", [Backend, Name]) :-
-    path_basename(Spec, Name).
+    msglogged_action(A, timed(translate, Spec, translate_doctree(Backend,Spec))).
+'fsmemo.reuse'(A) :- A = translate_doctree(Backend, Spec), !,
+    path_basename(Spec, Name),
+    msglogged_reuse(A, "Reusing ~w backend output for ~w", [Backend, Name]).
+'fsmemo.stamp'(A, Stamp) :- A = translate_doctree(_, _), !,
+    action_stamp(A, Stamp).
 
 translate_doctree(Backend, FileBase) :-
     path_basename(FileBase, Base),
@@ -547,11 +557,14 @@ existing_files([F|Fs], Gs) :-
     get_mainmod_spec(Spec),
     components_target(Backend,dr,FdrComps),
     Deps = [gen_doctree(Backend,Spec)|FdrComps].
-run_action(compute_refs_digest(Backend)) :- !,
-    autodoc_message(verbose, "Collecting the references of all the files"),
-    timed(refs_digest, Backend, compute_refs_digest(Backend)).
-reused_text(compute_refs_digest(_),
-            "Reusing the references of all the files", []).
+'fsmemo.run'(A) :- A = compute_refs_digest(Backend), !,
+    msglogged_action(A,
+        ( autodoc_message(verbose, "Collecting the references of all the files"),
+          timed(refs_digest, Backend, compute_refs_digest(Backend)) )).
+'fsmemo.reuse'(A) :- A = compute_refs_digest(_), !,
+    msglogged_reuse(A, "Reusing the references of all the files", []).
+'fsmemo.stamp'(A, Stamp) :- A = compute_refs_digest(_), !,
+    action_stamp(A, Stamp).
 
 compute_refs_digest(Backend) :-
     get_mainmod(Mod),
@@ -601,10 +614,14 @@ write_refs_files([File|Files], OS) :-
     get_mainmod_spec(Spec),
     components_target(Backend,cr,FcrComps),
     Deps = [translate_doctree(Backend,Spec)|FcrComps].
-run_action(autodoc_finish(Backend)) :- !,
-    autodoc_message(verbose, "Post-processing the document"),
-    timed(finish, Backend, autodoc_finish(Backend)).
-reused_text(autodoc_finish(_), "Reusing the post-processed document", []).
+'fsmemo.run'(A) :- A = autodoc_finish(Backend), !,
+    msglogged_action(A,
+        ( autodoc_message(verbose, "Post-processing the document"),
+          timed(finish, Backend, autodoc_finish(Backend)) )).
+'fsmemo.reuse'(A) :- A = autodoc_finish(_), !,
+    msglogged_reuse(A, "Reusing the post-processed document", []).
+'fsmemo.stamp'(A, Stamp) :- A = autodoc_finish(_), !,
+    action_stamp(A, Stamp).
 
 % ---------------------------------------------------------------------------
 % (extra) Alternative final results (e.g. PDF, PS, etc.)
@@ -622,11 +639,14 @@ reused_text(autodoc_finish(_), "Reusing the post-processed document", []).
     get_mainmod_spec(Spec),
     components_target(Backend,cr,FcrComps),
     Deps = [autodoc_finish(Backend),translate_doctree(Backend,Spec)|FcrComps].
-run_action(autodoc_gen_alternative(Backend,Alt)) :- !,
-    autodoc_message(verbose, "Generating document in ~w format",[Alt]),
-    timed(alt(Alt), Backend, autodoc_gen_alternative(Backend,Alt)).
-reused_text(autodoc_gen_alternative(_, Alt),
-            "Reusing document in ~w format", [Alt]).
+'fsmemo.run'(A) :- A = autodoc_gen_alternative(Backend, Alt), !,
+    msglogged_action(A,
+        ( autodoc_message(verbose, "Generating document in ~w format",[Alt]),
+          timed(alt(Alt), Backend, autodoc_gen_alternative(Backend,Alt)) )).
+'fsmemo.reuse'(A) :- A = autodoc_gen_alternative(_, Alt), !,
+    msglogged_reuse(A, "Reusing document in ~w format", [Alt]).
+'fsmemo.stamp'(A, Stamp) :- A = autodoc_gen_alternative(_, _), !,
+    action_stamp(A, Stamp).
 
 % ---------------------------------------------------------------------------
 
