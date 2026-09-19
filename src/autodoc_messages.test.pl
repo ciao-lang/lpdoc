@@ -11,8 +11,11 @@
 
 :- use_module(lpdoc(autodoc_messages)).
 :- use_module(library(terms_check), [variant/2]).
-:- use_module(library(operators), [op/3]).
-:- use_module(library(system), [mktemp_in_tmp/2, delete_file/1]).
+:- use_module(library(operators), [op/3, current_op/3]).
+:- use_module(library(lists), [member/2]).
+:- use_module(library(system), [mktemp_in_tmp/2]).
+:- use_module(library(system_extra), [del_file_nofail/1]).
+:- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
 
 % ---------------------------------------------------------------------------
 
@@ -22,11 +25,22 @@
 
 read_back(Msgs) :-
     mktemp_in_tmp('autodoc_messagesXXXXXX', File),
+    % (only its infix definition is changed below)
+    ( member(Type, [xfx, xfy, yfx]), current_op(Precedence, Type, ==>) ->
+        true
+    ; Precedence = 0,
+      Type = xfx
+    ),
+    once_port_reify(read_back_(File, Msgs), Port),
+    op(Precedence, Type, ==>), % (also when saving failed)
+    del_file_nofail(File),
+    port_call(Port).
+
+read_back_(File, Msgs) :-
     op(700, xfx, ==>),
     save_messages(File, Msgs),
     op(0, xfx, ==>),
     restore_messages(File, Msgs2),
-    delete_file(File),
     variant(Msgs, Msgs2).
 
 :- test read_back(Msgs) : (
