@@ -199,14 +199,14 @@ note_message(error) :- !,
     asserta_fact(error_count_(N)).
 note_message(_).
 
-:- pred reset_error_count # "Forget any errors counted so far.".
 :- export(reset_error_count/0).
+:- pred reset_error_count # "Forget any errors counted so far.".
 reset_error_count :-
     retractall_fact(error_count_(_)).
 
+:- export(error_count/1).
 :- pred error_count(N) => int # "@var{N} is the number of error
    messages reported since the last @pred{reset_error_count/0}.".
-:- export(error_count/1).
 error_count(N) :-
     ( error_count_(N0) -> N = N0 ; N = 0 ).
 
@@ -220,16 +220,16 @@ error_count(N) :-
 :- data logging_/0.
 :- data logged_/1. % logged_(message(Type, Loc, Text, ArgList, Module))
 
+:- export(begin_message_log/0).
 :- pred begin_message_log # "Start keeping the errors, warnings, and
    notes reported.".
-:- export(begin_message_log/0).
 begin_message_log :-
     retractall_fact(logged_(_)),
     ( logging_ -> true ; assertz_fact(logging_) ).
 
+:- export(end_message_log/1).
 :- pred end_message_log(Msgs) # "Stop keeping messages. @var{Msgs} are
    the ones reported since @pred{begin_message_log/0}, in order.".
-:- export(end_message_log/1).
 end_message_log(Msgs) :-
     retractall_fact(logging_),
     findall(M, retract_fact(logged_(M)), Msgs).
@@ -244,13 +244,13 @@ kept_message_type(error).
 kept_message_type(warning).
 kept_message_type(note).
 
+:- export(report_messages/3).
 :- pred report_messages(Msgs, Text, ArgList) : list * string * list
    # "Report again the messages @var{Msgs} kept by
    @pred{end_message_log/1}, as if they were new. If any of them is to
    be shown, they are preceded by the progress message @var{Text}
    followed by what is pending, e.g., @tt{; pending errors and
    warnings:}.".
-:- export(report_messages/3).
 report_messages(Msgs, Text, A) :-
     shown_types([error, warning, note], Msgs, Types),
     ( Types = [] -> true
@@ -289,9 +289,9 @@ report_messages_([message(Type, Loc, Message, A, Module)|Msgs]) :-
     report_message(Type, Loc, Message, A, Module),
     report_messages_(Msgs).
 
+:- export(save_messages/2).
 :- pred save_messages(File, Msgs) # "Write the messages @var{Msgs}
    kept by @pred{end_message_log/1} to @var{File}.".
-:- export(save_messages/2).
 save_messages(File, Msgs) :-
     open(File, write, S),
     push_prolog_flag(write_strings, on),
@@ -308,9 +308,9 @@ write_messages([M|Ms], S) :-
     nl(S),
     write_messages(Ms, S).
 
+:- export(restore_messages/2).
 :- pred restore_messages(File, Msgs) # "@var{Msgs} are the messages
    written to @var{File} by @pred{save_messages/2}.".
-:- export(restore_messages/2).
 restore_messages(File, Msgs) :-
     open(File, read, S),
     once_port_reify(read_messages(S, Msgs), Port),

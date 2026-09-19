@@ -223,11 +223,13 @@ autodoc_check_doc :-
 % 1) Doctree and references from each source
 
 % TODO: Needed because the predicates are called as higher-order calls.
+% TODO: check that ground is correct in all cases!
 :- entry 'fsmemo.key'(Action, _) : ground(Action).
 :- entry 'fsmemo.deps'(Action, _) : ground(Action).
 :- entry 'fsmemo.run'(Action) : ground(Action).
 :- entry 'fsmemo.stamp'(Action, _) : ground(Action).
 :- entry 'fsmemo.reuse'(Action) : ground(Action).
+:- entry 'fsmemo.extra_targets'(Action, _) : ground(Action).
 
 % The fsmemo hooks are multifile, and each of their clauses is for a
 % single action, the functor of its first argument: this keeps them
@@ -250,6 +252,7 @@ action_stamp(Action, Stamp) :-
 % cache, so that they can be reported again even if a result is reused
 % instead of recomputed (which otherwise would be silent). The file
 % exists only if the last run reported something.
+:- meta_predicate msglogged_action(?, goal).
 msglogged_action(Action, Goal) :-
     action_cache_file(Action, '.msgs', File),
     del_file_nofail(File),
