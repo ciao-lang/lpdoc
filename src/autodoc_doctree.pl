@@ -129,6 +129,10 @@ cmd_type(pause(s)) :- !.
 % (no argument; write @slides, conventionally right after the title).
 % Like @pause it means nothing outside html, and is dropped there.
 cmd_type(slides(s)) :- !.
+% Ends the parse at the current point: whatever follows in the file is
+% not read, as after LaTeX's \\end{document}.  Useful while a document
+% is being developed, to keep material in the file without rendering it
+cmd_type(stop(s)) :- !.
 cmd_type(iso(s)) :- !.
 cmd_type('`'(s)) :- !.
 cmd_type(''''(s)) :- !.

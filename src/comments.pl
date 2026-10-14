@@ -1229,6 +1229,13 @@ escapeseq --> "@{"
    command, so every step of a slide is visible at once, which is also
    what the @tt{no_pauses} option does for html.
 
+   @item{@tt{@@stop}} @cindex{@@stop command} makes processing stop at
+   the point it appears so that the rest of the document is
+   ignored. Not needed in general (i.e., an @tt{@@stop} is not needed
+   at the end of documents) but can be useful during develoment or to
+   place unused material after this command. See also the
+   @tt{@@comment} command.
+
    @end{description}
 
    @item @bf{Indexing commands:} 

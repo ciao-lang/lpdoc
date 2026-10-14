@@ -123,7 +123,7 @@ environment_mode('displaymath', mathtext).
 % command arguments.
 environment_mode('html', verb).
 
-transition(stop, _DocSt, _Stack0, _Verb, []) --> [].
+transition(stop, _DocSt, _Stack0, _Verb, []) --> skip_rest.
 transition(State0, DocSt, Stack0, Verb0, Rs) -->
     ( { State0 = push_env(Env) } ->
         { environment_mode(Env, Verb1) -> true
@@ -151,6 +151,12 @@ transition(State0, DocSt, Stack0, Verb0, Rs) -->
         ( pick_blank(Blank), { Blank = normal } -> [] ; [] ), % ignore spaces
         transition(read, DocSt, Stack0, Verb0, Rs)
     ).
+
+% Whatever is left of the input.  At the end of a docstring there is nothing
+% left; after @stop the rest of the document is deliberately not read, and the
+% parse must still consume it, since parse_docstring__1 asks for all of it.
+skip_rest([], []).
+skip_rest([_|Xs], Ys) :- skip_rest(Xs, Ys).
 
 input_transition(Token, Stack, State, Rs, Rs0) :-
     ( Token = comment(_) ->
@@ -192,6 +198,17 @@ input_transition(Token, Stack, State, Rs, Rs0) :-
           State = pop_env, Rs = Rs0
         )
     ; begin_env(Token, EnvB) -> State = push_env(EnvB), Rs = Rs0
+    ; Token = stop(_) ->
+        % @stop: the rest of the input is not read (see cmd_type/1).  Like
+        % end_of_input_ it closes the environments that are still open, one
+        % per round, but it does not report them: a document cut short at
+        % @stop is cut on purpose, and what it leaves open is not an error.
+        ( Stack = empty ->
+            State = stop, Rs = Rs0
+        ; Stack = envstack(_Env,_,ContState,_,_,_),
+          ContState = gotinput(Token),
+          State = pop_env, Rs = Rs0
+        )
     ; Token = err(Error) -> send_signal(Error), State = read, Rs = Rs0
     ; string_token(Token) -> State = read, Rs = [Token|Rs0]
     ; % Command tokens
