@@ -976,6 +976,9 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
 .lpdoc-runnable-status-unknown {
     color: #ffa162;
 }
+.lpdoc-runnable-status-load {
+  /* inherits fgdim */
+}
 .comint-echo {
     font-size: 14px;
     font-family: -apple-system,Helvetica,Arial,sans-serif;
