@@ -746,7 +746,7 @@ class SlideShow {
   // have no cost for documents that do not use @pause.
   //
   // The markers are not always children of the slide: a @pause written inside
-  // a list item is emitted inside its <li>, which is what a deck wants when it
+  // a list item is emitted inside its <li>, which is what a deck needs when it
   // reveals the sub-items of a bullet one at a time (writing the marker at the
   // top level instead would end the list, and the sub-items would reopen a new
   // one and lose their nesting). So the walk below goes into any element that
@@ -846,7 +846,21 @@ class SlideShow {
         slides[i].classList.add('lpdoc-slide-hide');
       }
     }
+    this.#show_slide_number(n, slides.length);
     this.#set_reveal(slides[n], revealed ? this.#reveal_steps(slides[n]).length : 0);
+  }
+
+  // The slide's number, in a corner, so that a slide can be located
+  // in a PDF or printed version of the same deck. The count includes
+  // the cover, which is page 1.
+  #show_slide_number(n, total) {
+    let el = this.base_el.querySelector(':scope > .lpdoc-slideno');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'lpdoc-slideno';
+      this.base_el.appendChild(el);
+    }
+    el.textContent = (n + 1) + ' / ' + total;
   }
 
   update_dimensions() {

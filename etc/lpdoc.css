@@ -1442,6 +1442,24 @@ div.dropdown-content a:hover {
   visibility: hidden;
 }
 
+
+/* The number of the slide on screen, in the bottom corner: it matches the
+   page number of the same deck in print (the cover is 1). Only in slide
+   mode, and not on paper, sinde there pages are already numbered. */
+.lpdoc-slideno { display: none; }
+.lpdoc-slide-mode .lpdoc-slideno {
+    display: block;
+    position: fixed;
+    right: 14px;
+    bottom: 10px;
+    font-size: 13px;
+    color: var(--fgdim);
+    user-select: none;
+    pointer-events: none;
+}
+@media print {
+    .lpdoc-slide-mode .lpdoc-slideno { display: none; }
+}
 /* TeX source of a formula, shown when no MathJax is available (see
    using_mathjax/1 in autodoc_html_assets.pl). Marked so that it does not
    read as ordinary code: this is something meant to be typeset that
