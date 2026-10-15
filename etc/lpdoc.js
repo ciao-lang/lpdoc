@@ -1,13 +1,13 @@
 /*
  * LPdoc UI basic elements
  *
- * (c) 2018-2024 The Ciao Development Team
+ * (c) 2018-2026 The Ciao Development Team
  * 
- * This is a JavaScript support library for LPdoc HTML backend and
+ * This is a JavaScript support library for the LPdoc HTML backend and
  * Ciao playgrounds.
  *
  * NOTE: Keep this library as simple as possible so that documents
- * loads quickly.
+ * load quickly.
  */
 
 /* =========================================================================== */
@@ -740,10 +740,17 @@ class SlideShow {
 
   // ---- incremental reveal (@pause) ----------------------------------------
   // A slide is split into reveal steps by its <div class="lpdoc-pause">
-  // children (emitted by the @pause command): whatever comes before the first
+  // markers (emitted by the @pause command): whatever comes before the first
   // marker is always visible, and each marker starts a group shown one key
   // press later. A slide with no markers keeps the plain behavior, so we 
   // have no cost for documents that do not use @pause.
+  //
+  // The markers are not always children of the slide: a @pause written inside
+  // a list item is emitted inside its <li>, which is what a deck wants when it
+  // reveals the sub-items of a bullet one at a time (writing the marker at the
+  // top level instead would end the list, and the sub-items would reopen a new
+  // one and lose their nesting). So the walk below goes into any element that
+  // holds a marker, and takes everything else as a unit.
 
   // The step groups of `slide`, computed once and cached on the element.
   //
@@ -756,30 +763,51 @@ class SlideShow {
   #reveal_steps(slide) {
     if (!slide) return [];
     if (!slide._lpdoc_steps) {
-      let steps = [];
-      let cur = null;
-      for (const node of [...slide.childNodes]) {
-        if (node.nodeType === Node.ELEMENT_NODE &&
-            node.classList.contains('lpdoc-pause')) {
-          cur = []; steps.push(cur);
-          continue;
-        }
-        if (cur === null) continue; // before any marker: always visible
-        if (node.nodeType === Node.TEXT_NODE) {
-          if (!/\S/.test(node.textContent)) continue; // just layout whitespace
-          let span = document.createElement('span');
-          node.replaceWith(span);
-          span.appendChild(node);
-          cur.push(span);
-        } else if (node.nodeType === Node.ELEMENT_NODE) {
-          // The footer is slide decoration rather than content: it stays put.
-          if (node.classList.contains('lpdoc-footer')) continue;
-          cur.push(node);
-        }
-      }
-      slide._lpdoc_steps = steps;
+      let st = { steps: [], cur: null };
+      this.#collect_steps(slide, st);
+      slide._lpdoc_steps = st.steps;
     }
     return slide._lpdoc_steps;
+  }
+
+  // Walk `node` in document order, adding each piece of content to the group
+  // that the last marker opened. An element that *contains* a marker is
+  // descended into rather than taken whole, so that what precedes the marker
+  // inside it stays visible; everything after a marker, within that element
+  // and then among the siblings that follow it, lands in the marker's group.
+  #collect_steps(node, st) {
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === Node.ELEMENT_NODE &&
+          child.classList.contains('lpdoc-pause')) {
+        st.cur = []; st.steps.push(st.cur);
+        continue;
+      }
+      if (child.nodeType === Node.ELEMENT_NODE && child.querySelector &&
+          child.querySelector('.lpdoc-pause')) {
+        // The element belongs to the group we came in with -- hiding
+        // only its contents would leave, say, a dangling <li> drawing
+        // its bullet with nothing next to it -- and it is *also*
+        // walked into, so the part of it that follows the marker
+        // joins a later group. Both hold at once: showing a group
+        // only removes this element's own class, and whatever inside
+        // it belongs to a later group still carries its own.
+        if (st.cur !== null) st.cur.push(child);
+        this.#collect_steps(child, st);
+        continue;
+      }
+      if (st.cur === null) continue; // before any marker: always visible
+      if (child.nodeType === Node.TEXT_NODE) {
+        if (!/\S/.test(child.textContent)) continue; // just layout whitespace
+        let span = document.createElement('span');
+        child.replaceWith(span);
+        span.appendChild(child);
+        st.cur.push(span);
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        // The footer is slide decoration rather than content: it stays put.
+        if (child.classList.contains('lpdoc-footer')) continue;
+        st.cur.push(child);
+      }
+    }
   }
 
   // Show the first `shown` groups of `slide` and hide the rest. Hiding is by
