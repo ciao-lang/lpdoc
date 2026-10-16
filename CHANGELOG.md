@@ -1,12 +1,6 @@
 # Changelog
 
-## [Unreleased]
-
-@begin{alert}
-TODO: changes since 5.0.0.
-@end{alert}
-
-## [5.0.0] - 2026-09-16
+## [5.0.0] - Unreleased
 
 ### Added
 
@@ -67,6 +61,14 @@ TODO: changes since 5.0.0.
    generation step.
  - `mathjax_url` setting and bundle flag, to choose where MathJax is
    loaded from (a CDN by default, or a local copy).
+ - Code block attributes: the language of a code block can be followed
+   by attributes in braces, as in `ciao @{runnable@}` (a syntax also
+   used by, e.g., pandoc), and `@@includecode@{Lang@}@{Attrs@}@{File@}`
+   includes a file as such a block. In html, blocks with attributes are
+   dynamic (class `lpdoc-codeblock-dynamic`): e.g., runnable in the
+   playground or, with `js @{exec@}`, executed when the page is loaded.
+ - Documented more ALD tricks: dynamic previews (whose options must be
+   JSON) and using MathJax.
 
 ### Improved
 
@@ -89,6 +91,8 @@ TODO: changes since 5.0.0.
  - Manual documents all these recent improvements, as well as the exit
    status and how to write runnable code blocks in lpdoc markup
    (`@@codeblock`, `@@includecode`).
+ - Printed slides keep their colors, also when printed from the
+   presentation mode of the playground.
 
 ### Changed
 
@@ -103,6 +107,12 @@ TODO: changes since 5.0.0.
    has to be written with the name immediately followed by `(` (quoted
    if needed, e.g., for an operator), so that ordinary text followed by
    `:` is not taken as one.
+ - Runnable code blocks are marked with `ciao @{runnable@}` (the old
+   `ciao_runnable` is still accepted, but deprecated), and JavaScript
+   code to be run when the page is loaded is written as a `js @{exec@}`
+   code block (instead of within `jseval` markers).
+ - Removed the `allow_runnable` setting: the support for runnable code
+   blocks is loaded whenever a document contains them.
 
 ### Fixed
 
@@ -126,36 +136,18 @@ TODO: changes since 5.0.0.
  - `@@image` with an empty width or height.
  - Manual: the names of the focus directives of runnable code blocks,
    and the image formats accepted by `@@image`.
+ - Missing CSS for some code faces.
 
-## [4.0.0] - 2025-10-01
+## [4.0.0] - 2025-6-21
 
 ### Added
 
- - Code block attributes: the language of a code block can be followed
-   by attributes in braces, as in `ciao @{runnable@}` (a syntax also
-   used by, e.g., pandoc), and `@@includecode@{Lang@}@{Attrs@}@{File@}`
-   includes a file as such a block. In html, blocks with attributes are
-   dynamic (class `lpdoc-codeblock-dynamic`): e.g., runnable in the
-   playground or, with `js @{exec@}`, executed when the page is loaded.
  - Example active logic documents (`min_ald.md`, `puzzle_ald.md`,
    `slides_fairsr.md`), also available from the examples menu of the
    playground.
- - Documented more ALD tricks: dynamic previews (whose options must be
-   JSON) and using MathJax.
-
-### Changed
-
- - Runnable code blocks are marked with `ciao @{runnable@}` (the old
-   `ciao_runnable` is still accepted, but deprecated), and JavaScript
-   code to be run when the page is loaded is written as a `js @{exec@}`
-   code block (instead of within `jseval` markers).
- - Removed the `allow_runnable` setting: the support for runnable code
-   blocks is loaded whenever a document contains them.
 
 ### Improved
 
- - Printed slides keep their colors, also when printed from the
-   presentation mode of the playground.
  - Improved the documentation of runnable code blocks, and updated the
    slides and puzzle examples.
 
@@ -163,7 +155,6 @@ TODO: changes since 5.0.0.
 
  - Slide mode is no longer set up for pages with the website layout.
  - Drop-down menus with many entries.
- - Missing CSS for some code faces.
  - The internal `call_in_module/2` no longer appears in the
    documentation.
 
