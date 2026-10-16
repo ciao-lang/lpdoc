@@ -517,6 +517,7 @@ class SlideShow {
     this.base_el.classList.remove('lpdoc-slide-scroll');
     this.add_slide_button();
     this.add_slide_bindings();
+    this.add_url_bindings();
   }
 
   /** Patch the lpdoc document at base_el for slide mode */
@@ -653,6 +654,7 @@ class SlideShow {
       // Disable slide container scaling
       let div = this.base_el.getElementsByClassName("lpdoc-main")[0];
       div.style.removeProperty('zoom');
+      this.#update_url();
     }
     this.update_dimensions();
   }
@@ -848,6 +850,73 @@ class SlideShow {
     }
     this.#show_slide_number(n, slides.length);
     this.#set_reveal(slides[n], revealed ? this.#reveal_steps(slides[n]).length : 0);
+    this.#update_url();
+  }
+
+  // ---- the slide in the URL -----------------------------------------------
+  // In slide mode the fragment of the URL says which slide is shown, as
+  // `#page=N` (numbered as by #show_slide_number, and as in a PDF viewer),
+  // so that a reload comes back to it and links can point to a slide. A
+  // fragment that names an element (e.g., a section) points to the slide
+  // that holds it. Only when the document is the whole page (the URL of,
+  // e.g., the playground is not ours), and only fragments of these two
+  // kinds are replaced, since a document may keep other state there.
+
+  #owns_url() {
+    return this.base_el === document.body;
+  }
+  #url_frag() {
+    const frag = window.location.hash.substring(1);
+    try { return decodeURIComponent(frag); } catch (e) { return frag; }
+  }
+  #is_page_frag(frag) {
+    return /^page=\d+$/.test(frag);
+  }
+  // The slide the fragment points to (unbounded for `page=N`), or null
+  #url_slide() {
+    const frag = this.#url_frag();
+    if (frag === '') return null;
+    if (this.#is_page_frag(frag)) return Math.max(0, parseInt(frag.substring(5)) - 1);
+    const slide = document.getElementById(frag)?.closest('.lpdoc-slide');
+    if (!slide) return null;
+    return Array.prototype.indexOf.call(this.#slide_els(), slide);
+  }
+
+  // Make the URL say what is shown, without a new history entry (so that
+  // going back leaves the deck instead of stepping through it)
+  #update_url() {
+    if (!this.#owns_url()) return;
+    const frag = this.#url_frag();
+    if (frag !== '' && !this.#is_page_frag(frag) && document.getElementById(frag) === null) return;
+    if (this.enabled) {
+      const page = 'page=' + (this.curr_slide + 1);
+      const names_it = frag !== '' && !this.#is_page_frag(frag) && this.#url_slide() === this.curr_slide;
+      if (frag !== page && !names_it) history.replaceState(history.state, '', '#' + page);
+    } else if (this.#is_page_frag(frag)) {
+      history.replaceState(history.state, '', window.location.pathname + window.location.search);
+    }
+  }
+
+  // Show the slide that the URL points to. A `page=N` fragment enters slide
+  // mode; one naming an element only moves to its slide in slide mode, or
+  // with `start`, which enters slide mode in any case (see @slides).
+  follow_url(start) {
+    const n = this.#owns_url() ? this.#url_slide() : null;
+    const page = n !== null && this.#is_page_frag(this.#url_frag());
+    if (n !== null && (start || page || this.enabled)) {
+      this.curr_slide = Math.max(0, Math.min(n, this.get_num_slides() - 1));
+      if (this.enabled) {
+        this.set_visible_slide(this.curr_slide);
+        this.update_dimensions();
+      }
+    }
+    if (start || page) this.set_slide_mode(true);
+  }
+
+  // Links within the document (and going back to them) change the fragment
+  add_url_bindings() {
+    if (!this.#owns_url()) return;
+    window.addEventListener('hashchange', () => { this.follow_url(false); });
   }
 
   // The slide's number, in a corner, so that a slide can be located
@@ -938,10 +1007,11 @@ document.addEventListener("DOMContentLoaded", function() {
   }
   window.main_doc.prepare(document.body);
   // @slides makes the document start in slide mode, rather than leaving
-  // the reader to find the slide button. Only a SlideShow can do this; a
-  // PlainView (e.g., the full playground) has no slide mode.
-  if (window.lpdocCfg?.slides && window.main_doc.set_slide_mode !== undefined) {
-    window.main_doc.set_slide_mode(true);
+  // the reader to find the slide button, and a URL can name a slide. Only
+  // a SlideShow can do this; a PlainView (e.g., the full playground) has
+  // no slide mode.
+  if (window.main_doc.follow_url !== undefined) {
+    window.main_doc.follow_url(!!window.lpdocCfg?.slides);
   }
   // Enable playground if needed
   if (window.lpdocCfg?.mode !== undefined) load_playground();
