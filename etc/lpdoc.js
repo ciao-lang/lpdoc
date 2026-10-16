@@ -850,6 +850,7 @@ class SlideShow {
     }
     this.#show_slide_number(n, slides.length);
     this.#set_reveal(slides[n], revealed ? this.#reveal_steps(slides[n]).length : 0);
+    this.#scroller().scrollTop = 0; // (a slide is shown from its top)
     this.#update_url();
   }
 
@@ -877,9 +878,8 @@ class SlideShow {
     const frag = this.#url_frag();
     if (frag === '') return null;
     if (this.#is_page_frag(frag)) return Math.max(0, parseInt(frag.substring(5)) - 1);
-    const slide = document.getElementById(frag)?.closest('.lpdoc-slide');
-    if (!slide) return null;
-    return Array.prototype.indexOf.call(this.#slide_els(), slide);
+    const el = document.getElementById(frag);
+    return el === null ? null : this.#slide_index(el);
   }
 
   // Make the URL say what is shown, without a new history entry (so that
@@ -919,6 +919,65 @@ class SlideShow {
     window.addEventListener('hashchange', () => { this.follow_url(false); });
   }
 
+  // ---- showing a given part of the document -------------------------------
+
+  // The element whose scrolling moves the document
+  #scroller() {
+    return this.base_el === document.body ? document.scrollingElement : this.base_el;
+  }
+  // Where the document is seen, on the screen
+  #view_rect() {
+    if (this.base_el === document.body) return { top: 0, bottom: window.innerHeight };
+    return this.base_el.getBoundingClientRect();
+  }
+  // Where `node` (an element or text) is on the screen, or null if not shown
+  #node_rect(node) {
+    if (this.enabled && this.#slide_index(node) !== this.curr_slide) return null;
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if (range.getClientRects().length > 0) return range.getBoundingClientRect();
+      }
+      node = node.parentElement; // (e.g., text that is only layout)
+    }
+    if (!node || node.getClientRects().length === 0) return null; // (not rendered)
+    return node.getBoundingClientRect();
+  }
+  // The index of the slide that holds `node`, or null
+  #slide_index(node) {
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    const slide = el?.closest('.lpdoc-slide');
+    if (!slide) return null;
+    const n = Array.prototype.indexOf.call(this.#slide_els(), slide);
+    return n < 0 ? null : n;
+  }
+
+  // Some of `node` can be seen
+  in_view(node) {
+    const r = this.#node_rect(node);
+    if (r === null) return false;
+    const v = this.#view_rect();
+    return r.bottom > v.top && r.top < v.bottom;
+  }
+  // Bring `node` into view (going to its slide in slide mode): a quarter
+  // of the way down, so that what precedes it is seen too
+  show_node(node) {
+    if (this.enabled) {
+      const n = this.#slide_index(node);
+      if (n !== null && n !== this.curr_slide) {
+        this.curr_slide = n;
+        this.set_visible_slide(n);
+        this.update_dimensions();
+      }
+    }
+    if (this.in_view(node)) return;
+    const r = this.#node_rect(node);
+    if (r === null) return;
+    const v = this.#view_rect();
+    this.#scroller().scrollTop += (r.top - v.top) - (v.bottom - v.top) / 4;
+  }
+
   // The slide's number, in a corner, so that a slide can be located
   // in a PDF or printed version of the same deck. The count includes
   // the cover, which is page 1.
@@ -951,10 +1010,12 @@ class SlideShow {
       // const w = 800; // see lpdoc-main width in lpdoc.css
       const w = div.offsetWidth;
       // Compute scale with the whole clientWidth
+      const top = this.#scroller().scrollTop; // (lost while hidden)
       div.style.display = 'none'; // hide to obtain clientWidth without scrollbar
       let scaleValue = this.base_el.clientWidth / w;
       div.style.removeProperty('display'); // unhide
       div.style.zoom = `${scaleValue}`;
+      this.#scroller().scrollTop = top;
     }
   }
   has_focus() {
