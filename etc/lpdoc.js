@@ -953,12 +953,14 @@ class SlideShow {
     return n < 0 ? null : n;
   }
 
-  // Some of `node` can be seen
+  // `node` can be seen whole (or, if it is too tall for that, it fills
+  // at least half of the view)
   in_view(node) {
     const r = this.#node_rect(node);
     if (r === null) return false;
     const v = this.#view_rect();
-    return r.bottom > v.top && r.top < v.bottom;
+    const seen = Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top);
+    return seen >= Math.min(r.bottom - r.top, (v.bottom - v.top) / 2);
   }
   // Bring `node` into view (going to its slide in slide mode): a quarter
   // of the way down, so that what precedes it is seen too
