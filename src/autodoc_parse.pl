@@ -581,6 +581,7 @@ handle_incl_file(Mode, RelFile, DocSt, Verb, RContent) :-
       ; error_protect(find_file(RelFile, File), fail)
       ),
       read_file(File, Content) ->
+        note_included_file(File), % (the document depends on it)
         autodoc_message(verbose, "-> Including file ~w in documentation string", [File]),
         incl_verb(DocSt, Verb, Verb2),
         parse_docstring__1(DocSt, Verb2, Content, RContent),

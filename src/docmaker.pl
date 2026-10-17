@@ -313,6 +313,7 @@ gen_doctree(Backend, FileBase) :-
     ),
     path_basename(FileBase, Name),
     get_autodoc_opts(Backend, Name, Opts),
+    clean_included_files,
     autodoc_gen_doctree(Backend, FileBase, FileExt, Opts, Name),
     ( Backend = nil -> true
     ; path_splitext(FileAbs, SrcBase, _),
@@ -344,7 +345,7 @@ add_settings_dep(SpecF) := ['SOURCE'(SpecF)|Fs] :-
     ).
 
 % ---------------------------------------------------------------------------
-% Keeping dependencies on included files (:- include)
+% Keeping dependencies on included files (:- include, @include, ...)
 %
 % The set of included files is only known once the source has been
 % read, which is too late to be asking for it while the dependencies
@@ -352,6 +353,10 @@ add_settings_dep(SpecF) := ['SOURCE'(SpecF)|Fs] :-
 % doctree is generated and read back on the next run.  There is
 % nothing to be read until a file has been built once, which costs
 % nothing, since it has to be built anyway.
+%
+% Besides the files read as code, the list has those that are included
+% in text (@include, @includecode, @includeverbatim). For a document
+% that is not code, such as a .md file, these are the only cases,
 
 save_source_deps(Backend, Name, SrcBase) :-
     ( read_source_files(SrcBase, Own, Used0), Own = [_|_] ->
@@ -363,12 +368,14 @@ save_source_deps(Backend, Name, SrcBase) :-
         % tree would force rebuilding of every document. This is all
         % controlled by docpath.
         include_under_docpath(Used0, Used),
-        append(Own, Used, Files),
-        absfile_for_subtarget(Name, Backend, sd, File),
-        format_to_string("~q.~n", [Files], Text),
-        string_to_file(Text, File)
-    ; true
-    ).
+        append(Own, Used, Read)
+    ; Read = [] % (not read as code: what was read is some other module)
+    ),
+    included_files(Included),
+    append(Read, Included, Files),
+    absfile_for_subtarget(Name, Backend, sd, File),
+    format_to_string("~q.~n", [Files], Text),
+    string_to_file(Text, File).
 
 include_under_docpath([], []).
 include_under_docpath([F|Fs], Ds) :-
@@ -441,7 +448,8 @@ invalidate_on_opts_change_([Spec|Specs], Backend) :-
     ( catch(query_source(Spec, Src0), _, fail) -> Src = Src0
     ; Src = unknown
     ),
-    format_to_string("~q.~n~q.~n", [Opts, Src], Text),
+    cached_results_version(V),
+    format_to_string("~q.~n~q.~n~q.~n", [Opts, Src, results_version(V)], Text),
     ( file_exists(File),
       file_to_string(File, Text0),
       Text0 == Text ->
@@ -450,6 +458,11 @@ invalidate_on_opts_change_([Spec|Specs], Backend) :-
       string_to_file(Text, File)
     ),
     invalidate_on_opts_change_(Specs, Backend).
+
+% Recorded with the options, so that changing it throws away the
+% results cached by an lpdoc that kept different things with them.
+% 2: the files that the text includes (@include, ...) are dependencies.
+cached_results_version(2).
 
 % What was computed for this file under the previous options.
 drop_cached_results(Name, Backend) :-

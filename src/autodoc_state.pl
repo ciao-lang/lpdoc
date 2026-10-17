@@ -445,7 +445,7 @@ docst_gdata_reset :-
     retractall_fact(docst_gdata(_, _)),
     retractall_fact(gdata_loaded(_, _)).
 
-:- use_module(library(system), [file_exists/1]).
+:- use_module(library(system), [file_exists/1, working_directory/2]).
 
 % ---------------------------------------------------------------------------
 
@@ -826,6 +826,37 @@ read_source_files(Base, Own, Used) :-
 used_source_file(Base, S) :-
     clause_read(UBase, _, _, _, S, _, _),
     \+ UBase == Base.
+
+% ---------------------------------------------------------------------------
+
+:- data included_file/1.
+
+:- export(clean_included_files/0).
+:- pred clean_included_files # "Forgets the files recorded by
+   @pred{note_included_file/1}, before a new document is read.".
+
+clean_included_files :-
+    retractall_fact(included_file(_)).
+
+:- export(note_included_file/1).
+:- pred note_included_file(File) # "Records that the document being
+   read includes @var{File} with a command such as @tt{@@include} or
+   @tt{@@includecode}, so that a change to it changes the document.".
+
+note_included_file(File) :-
+    working_directory(WD, WD),
+    path_concat(WD, File, AbsFile),
+    ( current_fact(included_file(AbsFile)) -> true
+    ; assertz_fact(included_file(AbsFile))
+    ).
+
+:- export(included_files/1).
+:- pred included_files(Files) # "@var{Files} are the files recorded by
+   @pred{note_included_file/1} since @pred{clean_included_files/0}.".
+
+included_files(Files) :-
+    findall(F, current_fact(included_file(F)), Fs),
+    sort(Fs, Files).
 
 :- export(get_first_loc_for_pred/3).
 % TODO: Need to check for loops <- JFMC: old comment, what does it mean?
