@@ -408,6 +408,13 @@ source_deps_([F|Fs], Ds) :-
 % when translating and leave the doctree unchanged, so a dependency on
 % the doctree alone would not detect a change.
 
+invalidate_on_opts_change(all) :- !, % (each of the formats, see gen_actions/2)
+    ( setting_value(docformat, Format),
+      supported_file_format_check(Format),
+      invalidate_on_opts_change(Format),
+      fail
+    ; true
+    ).
 invalidate_on_opts_change(Format) :-
     ( parent_format(Format, ParentFormat),
       format_get_subtarget(ParentFormat, Backend, _Subtarget),
