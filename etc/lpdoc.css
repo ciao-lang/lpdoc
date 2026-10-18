@@ -965,6 +965,15 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
     cursor: pointer;
 }
 
+/* The solution of an exercise, shown on demand below it */
+.lpdoc-runnable-solution-bar {
+    display: flex;
+    gap: 8px;
+}
+.lpdoc-runnable-solution .lpdoc-runnable-editor-container {
+    margin-top: 6px;
+}
+
 .lpdoc-runnable-statusmark {
 }
 .lpdoc-runnable-status-failed {
