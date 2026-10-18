@@ -187,7 +187,19 @@ the mode in which the playground opens it, given as options after
 takes the name, as written, from the file it includes, and by default
 the mode is given by the extension of that name. A file that is not a
 program, such as an @apl{ALD} in a @tt{.md} file, is then shown and
-loaded whole. 
+loaded whole.
+
+Other options say how the playground opened by the link (and by the
+button in @tt{html}) is shown: @tt{layout=} gives the panes, using the
+keys of its layout menu (@tt{E} for the editor, @tt{T} for the
+toplevel, and @tt{P}, @tt{Pt} or @tt{Pw} for the preview, normal, tall
+or wide), @tt{presentation=yes} or @tt{no} says whether it opens in
+presentation mode (done by default for a document), @tt{menus=hidden}
+hides the header and the menus above the editor, and @tt{slides=yes}
+with @tt{page=}@em{N} opens the preview of a document in slide mode,
+at slide @em{N}. For example, the playground opened from `ciao
+@{runnable layout=E,T menus=hidden@}` shows only the editor and the
+toplevel.
 
 @comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
   displayed, offering a simplified version of the playground. It

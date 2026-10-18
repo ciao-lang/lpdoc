@@ -19,7 +19,10 @@
    Besides @tt{runnable}, the attributes of a block can give the name
    of the file its code comes from, @tt{filename=}@em{name}, and/or the
    mode of the playground, @tt{ext=}@em{ext}, as the options of the
-   same names do in @tt{prologrun.sty}. ").
+   same names do in @tt{prologrun.sty}. They can also say how the
+   playground that its link opens is shown, using the fields of the same
+   names of its URL: @tt{layout=}, @tt{presentation=}, @tt{menus=},
+   @tt{slides=} and @tt{page=} (see @pred{pg_code_url/4}).").
 
 :- use_module(library(lists), [member/2, append/3]).
 
@@ -47,10 +50,22 @@ runnable_url_opts(Attr, Opts) :-
     ( attr_value(Ws, "filename", Name) -> Opts = [filename(Name)|Opts0]
     ; Name = "", Opts = Opts0
     ),
-    ( attr_value(Ws, "ext", Ext0) -> dotted_ext(Ext0, Ext), Opts0 = [ext(Ext)]
-    ; name_ext(Name, Ext) -> Opts0 = [ext(Ext)]
-    ; Opts0 = []
-    ).
+    ( attr_value(Ws, "ext", Ext0) -> dotted_ext(Ext0, Ext), Opts0 = [ext(Ext)|Opts1]
+    ; name_ext(Name, Ext) -> Opts0 = [ext(Ext)|Opts1]
+    ; Opts0 = Opts1
+    ),
+    view_opts([layout, presentation, menus, slides, page], Ws, Opts1).
+
+% How the playground is shown
+view_opts([], _, []).
+view_opts([Key|Keys], Ws, Opts) :-
+    atom_codes(Key, KeyS),
+    ( attr_value(Ws, KeyS, Value) ->
+        Opt =.. [Key, Value],
+        Opts = [Opt|Opts0]
+    ; Opts = Opts0
+    ),
+    view_opts(Keys, Ws, Opts0).
 
 :- export(runnable_include_attr/4).
 :- pred runnable_include_attr(Lang, Attr0, File, Attr)

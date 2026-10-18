@@ -60,6 +60,16 @@ runnable_block(Text, Opts, Shown, Load) :-
    => (O = [ext('.md')]) + not_fails
    # "An extension can be given without a name.".
 
+:- test runnable_url_opts(A, O)
+   : (A = "runnable menus=hidden filename=nb.md autoload layout=E,Pw")
+   => (O = [filename("nb.md"), ext('.md'), layout("E,Pw"), menus("hidden")]) + not_fails
+   # "So can how the playground is shown, in the order of its URL.".
+
+:- test runnable_url_opts(A, O)
+   : (A = "runnable presentation=no slides=yes page=2 colour=red")
+   => (O = [presentation("no"), slides("yes"), page("2")]) + not_fails
+   # "Other options are left out.".
+
 :- test runnable_include_attr(L, A0, F, A)
    : (L = "ciao", A0 = "runnable", F = "ex/app.pl")
    => (A = "runnable filename=ex/app.pl") + not_fails
