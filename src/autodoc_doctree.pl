@@ -1587,23 +1587,28 @@ remove_first_nl_str("\n"||S0, S) :- !, S = S0.
 :- export(is_version/1).
 is_version(Version) :- nonvar(Version), Version \== [].
 
-version_format(version(V*SV+P, Y/M/D),
-           V, SV, P, Y, M, D, [], [], [], []).
-version_format(version(V*SV+P, Y/M/D, []),
-           V, SV, P, Y, M, D, [], [], [], []).
-version_format(version(V*SV+P, Y/M/D, H:N*S+Z),
-           V, SV, P, Y, M, D, H,  N,  S,  Z).
+% A version is version(Major*Minor+Patch, Date) or
+% version(Major*Minor+Patch, Date, Time), where Date is Year/Month/Day,
+% unreleased(Desc) (a version not released yet, Desc the description
+% of its source commit, if known) or commit(Desc) (a version without
+% release date, built from the commit Desc), and Time is [] or
+% Hour:Minute*Second+Zone.
 
 :- export(version_patch/2).
-version_patch(V, VPatch) :-
-    version_format(V, _, _, VPatch, _, _, _, _, _, _, _).
+version_patch(Version, Patch) :-
+    ( Version = version(_*_+Patch0, _)
+    ; Version = version(_*_+Patch0, _, _)
+    ),
+    !,
+    Patch = Patch0.
 
 :- export(version_date/2).
 version_date(Version, Date) :-
-    ( version_format(Version, _, _, _, Year, Month, Day, _, _, _, _) ->
-        Date = Year/Month/Day
-    ; fail
-    ).
+    ( Version = version(_, Date0)
+    ; Version = version(_, Date0, _)
+    ),
+    !,
+    Date = Date0.
 
 :- export(version_numstr/2).
 :- pred version_numstr(Version, Str) # "Obtain the string @var{Str}
@@ -1631,7 +1636,13 @@ version_string(Version, Str) :-
     % Format version number
     version_numstr(Version, Sv),
     % Format date/time
-    ( Time = [] ->
+    ( Date = unreleased(Desc) ->
+        ( var(Desc) -> Sd = "(unreleased)"
+        ; format_to_string("(unreleased, ~w)", [Desc], Sd)
+        )
+    ; Date = commit(Desc) ->
+        format_to_string("(~w)", [Desc], Sd)
+    ; Time = [] ->
         format_to_string("(~w)", [Date], Sd)
     ; Time = H:M*S+Z ->
         format_to_string("(~w, ~w:~w:~w ~w)", [Date, H, M, S, Z], Sd)
@@ -1649,10 +1660,19 @@ parse_changelog_version(Vers) -->
     spaces_or_tabs,
     "-",
     spaces_or_tabs,
-    parse_nat(Year), "-", parse_nat(Month), "-", parse_nat(Day),
+    parse_changelog_date(Date),
     spaces_or_tabs,
     !,
-    { Vers = version(Major*Minor+Patch,Year/Month/Day,[]) }.
+    { Vers = version(Major*Minor+Patch,Date,[]) }.
+
+% "Unreleased" is the date of the section of the next version (filled
+% with the commit description, if known, by the caller)
+parse_changelog_date(Date) -->
+    parse_nat(Year), "-", parse_nat(Month), "-", parse_nat(Day), !,
+    { Date = Year/Month/Day }.
+parse_changelog_date(Date) -->
+    "Unreleased",
+    { Date = unreleased(_) }.
 
 parse_nat(Num) -->
     digits(Ds),

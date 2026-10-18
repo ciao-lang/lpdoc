@@ -188,6 +188,7 @@ autodoc_gen_doctree(Backend, FileBase, FileExt, Opts, Mod) :-
     register_main_logo(DocSt),
     register_main_title(Version, DocSt),
     register_main_version(GlobalVers, DocSt),
+    register_main_source(DocSt),
     %
     timed_sub(save_dr, FileBase, doctree_scan_and_save(ModuleR, Mod, DocSt)),
     % TODO: This generates the infoindex if necessary; generalize for other formats
@@ -228,6 +229,46 @@ register_main_version(GlobalVers, DocSt) :-
         docst_mdata_assertz(main_globalvers(GlobalVers), DocSt)
     ; true
     ).
+
+% The source of the manual (if it is in a bundle): its bundle, version
+% and commit, for the html metadata
+register_main_source(DocSt) :-
+    ( docst_currmod_is_main(DocSt),
+      main_bundle_source(Bundle, Vers, Id, Desc, Date) ->
+        docst_mdata_assertz(main_source(Bundle, Vers, Id, Desc, Date), DocSt)
+    ; true
+    ).
+
+main_bundle_source(Bundle, Vers, Id, Desc, Date) :-
+    get_parent_bundle(Bundle),
+    Vers = ~bundle_version(Bundle),
+    commit_info(Bundle, id, Id),
+    commit_info(Bundle, desc, Desc),
+    commit_info(Bundle, date, Date).
+
+% The commit of a bundle, for version notes: "commit <short id>, <date>"
+commit_note(Bundle, Note) :-
+    commit_info(Bundle, id, Id),
+    commit_info(Bundle, date, Date),
+    ShortId = ~atom_prefix(Id, 10),
+    Day = ~atom_prefix(Date, 10), % (YYYY-MM-DD)
+    Note = ~atom_concat(['commit ', ShortId, ', ', Day]).
+
+% The first N characters of A (all, if shorter)
+atom_prefix(A, N) := P :-
+    atom_codes(A, Cs),
+    length(Ps, N),
+    ( append(Ps, _, Cs) -> atom_codes(P, Ps) ; P = A ).
+
+% (fails if unknown)
+commit_info(Bundle, Field, Value) :-
+    catch(bundle_commit_info(Bundle, Field, Value0), _, fail),
+    Value0 \== 'Unknown',
+    Value = Value0.
+
+:- use_module(library(bundle/bundle_info), [bundle_version/2]).
+:- use_module(library(version_strings), [version_parse/4]).
+:- use_module(ciaobld(bundle_hash), [bundle_commit_info/3]).
 
 register_main_title(Version, DocSt) :-
     ( docst_currmod_is_main(DocSt) ->
@@ -534,7 +575,32 @@ get_last_version(Changes, Version, GlobalVers, DocSt) :-
     ; docst_filetype(DocSt, FileType), FileType = part ->
         Version = [], GlobalVers = []
     ; docst_mvar_get(DocSt, dir, dir(Dir)),
-      get_last_version_(Changes, Version, GlobalVers, Dir, DocSt)
+      get_last_version_(Changes, Version0, GlobalVers0, Dir, DocSt),
+      ( docst_currmod_is_main(DocSt) ->
+          bundle_version_note(Version0, GlobalVers0, Version, GlobalVers)
+      ; Version = Version0, GlobalVers = GlobalVers0
+      )
+    ).
+
+% Complete the version of a manual in a bundle with its commit: the
+% commit of an unreleased version, or the bundle version and commit if
+% there is no version (no changelog)
+bundle_version_note(Version0, GlobalVers0, Version, GlobalVers) :-
+    ( is_version(GlobalVers0) ->
+        ( version_date(GlobalVers0, unreleased(Desc)), var(Desc),
+          get_parent_bundle(Bundle),
+          commit_note(Bundle, Desc0) ->
+            Desc = Desc0 % (also in Version0 and the changelog)
+        ; true
+        ),
+        Version = Version0, GlobalVers = GlobalVers0
+    ; get_parent_bundle(Bundle),
+      VersAtm = ~bundle_version(Bundle),
+      version_parse(VersAtm, Major, Minor, Patch),
+      commit_note(Bundle, Desc) ->
+        GlobalVers = version(Major*Minor+Patch, commit(Desc), []),
+        ( is_version(Version0) -> Version = Version0 ; Version = GlobalVers )
+    ; Version = Version0, GlobalVers = GlobalVers0
     ).
 
 get_last_version_(Changes, Version, GlobalVers, Dir, DocSt) :-

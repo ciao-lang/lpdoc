@@ -216,8 +216,8 @@ man_sep_join([X], [X]) :- !.
 man_sep_join([X|Xs], [X, raw("  ")|Ys]) :- man_sep_join(Xs, Ys).
 
 fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, CopyrightR, DocSt, R) :-
-    ( version_date(Version, Date),
-      version_numstr(Version, VerStr) ->
+    % (the date in the header is only a release date)
+    ( version_date(Version, Date), Date = _/_/_ ->
         true
     ; Date = ' '
     ),
@@ -233,7 +233,7 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, Copy
                   raw_nl,
                   raw(".SH VERSION"), raw_nl,
                   raw("This man page corresponds to version "),
-                  raw(VerStr), raw(" ("), raw(DateStr), raw(")."),
+                  raw(~version_string(Version)), raw("."),
                   raw_nl]
     ),
     ( StabilityR = [] ->

@@ -638,7 +638,23 @@ fmt_top_section_env(SecProps, SectLabel, TitleR, BodyR, DocSt, ModR) :-
     fmt_main(Layout, SecProps, SectLabel, TitleR, BodyR, DocSt, MainR),
     %
     fmt_layout(Layout, SidebarR, TitleR, MainR, DocSt, R),
-    fmt_headers(Layout, PageTitleR, R, ModR).
+    fmt_source_meta(DocSt, SourceR),
+    fmt_headers(Layout, PageTitleR, SourceR, R, ModR).
+
+% Metadata with the source of the manual (see register_main_source/1),
+% to know which commit a published manual comes from
+fmt_source_meta(DocSt, R) :-
+    ( docst_gdata_query(DocSt, main_source(Bundle, Vers, Id, Desc, Date)) ->
+        R = [~source_meta('lpdoc:bundle', Bundle),
+             ~source_meta('lpdoc:version', Vers),
+             ~source_meta('lpdoc:commit', Id),
+             ~source_meta('lpdoc:commit-desc', Desc),
+             ~source_meta('lpdoc:commit-date', Date)]
+    ; R = []
+    ).
+
+source_meta(Name, Value) :=
+    htmlenv1(meta, [name = ~atom_codes(Name), content = ~atom_codes(Value)]).
 
 % Format the sidebar
 fmt_sidebar(Layout, SecProps, DocSt, R) :-
@@ -855,14 +871,14 @@ colophon(DocSt, R) :-
 %     and imperative programming styles. Additinally it offers a complete
 %     Prolog system, supporting ISO-Prolog.">
 
-fmt_headers(Layout, _PageTitleR, BodyR, R) :- Layout = embedded, % No headers
+fmt_headers(Layout, _PageTitleR, _SourceR, BodyR, R) :- Layout = embedded, % No headers
     !,
     R = BodyR.
-fmt_headers(Layout, PageTitleR, BodyR, R) :- !,
+fmt_headers(Layout, PageTitleR, SourceR, BodyR, R) :- !,
     fmt_icon(~get_icon_list(Layout), IconR),
     fmt_css(~get_css_list(Layout), CssR),
     fmt_script(~get_script_list, ScriptR),
-    MetaR = [IconR, CssR, ScriptR, htmlenv(title, PageTitleR)],
+    MetaR = [SourceR, IconR, CssR, ScriptR, htmlenv(title, PageTitleR)],
     fmt_headers_(Layout, MetaR, BodyR, R).
 
 fmt_headers_(Layout, MetaR, BodyR, R) :-
