@@ -6,7 +6,7 @@ This is an example of slides with embedded, runnable code.
 - Use the rectangular icon top right to switch to slides mode. 
 - Use arrows etc. to move through the slides.
 - Use \key{ESC} to exit slides mode.
-- Use the pencil icon to edit the slides.
+- Use the small tab at the top center to edit the slides.
 - Use the ⛶ button to enter presentation mode.
 - Use \key{Share!} to share the slides.
 \end{alert}
