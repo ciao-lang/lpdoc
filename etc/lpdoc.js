@@ -108,7 +108,7 @@ class DropdownButton {
     // Add items and create links
     this.values = [];
     for (const i of items) {
-      let item = { k:i.k, n:i.n };
+      let item = { k:i.k, n:i.n, kb:i.kb }; // (kb: its keys, for relabel)
       var li = document.createElement('a');
       li.innerHTML = item.n;
       li.onclick = () => {
@@ -142,6 +142,13 @@ class DropdownButton {
     for (const item of this.values) {
       const mark = filter(item.k) ? "&#10004;" : "&nbsp;";
       item.el.innerHTML = "<span class='dropdown-mark'>" + mark + "</span> " + item.n;
+    }
+  }
+
+  /** Show each item as `show` gives it (e.g., with its keys) */
+  relabel(show) {
+    for (const item of this.values) {
+      item.el.innerHTML = show(item);
     }
   }
 }
