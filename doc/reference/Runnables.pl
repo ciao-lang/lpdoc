@@ -150,9 +150,12 @@ partition([X|L],Y,L1,[X|L2]) :-
 
   Segments enclosed within hint directives function similarly to focus
   segments, and are used typically to offer the hints or instructions
-  mentioned above. However, if the reader requests to see the
-  solution, then, the hint segment will be replaced with the
-  corresponding solution, marked by solution directives.
+  mentioned above. However, the reader can also ask to see the
+  solution, marked by solution directives: it is then shown below the
+  cell, and can be copied into it. As with focus segments, the rest of
+  the code, before the hint, after the solution, or between them (such
+  as unit tests), is not shown, but is loaded with the code in the
+  cell.
 
   Example:
 ~~~

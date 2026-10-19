@@ -140,13 +140,15 @@ cell(Ls, Ls, none) :-
     !.
 cell(Ls, Hint, code(Pre, Hint, Post)) :-
     block(Ls, hint, Pre, Hint, After),
-    next_block(After, solution, _, Post),
-    !.
+    block(After, solution, Between, _, AfterSol),
+    !,
+    exercise_post(Between, AfterSol, Post).
 cell(Ls, Code, code(Pre, Code, Post)) :-
     block(Ls, code, Pre, Code, After),
     next_block(After, opts, _, AfterOpts),
     !,
-    ( next_block(AfterOpts, solution, _, Post0) -> Post = Post0
+    ( block(AfterOpts, solution, Between, _, AfterSol) ->
+        exercise_post(Between, AfterSol, Post)
     ; Post = AfterOpts
     ).
 cell(Ls, Focus, code(Pre, Focus, Post)) :-
@@ -158,6 +160,18 @@ cell(Ls, Ls, none) :-
     query(Ls),
     !.
 cell(Ls, Ls, code([], Ls, [])).
+
+% The code after the focused part of an exercise: that between its hint
+% (or its options) and its solution (e.g., the tests), and that after
+% the solution, each without the blank lines around it, with a blank
+% line between them, as exercise_postamble in ciao_playground.js.
+exercise_post(Between0, After0, Post) :-
+    trim_blank_lines(Between0, Between),
+    trim_blank_lines(After0, After),
+    ( Between = [] -> Post = After
+    ; After = [] -> Post = Between
+    ; append(Between, [text("")|After], Post)
+    ).
 
 % Ls is Pre, then the lines of block Name, then After.
 block(Ls, Name, Pre, Body, After) :-

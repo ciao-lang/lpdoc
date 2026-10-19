@@ -139,10 +139,18 @@ runnable_block(Text, Opts, Shown, Load) :-
 
 :- test runnable_cell(T, S, L)
    : (T = "%! \\begin{hint}\np(0).\n%! \\end{hint}\nr.\n%! \\begin{solution}\np(1).\n%! \\end{solution}")
-   => (S = "%! \\begin{hint}\np(0).\n%! \\end{hint}\nr.\n%! \\begin{solution}\np(1).\n%! \\end{solution}",
-       L = code("%! \\begin{hint}\np(0).\n%! \\end{hint}\nr.\n%! \\begin{solution}\np(1).\n%! \\end{solution}\n"))
+   => (S = "p(0).", L = code("p(0).\n\n% << end of focused code, next is postamble >>\n\nr.\n"))
    + not_fails
-   # "A hint and a solution with code in between are not an exercise.".
+   # "Code between the hint and the solution (e.g., tests) is loaded after
+   the hint, with the rest of the cell.".
+
+:- test runnable_cell(T, S, L)
+   : (T = "%! \\begin{hint}\np(0).\n%! \\end{hint}\n\n:- test p(X) => (X = 1).\n\n%! \\begin{solution}\np(1).\n%! \\end{solution}\n\nq.\n")
+   => (S = "p(0).",
+       L = code("p(0).\n\n% << end of focused code, next is postamble >>\n\n:- test p(X) => (X = 1).\n\nq.\n"))
+   + not_fails
+   # "The code after the solution follows it, after a blank line (as in
+   the schematic example of the manual).".
 
 :- test runnable_cell(T, S, L)
    : (T = "%! \\begin{code}\np(a).\n%! \\end{code}\n%! \\begin{opts}\nV = shfr\n%! \\end{opts}\n%! \\begin{solution}\np(b).\n%! \\end{solution}\nq.\n")
@@ -158,6 +166,13 @@ runnable_block(Text, Opts, Shown, Load) :-
        L = code("p(a).\n\n% << end of focused code, next is postamble >>\n\nq.\n"))
    + not_fails
    # "Likewise an analysis cell, without a solution.".
+
+:- test runnable_cell(T, S, L)
+   : (T = "%! \\begin{code}\np(a).\n%! \\end{code}\n%! \\begin{opts}\nV = shfr\n%! \\end{opts}\nr.\n%! \\begin{solution}\np(b).\n%! \\end{solution}\nq.\n")
+   => (S = "p(a).",
+       L = code("p(a).\n\n% << end of focused code, next is postamble >>\n\nr.\n\nq.\n"))
+   + not_fails
+   # "In an analysis exercise, the solution may also come after other code.".
 
 :- test runnable_cell(T, S, L)
    : (T = "%! \\begin{dynpreview}\n{}\n%! \\end{dynpreview}\n")
