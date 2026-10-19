@@ -69,11 +69,18 @@
    playground or, with `js @{exec@}`, executed when the page is loaded.
  - Documented more ALD tricks: dynamic previews (whose options must be
    JSON) and using MathJax.
+ - The html pages of a manual in a bundle say which sources they come
+   from, in `<meta>` elements (`lpdoc:bundle`, `lpdoc:version`,
+   `lpdoc:commit`, `lpdoc:commit-desc`, `lpdoc:commit-date`).
 
 ### Improved
 
  - Typical manuals are generated about twice as fast (a quadratic
    step was removed).
+ - Version of manuals: a changelog section `## [X.Y.Z] - Unreleased`
+   gives the version `X.Y (unreleased, commit C, DATE)`, with the
+   commit of the sources if known, and a manual of a bundle without
+   any version (no changelog) gets the bundle version and commit.
  - Improved incrementality of builds. Dependencies now include
    settings, included files, and the modules under `docpath`,
    transitively.
