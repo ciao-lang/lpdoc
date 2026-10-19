@@ -462,7 +462,9 @@ invalidate_on_opts_change_([Spec|Specs], Backend) :-
 % Recorded with the options, so that changing it throws away the
 % results cached by an lpdoc that kept different things with them.
 % 2: the files that the text includes (@include, ...) are dependencies.
-cached_results_version(2).
+% 3: the heads of the definitions, and whether they are reexported, are in
+%    the references (for index.json).
+cached_results_version(3).
 
 % What was computed for this file under the previous options.
 drop_cached_results(Name, Backend) :-

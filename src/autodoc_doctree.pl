@@ -717,12 +717,24 @@ doctree_scan_refs(idx_env(Mode, Type, IdxLabel, Ref, _Body), DocSt) :-
     add_idx_entry(Mode, Type, IdxLabel, Ref, DocSt).
 doctree_scan_refs(idx_cite(Cs), DocSt) :- !,
     add_idx_cite(Cs, DocSt).
-doctree_scan_refs(defpred(IdxLabel, Type, _, PN, _, Body), DocSt) :-
+doctree_scan_refs(defpred(IdxLabel, Type, _, PN, HeadR, Body), DocSt) :-
     !,
     % TODO: This logic is repeated in each backend
     PN = F/A, format_to_string("~w/~w", [F, A], S0),
     S = string_esc(S0),
     add_idx_entry(def, Type, IdxLabel, S, DocSt),
+    % (the head, with the names of the arguments, for the index of the
+    % manual that tools read, see write_json_index/1 in autodoc_html.pl;
+    % that of the first usage if the definition shows none)
+    % TODO: Better way to decide or indicate best short description?
+    ( ( doctree_first_tt(HeadR, HeadTT)
+      ; doctree_first_usage(Body, UsageHeadR),
+        doctree_first_tt(UsageHeadR, HeadTT)
+      ) ->
+        doctree_to_rawtext(HeadTT, DocSt, Head),
+        docst_mdata_assertz(idx_head(IdxLabel, Head), DocSt)
+    ; true
+    ),
     %
     doctree_scan_refs(Body, DocSt).
 doctree_scan_refs(defauthor(IdxLabel, Name, _Text), DocSt) :-
@@ -738,6 +750,19 @@ doctree_scan_refs(Command, DocSt) :-
     Command =.. [_|Xs],
     BT =.. [_|Ts],
     doctree_scan_refs_args(Ts, Xs, DocSt).
+
+% The argument of the first tt/1 in a doctree (e.g., the head of a
+% defpred, see fmt_head_descriptor/4)
+doctree_first_tt(tt(X), X) :- !.
+doctree_first_tt([R|Rs], X) :- !,
+    ( doctree_first_tt(R, X) -> true ; doctree_first_tt(Rs, X) ).
+doctree_first_tt(left_and_right(L, _), X) :-
+    doctree_first_tt(L, X).
+
+% The head of the first usage in the body of a defpred (see doc_usages/5)
+doctree_first_usage(defassrt(_, _, _, HeadR, _, _), HeadR) :- !.
+doctree_first_usage([R|Rs], HeadR) :-
+    ( doctree_first_usage(R, HeadR) -> true ; doctree_first_usage(Rs, HeadR) ).
 
 % The section props that are globally visible in references
 project_section_props([], []).

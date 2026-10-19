@@ -1,0 +1,98 @@
+:- module('autodoc_html.test', _, [assertions, nativeprops]).
+
+:- doc(title, "Tests for the HTML backend").
+
+:- doc(module, "These tests run the @tt{lpdoc} command on a small
+   module in a temporary directory, and check the @tt{index.json} that
+   it writes in the directory of the HTML manual, for the tools that
+   complete names or show help from the manuals (see
+   @tt{write_json_index/1}): the entries for what the module defines,
+   with their kind, module, link, head (with the names of the
+   arguments), and the module they are reexported from, if they are.").
+
+:- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
+:- use_module(library(process), [process_call/3]).
+:- use_module(library(pathnames), [path_concat/3]).
+:- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
+:- use_module(library(lists), [append/3, member/2]).
+:- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
+:- use_module(library(bundle/bundle_paths), [bundle_path/4]).
+:- use_module(library(pillow/json), [string_to_json/2]).
+
+% ---------------------------------------------------------------------------
+:- doc(section, "The entries of the index").
+
+:- test index_has(E)
+   : (E = [string("app"), 3, string("pred"), string("mylib"), string("mylib.html#app/3"),
+           string("app(Xs,Ys,Zs)"), null])
+   + not_fails
+   # "A predicate, with the head of its usage.".
+
+:- test index_has(E)
+   : (E = [string("natural"), 1, string("regtype"), string("mylib"), string("mylib.html#natural/1"),
+           string("natural(N)"), null])
+   + not_fails
+   # "A regular type.".
+
+:- test index_has(E)
+   : (E = [string("append"), 3, string("pred"), string("mylib"), string("mylib.html#append/3"),
+           _, string("lists")])
+   + not_fails
+   # "A reexported predicate, with the module it comes from.".
+
+:- test index_fields(Fs)
+   : (Fs = [string("name"), string("arity"), string("kind"), string("module"),
+            string("url"), string("head"), string("from")])
+   + not_fails
+   # "The names of the fields of the entries come with them.".
+
+index_has(E) :-
+    index(Index),
+    member(entries = Es, Index),
+    member(E, Es),
+    !.
+
+index_fields(Fs) :-
+    index(Index),
+    member(fields = Fs, Index).
+
+% ---------------------------------------------------------------------------
+:- doc(section, "The module").
+
+test_module([
+    ":- module(mylib, [app/3, natural/1], [assertions, regtypes]).",
+    ":- doc(title, \"A small library\").",
+    ":- reexport(library(lists), [append/3]).",
+    "",
+    ":- pred app(Xs, Ys, Zs) # \"@var{Zs} is @var{Ys} appended to @var{Xs}.\".",
+    "app([], Y, Y).",
+    "app([X|Xs], Y, [X|Zs]) :- app(Xs, Y, Zs).",
+    "",
+    ":- regtype natural(N) # \"@var{N} is a natural number.\".",
+    "natural(0).",
+    "natural(N) :- int(N), N > 0."]).
+
+% The index of the manual of the module, as written by lpdoc (generated
+% in a new temporary directory, removed afterwards)
+index(Index) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(index_in(Dir, Index), Port),
+    rmtempdir(Dir),
+    port_call(Port).
+
+index_in(Dir, Index) :-
+    test_module(Lines),
+    lines_text(Lines, Text),
+    path_concat(Dir, 'mylib.pl', File),
+    string_to_file(Text, File),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    process_call(Lpdoc, ['-t', 'html', 'mylib.pl'],
+                 [cwd(Dir), stdout(null), stderr(null), status(0)]),
+    path_concat(Dir, 'mylib.html/index.json', IndexFile),
+    file_to_string(IndexFile, JSON),
+    string_to_json(JSON, json(Index)).
+
+lines_text([], []).
+lines_text([L|Ls], Text) :-
+    append(L, [0'\n|Text0], Text),
+    lines_text(Ls, Text0).

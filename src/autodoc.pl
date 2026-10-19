@@ -2631,6 +2631,7 @@ fmt_reexported(F/A, DefKind, UM, UBase, DocSt, R) :-
     doc_usages(Usages, F/A, PType, DocSt, UsagesR),
     reexported_from_head(F/A, UBase, PType, Standard, DocSt, HeadR),
     reexported_from(UM, DocSt, FromR),
+    docst_mdata_assertz(idx_reexport(F/A, UM), DocSt), % (for index.json, see autodoc_html.pl)
     R = [defpred(local_label(_), PType, PText, F/A, HeadR, [
            UsagesR, p(""), FromR
          ]),
@@ -3352,9 +3353,16 @@ autodoc_translate_doctree(Backend, Opts, Mod) :-
     ( docst_currmod_is_main(DocSt),
       Backend = texinfo ->
         fmt_infodir_entry2(DocSt, Mod)
+    ; docst_currmod_is_main(DocSt),
+      autodoc_main_output_hook(Backend, DocSt) ->
+        true
     ; true
     ),
     autodoc_message(verbose, "Done running ~w backend for ~w", [Backend,Mod]).
+
+% More output of a backend for the main file, once it is translated
+% (when the references of all the files are known)
+:- multifile autodoc_main_output_hook/2.
 
 % ---------------------------------------------------------------------------
 

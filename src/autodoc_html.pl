@@ -1121,6 +1121,74 @@ index_symlink :-
 
 :- use_module(library(stream_utils), [string_to_file/2]).
 
+% ---------------------------------------------------------------------------
+% An index of what the manual defines (predicates, properties, types,
+% declarations, libraries, etc.), as JSON, for some of the tools that
+% complete names or show help from the manuals (e.g., the Ciao
+% playground; others like Emacs get it from the indices). It is
+% written as index.json in the directory of the manual, as an object
+% with the name of the manual, the names of the fields of each entry,
+% and the entries, each a list with those fields: the name, the arity
+% (null if it has none), the kind of definition (pred, prop, regtype,
+% decl, lib, ...), the module or file where it is documented, the URL
+% of its documentation (relative to the directory of the manual), its
+% head with the names of the arguments, if known (e.g.,
+% "append(Xs,Ys,Zs)"), and the module it is reexported from, if it is
+% (null otherwise).
+
+:- use_module(library(pillow/json), [json_to_string/2]).
+:- use_module(library(sort), [sort/2]).
+
+:- multifile autodoc_main_output_hook/2.
+autodoc_main_output_hook(html, DocSt) :-
+    write_json_index(DocSt).
+
+write_json_index(DocSt) :-
+    get_mainmod(Main),
+    findall(E, json_index_entry(DocSt, E), Es0),
+    sort(Es0, Es),
+    atom_codes(Main, MainS),
+    Fields = ["name", "arity", "kind", "module", "url", "head", "from"],
+    json_to_string(json([manual = string(MainS),
+                         fields = ~json_strings(Fields),
+                         entries = Es]), Text),
+    File = ~absfile_for_aux('index.json', html),
+    string_to_file(Text, File),
+    note_written_subfile(File). % (a result of the translation, see docmaker)
+
+json_index_entry(DocSt, [Name, Arity, string(KindS), string(ModS), string(URL), Head, From]) :-
+    docst_gdata_query(DocSt, Base, idx(def, Kind, IdxLabel, Ref)),
+    \+ Kind = author,
+    name_arity(Ref, Name, Arity),
+    atom_codes(Kind, KindS),
+    modname_nodoc(Base, Mod),
+    atom_codes(Mod, ModS),
+    absfile_for_subtarget(Base, html, cr, F0),
+    absfile_to_relfile(F0, html, F),
+    atom_codes(F, FS),
+    doclabel_to_html_id(IdxLabel, Id),
+    ( Id = "" -> URL = FS ; append(FS, "#"||Id, URL) ),
+    ( docst_gdata_query(DocSt, Base, idx_head(IdxLabel, HeadS)) -> Head = string(HeadS)
+    ; Head = null
+    ),
+    ( Name = string(NameS), number(Arity), atom_codes(PredName, NameS),
+      docst_gdata_query(DocSt, Base, idx_reexport(PredName/Arity, UM)) ->
+        atom_codes(UM, UMS), From = string(UMS)
+    ; From = null
+    ).
+
+% The name and the arity in a reference such as "append/3" (null if it
+% has no arity, as a library)
+name_arity(Ref, string(Name), Arity) :-
+    append(Name, "/"||AS, Ref),
+    AS = [_|_], \+ (member(C, AS), \+ (C >= 0'0, C =< 0'9)),
+    !,
+    number_codes(Arity, AS).
+name_arity(Ref, string(Ref), null).
+
+json_strings([], []).
+json_strings([S|Ss], [string(S)|Js]) :- json_strings(Ss, Js).
+
 :- multifile autodoc_gen_alternative_hook/2.
 % note: no alternative formats here
 autodoc_gen_alternative_hook(html, _) :- fail.

@@ -21,7 +21,7 @@ from a set of source files using @apl{lpdoc} and how to access it. See
 @section{Basic usage}
 
 @apl{lpdoc} can be used directly from the command line, the supported
-IDEs (@apl{Emacs}, @apl{VSC}, the @tt{playground}, etc.), or from
+IDEs (@apl{Emacs}, @apl{VSC}, the @apl{playground}, etc.), or from
 @concept{bundle} manifest files.
 
 The following describes the basic command-line usage and the main
@@ -136,7 +136,7 @@ into a larger document.
 
 @noindent As mentioned before, you can generate manuals easily also
 from the other supported IDEs such as @apl{VSC}, the
-@tt{playground}, etc. which all have buttons and menus for the task.
+@apl{playground}, etc. which all have buttons and menus for the task.
 @concept{Bundle}s can also be configured through their manifest files
 to generate manuals automatically from builder commands (@tt{ciao
 build --docs}), see the documentation on @lib{bundles} in the Ciao
@@ -201,6 +201,13 @@ dynamic documentation parts (such as search, and advanced index
 options).
 @end{note} 
 
+The directory of an HTML manual also has an @tt{index.json} file,
+which contains an index for everything the manual defines (predicates,
+properties, regular types, declarations, libraries, etc.), which is
+then used by some of the tools that complete names or show help, such
+as the @apl{playground} (others like, e.g., Emacs use the info
+indices). 
+
 @subsection{Accessing info manuals} 
 
 Generated @tt{.info} files are meant to be viewed by the @apl{Emacs}
@@ -256,6 +263,7 @@ lpdoc file.md
 and 
 
 @begin{verbatim}
-lpdoc --view file.html/index.html
+lpdoc --view file.md
+lpdoc --view file.pl
 @end{verbatim}
 ").
