@@ -14,7 +14,12 @@
    nothing changed.
 
    File times are compared to the second, so the tests pause for a
-   second where needed, and take a few seconds each.").
+   second where needed, and take a few seconds each.
+
+   The last ones check that an exception in @pred{doc_cmd/3} is
+   reported as an error (counted, and printed with any strings in it
+   as text) instead of reaching the caller, which in the playground is
+   the top level.").
 
 :- use_module(library(system), [pause/1, modif_time/2]).
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
@@ -24,6 +29,9 @@
 :- use_module(library(lists), [append/3]).
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
 :- use_module(library(bundle/bundle_paths), [bundle_path/4]).
+:- use_module(library(io_port_reify), [io_once_port_reify/4]).
+:- use_module(lpdoc(docmaker), [doc_cmd/3]).
+:- use_module(lpdoc(autodoc_messages), [reset_error_count/0, error_count/1]).
 
 % ---------------------------------------------------------------------------
 :- doc(section, "A change in an included file rebuilds the document").
@@ -73,6 +81,42 @@ reuses_when_unchanged(Doc) :-
         doctree_time(Dir, Doc, T1),
         T0 == T1
     )).
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Exceptions are reported as errors").
+
+:- test reported(Doc, Opts, Text)
+   : (Doc = 'no_such_file.md', Opts = [], Text = "Input file not found: ")
+   + not_fails
+   # "An input file that does not exist.".
+
+:- test reported(Doc, Opts, Text)
+   : (Doc = 'maindoc.md', Opts = [name_value(output_dir, "a string")],
+      Text = "LPdoc internal error (please report it): error(type_error(atom,\"a string\")")
+   + not_fails
+   # "Any other exception (here, from an output directory given as a
+      string, not an atom) is an internal error.".
+
+:- pred reported(Doc, Opts, Text) # "@pred{doc_cmd/3}, run on the
+   document @var{Doc} with the options @var{Opts}, reports one error,
+   whose message contains @var{Text}.".
+
+reported(Doc, Opts, Text) :-
+    with_test_docs(Dir, (
+        path_concat(Dir, Doc, File),
+        reset_error_count,
+        io_once_port_reify(doc_cmd(File, Opts, gen(html)), Port, _, Err),
+        error_count(N),
+        reset_error_count,
+        port_call(Port),
+        N = 1,
+        contains(Err, Text)
+    )).
+
+contains(S, Sub) :-
+    append(_, Rest, S),
+    append(Sub, _, Rest),
+    !.
 
 % ---------------------------------------------------------------------------
 :- doc(section, "The documents").

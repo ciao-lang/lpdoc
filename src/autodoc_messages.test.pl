@@ -6,8 +6,8 @@
    @lib{autodoc_messages} keeps while a step of the generation runs,
    to report them again when its result is reused: which ones are
    kept, how they are saved in the cache, and how reporting them again
-   counts errors. Some of the tests report messages, which therefore
-   appear in their output.").
+   counts errors, and how strings in messages are shown. Some of the
+   tests report messages, which therefore appear in their output.").
 
 :- use_module(lpdoc(autodoc_messages)).
 :- use_module(library(terms_check), [variant/2]).
@@ -16,6 +16,7 @@
 :- use_module(library(system), [mktemp_in_tmp/2]).
 :- use_module(library(system_extra), [del_file_nofail/1]).
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
+:- use_module(library(io_port_reify), [io_once_port_reify/4]).
 
 % ---------------------------------------------------------------------------
 
@@ -93,3 +94,18 @@ counted(N) :-
 
 :- test counted(N) => (N = 2) + not_fails
    # "Errors reported again count as errors.".
+
+% ---------------------------------------------------------------------------
+
+:- pred shown(Type, Shown) # "@var{Shown} is what a message of type
+   @var{Type} shows for an argument with a string in it.".
+
+shown(Type, Shown) :-
+    io_once_port_reify(autodoc_message(Type, "Text: ~w", [env(text, "looks")]),
+                       Port, _, Shown),
+    port_call(Port).
+
+:- test shown(Type, Shown) : (Type = progress)
+   => (Shown = "{Text: env(text,\"looks\")}\n") + not_fails
+   # "The string is shown as text, not as a list of codes (as error,
+      warning, and note messages already did).".

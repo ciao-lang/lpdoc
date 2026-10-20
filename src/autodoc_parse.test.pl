@@ -1,0 +1,109 @@
+:- module('autodoc_parse.test', _, [assertions, nativeprops]).
+
+:- doc(title, "Tests for the parsing of documentation text").
+
+:- doc(module, "These tests run the @tt{lpdoc} command on small
+   documents in a temporary directory, and check its exit status, its
+   messages, and the text of the output. They cover two kinds of
+   paragraph that used to abort the run, leaving no document: one that
+   begins with something like a predicate head and a colon, which only
+   documents a predicate in a doc comment and is ordinary text
+   anywhere else, and one with an accent command that has no single
+   character to go on, such as a backslash followed by @tt{=} in prose
+   (read as the macron accent with an empty argument), which is now a
+   warning.").
+
+:- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
+:- use_module(library(process), [process_call/3]).
+:- use_module(library(pathnames), [path_concat/3, path_splitext/3]).
+:- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
+:- use_module(library(lists), [append/3]).
+:- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
+:- use_module(library(bundle/bundle_paths), [bundle_path/4]).
+
+% ---------------------------------------------------------------------------
+:- doc(section, "A predicate head and a colon outside a doc comment").
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'head.md', Text = "foo(X): looks like a head.", Msgs = [])
+   + not_fails
+   # "In a @tt{.md} document.".
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'head.pl', Text = "foo(X): looks like a head.", Msgs = [])
+   + not_fails
+   # "In a docstring of a module.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "An accent command with no single character").
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'accent.md', Text = "After.",
+      Msgs = ["Accent command @= with no character to go on (ignored); a backslash is written \\\\",
+              "Accent command @= needs a single character as its argument (ignored): @={ab}"])
+   + not_fails
+   # "An empty argument, and one with more than one character.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "The documents").
+
+test_file('head.md', [
+    "Before.",
+    "",
+    "foo(X): looks like a head.",
+    "",
+    "After."]).
+test_file('head.pl', [
+    ":- module(head, [], [assertions]).",
+    "",
+    ":- doc(module, \"Before.",
+    "",
+    "foo(X): looks like a head.\")."]).
+test_file('accent.md', [
+    "Before.",
+    "",
+    "X \\= Y in prose, and @={ab} too.",
+    "",
+    "After."]).
+
+:- pred built(Doc, Text, Msgs) # "The @tt{lpdoc} command, run on
+   @var{Doc}, exits with status 0, its output contains @var{Text}, and
+   what it prints contains each of @var{Msgs}.".
+
+% (in a new temporary directory, removed afterwards)
+built(Doc, Text, Msgs) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(built_in(Dir, Doc, Text, Msgs), Port),
+    rmtempdir(Dir),
+    port_call(Port).
+
+built_in(Dir, Doc, Text, Msgs) :-
+    test_file(Doc, Lines),
+    lines_text(Lines, Src),
+    path_concat(Dir, Doc, File),
+    string_to_file(Src, File),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    process_call(Lpdoc, ['-t', 'html', Doc],
+                 [cwd(Dir), stdout(null), stderr(string(Err)), status(0)]),
+    path_splitext(Doc, Base, _),
+    atom_concat(Base, '.html', Out),
+    path_concat(Dir, Out, OutDir),
+    path_concat(OutDir, Out, OutFile),
+    file_to_string(OutFile, OutText),
+    contains(OutText, Text),
+    contains_all(Msgs, Err).
+
+contains(S, Sub) :-
+    append(_, Rest, S),
+    append(Sub, _, Rest),
+    !.
+
+contains_all([], _).
+contains_all([Sub|Subs], S) :-
+    contains(S, Sub),
+    contains_all(Subs, S).
+
+lines_text([], []).
+lines_text([L|Ls], Text) :-
+    append(L, [0'\n|Text0], Text),
+    lines_text(Ls, Text0).
