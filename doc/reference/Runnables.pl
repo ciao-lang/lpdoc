@@ -204,6 +204,25 @@ at slide @em{N}. For example, the playground opened from `ciao
 @{runnable layout=E,T menus=hidden@}` shows only the editor and the
 toplevel.
 
+Finally, cells can be loaded, or run, with the page. In @tt{html}, the
+code of a block marked @tt{autoload}, as in `ciao @{runnable
+autoload@}`, is loaded when the page is loaded, doing what its button
+does (load the code, or run its tests and load it), and a query marked
+@tt{autorun} is run then. This is done in the order of the page, each
+cell waiting for the one before, so that a cell can use what the cells
+above it define, and a query can be run against them without having
+to load them first by hand. The parts of a file (cells with the same
+@tt{filename=}) are loaded together, once. The output of a load is
+only shown if there are errors, so that the page does not move as the
+cells load. A query left waiting for more solutions is accepted when a
+later cell needs the toplevel, as when they are run by hand, and the
+last one is left open, so that its other solutions can be asked for.
+@tt{autoload} applies only to code (not to exercises, nor to queries),
+and @tt{autorun} only to queries; elsewhere they are ignored, with a
+warning in the browser console. In the preview of a document in the
+playground these cells are also loaded, but without holding up the
+next preview. The other output formats ignore both options.
+
 @comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
   displayed, offering a simplified version of the playground. It
   retains the structure of the playground but includes only the
