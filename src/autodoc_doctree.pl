@@ -947,8 +947,28 @@ doctree_to_rawtext_(mathenv(X), _DocSt, Ys, Zs) :- !,
     append(X, Zs, Ys).
 doctree_to_rawtext_(mathenv(_, X), _DocSt, Ys, Zs) :- !,
     append(X, Zs, Ys).
+doctree_to_rawtext_(email(Text, _Address), DocSt, Ys, Zs) :- !,
+    doctree_to_rawtext_(Text, DocSt, Ys, Zs).
+% Any other command contributes the text of its doctree arguments, and
+% its markup is dropped: e.g., @span{Class}{Text} and @href{URL}{Text}
+% give Text, and @image{File} nothing.
+doctree_to_rawtext_(X, DocSt, Ys, Zs) :-
+    functor(X, F, A),
+    functor(T, F, A),
+    ( cmd_type(T) -> true ; icmd_type(T) ),
+    !,
+    X =.. [_|Args],
+    T =.. [_|Types],
+    doctree_args_rawtext(Types, Args, DocSt, Ys, Zs).
 doctree_to_rawtext_(X, _, _, _) :-
     throw(error(domain_error(X), doctree_to_rawtext_/4-1)).
+
+doctree_args_rawtext([], [], _DocSt, Ys, Ys).
+doctree_args_rawtext([T|Ts], [X|Xs], DocSt, Ys, Zs) :-
+    ( T = d -> doctree_to_rawtext_(X, DocSt, Ys, Ys1)
+    ; Ys = Ys1
+    ),
+    doctree_args_rawtext(Ts, Xs, DocSt, Ys1, Zs).
 
 cite_items_rawtext([], _DocSt, Ys, Ys).
 cite_items_rawtext([cite_item(_IdxLabel, Ref)|Cs], DocSt, Ys, Zs) :-
