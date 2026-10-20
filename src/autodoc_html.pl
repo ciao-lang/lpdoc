@@ -141,6 +141,7 @@ rw_command(env_('cartouche', X),   _, cartouche(X)) :- !.
 rw_command(env_('note', X), _, note(X)) :- !.
 rw_command(env_('alert', X), _, alert(X)) :- !.
 rw_command(env_('quotation', X), _, quotation(X)) :- !.
+rw_command(env_('center', X), _, htmlenv(div, [class="lpdoc-center"], X)) :- !.
 rw_command(env_('verbatim', X),     _, htmlenv(pre, [class="lpdoc-codeblock"], X)) :- !.
 rw_command(html_raw(X),             _, X) :- !.
 % Side-by-side columns. The widths are shared out for flexible growth

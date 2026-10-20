@@ -1,0 +1,17 @@
+% lpdoccenter.tex -- centered blocks (@begin{center}) for the TeX output
+%
+% \lpdoccenterbegin ... \lpdoccenterend centers each line of the text
+% in between, as LaTeX's center environment does, and leaves the lines
+% of code (@smallexample, @example) at the left margin, as LaTeX's
+% verbatim does inside it. Both are used inside @tex, which is a group
+% of its own: hence \aftergroup. See the center environment in
+% autodoc_texinfo.pl for where the output uses them.
+
+\gdef\lpdoccenterbegin{\aftergroup\begingroup\aftergroup\lpdoccenterset}
+\gdef\lpdoccenterend{\aftergroup\endgroup}
+\gdef\lpdoccenterset{%
+  \leftskip=0pt plus 1fil \rightskip=0pt plus 1fil
+  \parfillskip=0pt \parindent=0pt
+  \let\lpdocnonfillstart\nonfillstart
+  \def\nonfillstart{\leftskip=0pt \rightskip=0pt
+    \parfillskip=0pt plus 1fil \lpdocnonfillstart}}

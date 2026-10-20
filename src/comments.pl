@@ -1019,6 +1019,15 @@ escapeseq --> "@{"
    @item{@tt{@@end@{quotation@}}} @cindex{@@end@{quotation@} command}
    marks the end of the quotation.
 
+   @item{@tt{@@begin@{center@}}} @cindex{@@begin@{center@} command}
+   marks the beginning of a block of @index{centered text}, as LaTeX's
+   @tt{center} environment: each of its lines is centered (also in
+   lists), as are the images in it, while code blocks and tables are
+   left as they are. Info and man pages are not centered.
+
+   @item{@tt{@@end@{center@}}} @cindex{@@end@{center@} command} marks
+   the end of the centered block.
+
    @item{@tt{@@begin@{table@}}} @cindex{@@begin@{table@} command}
    marks the beginning of a @index{table}. Rows are written one after
    another: a row that starts with @tt{@@hrow} is a @index{header row},
@@ -1649,6 +1658,8 @@ stringcommand(begin("alert")).
 stringcommand(end("alert")  ).
 stringcommand(begin("quotation")).
 stringcommand(end("quotation")  ).
+stringcommand(begin("center")).
+stringcommand(end("center")  ).
 stringcommand(section(B)        ) :- string(B).
 stringcommand(subsection(B)     ) :- string(B).
 stringcommand(subsubsection(B)  ) :- string(B).

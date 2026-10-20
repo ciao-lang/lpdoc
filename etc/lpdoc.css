@@ -354,6 +354,24 @@ span.lpdoc-predtag {
     background-color: var(--alert-bg);
 }
 
+/* A centered block (@begin{center} ... @end{center}): its lines and
+   images are centered, as in LaTeX, and so are list items, with their
+   bullets. Code, runnable code, and the cells of tables keep their
+   own alignment. */
+.lpdoc-center {
+    text-align: center;
+}
+.lpdoc-center ul,
+.lpdoc-center ol {
+    list-style-position: inside;
+    padding-left: 0;
+}
+.lpdoc-center pre,
+.lpdoc-center td,
+.lpdoc-center .lpdoc-runnable-container {
+    text-align: left;
+}
+
 /* Side-by-side columns (@begin{columns} ... @column ... @end{columns}).
    Gives each column a share of the horizontal space, that grows with
    window width.  Columns are aligned at the top, appropriate for

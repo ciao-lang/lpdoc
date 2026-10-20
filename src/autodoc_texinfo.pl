@@ -145,6 +145,17 @@ rw_command(env_('cartouche', X),   _, [infocmd("cartouche", []), X, infocmd("end
 rw_command(env_('note', X),        _, [infocmd("cartouche", []), X, infocmd("end", raw("cartouche"))]) :- !.
 rw_command(env_('alert', X),       _, [infocmd("cartouche", []), X, infocmd("end", raw("cartouche"))]) :- !.
 rw_command(env_('quotation', X),   _, quotation(X)) :- !.
+% Centering exists only in TeX (see etc/lpdoccenter.tex); info keeps
+% the text as it is. As for font sizes (see fontsize/3 below), the TeX
+% is in @tex blocks, with blank lines around them.
+rw_command(env_('center', X),      _, R) :- !,
+    R = [raw_fc, raw_nl, raw("@tex"), raw_nl,
+         raw("\\par\\lpdoccenterbegin"), raw_nl,
+         raw("@end tex"), raw_nl, raw_nl,
+         X,
+         raw_fc, raw_nl, raw("@tex"), raw_nl,
+         raw("\\par\\lpdoccenterend"), raw_nl,
+         raw("@end tex"), raw_nl, raw_nl].
 rw_command(env_('verbatim', X),    _, [infocmd("smallexample", []), X, infocmd("end", raw("smallexample"))]) :- !.
 % Raw html. Nothing comes of it in the pdf or info that lpdoc actually
 % produces, but texinfo has its own @html block, so pass it through as
@@ -882,13 +893,15 @@ fmt_header_and_cover(TitleR, PaperType, DocSt, R) :-
       raw("\\raggedbottom"), raw_nl,
       raw("\\input texinfo @c -*- texinfo -*-"), raw_nl,
       % Box-drawing characters, which texinfo.tex does not define (see
-      % etc/lpdocboxchars.tex), and the font sizes (see
-      % etc/lpdocfontsizes.tex). Only the TeX output needs them, hence
+      % etc/lpdocboxchars.tex), the font sizes (see
+      % etc/lpdocfontsizes.tex), and centering (see
+      % etc/lpdoccenter.tex). Only the TeX output needs them, hence
       % the @tex: info and html keep the characters as they are, and
-      % info has a single font size.
+      % info has a single font size and does not center.
       raw("@tex"), raw_nl,
       raw("\\input lpdocboxchars"), raw_nl,
       raw("\\input lpdocfontsizes"), raw_nl,
+      raw("\\input lpdoccenter"), raw_nl,
       raw("@end tex"), raw_nl,
       backend_comment("%**start of header"),
       infocmd("setfilename", string_esc(NameS)),
@@ -1355,6 +1368,7 @@ copy_lpdoc_tex_styles(TexiDir) :-
 % The files input by the header of the .texi (see fmt_header_and_cover/4)
 lpdoc_tex_style('lpdocboxchars.tex').
 lpdoc_tex_style('lpdocfontsizes.tex').
+lpdoc_tex_style('lpdoccenter.tex').
 
 %% Make sure it generates postscript fonts, not bitmaps (selecting
 %% -Ppdf often does the trick). -z preserves hypertext links.
