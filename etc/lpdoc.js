@@ -525,6 +525,7 @@ class SlideShow {
     this.add_slide_button();
     this.add_slide_bindings();
     this.add_url_bindings();
+    this.#watch_replacements();
   }
 
   /** Patch the lpdoc document at base_el for slide mode */
@@ -771,12 +772,33 @@ class SlideShow {
   // wrapper is inline and does not change how the slide is laid out.
   #reveal_steps(slide) {
     if (!slide) return [];
-    if (!slide._lpdoc_steps) {
+    if (!slide._lpdoc_steps || this.#steps_stale(slide)) {
       let st = { steps: [], cur: null };
       this.#collect_steps(slide, st);
       slide._lpdoc_steps = st.steps;
     }
     return slide._lpdoc_steps;
+  }
+
+  // The groups hold elements, and an element can be replaced after they are
+  // collected: the playground turns each runnable code block into a cell of
+  // its own, a new element, and it may do so after the steps of the slide
+  // being shown were collected -- when the page opens on that slide (a
+  // reload, or a link with #page=N). The groups would then point to blocks
+  // that are no longer in the page, and the cells would show regardless of
+  // the steps. Such groups are collected again (see #reveal_steps), and the
+  // slide being shown gets its reveal state back when it happens (see
+  // #watch_replacements).
+  #steps_stale(slide) {
+    return !!slide?._lpdoc_steps?.some((g) => g.some((el) => !el.isConnected));
+  }
+
+  #watch_replacements() {
+    new MutationObserver(() => {
+      if (!this.enabled) return;
+      let slide = this.#slide_els()[this.curr_slide];
+      if (this.#steps_stale(slide)) this.#set_reveal(slide, slide._lpdoc_shown ?? 0);
+    }).observe(this.base_el, { childList: true, subtree: true });
   }
 
   // Walk `node` in document order, adding each piece of content to the group
