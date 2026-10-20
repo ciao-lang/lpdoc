@@ -8,7 +8,8 @@
    complete names or show help from the manuals (see
    @tt{write_json_index/1}): the entries for what the module defines,
    with their kind, module, link, head (with the names of the
-   arguments), and the module they are reexported from, if they are.").
+   arguments), and the module they are reexported from, if they are.
+   Others check the HTML of some of the markup.").
 
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
@@ -96,3 +97,35 @@ lines_text([], []).
 lines_text([L|Ls], Text) :-
     append(L, [0'\n|Text0], Text),
     lines_text(Ls, Text0).
+
+% ---------------------------------------------------------------------------
+:- doc(section, "The HTML of some of the markup").
+
+:- test html_has(Lines, Str)
+   : (Lines = ["Before.", "", "\\begin{center}", "Centered line.", "\\end{center}", "",
+               "After."],
+      Str = "<div class=\"lpdoc-center\"> Centered line. </div>")
+   + not_fails
+   # "A centered block (whose lines are centered by @tt{lpdoc.css}).".
+
+:- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
+   a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
+
+html_has(Lines, Str) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(html_in(Dir, Lines, HTML), Port),
+    rmtempdir(Dir),
+    port_call(Port),
+    append(_, Rest, HTML),
+    append(Str, _, Rest),
+    !.
+
+html_in(Dir, Lines, HTML) :-
+    lines_text(Lines, Text),
+    path_concat(Dir, 'doc.md', File),
+    string_to_file(Text, File),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    process_call(Lpdoc, ['-t', 'html', 'doc.md'],
+                 [cwd(Dir), stdout(null), stderr(null), status(0)]),
+    path_concat(Dir, 'doc.html/doc.html', HTMLFile),
+    file_to_string(HTMLFile, HTML).

@@ -275,7 +275,7 @@ font_size('Huge').
 :- export(known_env/1).
 :- regtype known_env(Env) # "@var{Env} is the name of an environment
    that can be written as @tt{@@begin@{}@var{Env}@tt{@}} ...
-   @tt{@@end@{}@var{Env}@tt{@}}.".
+   @tt{@@end@{}@var{Env}@tt{@}}. @includedef{known_env/1}".
 
 known_env(itemize).
 known_env(enumerate).

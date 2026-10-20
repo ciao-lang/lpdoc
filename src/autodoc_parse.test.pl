@@ -4,14 +4,14 @@
 
 :- doc(module, "These tests run the @tt{lpdoc} command on small
    documents in a temporary directory, and check its exit status, its
-   messages, and the text of the output. They cover two kinds of
-   paragraph that used to abort the run, leaving no document: one that
-   begins with something like a predicate head and a colon, which only
-   documents a predicate in a doc comment and is ordinary text
-   anywhere else, and one with an accent command that has no single
-   character to go on, such as a backslash followed by @tt{=} in prose
-   (read as the macron accent with an empty argument), which is now a
-   warning.").
+   messages, and the text of the output. They cover text that used to
+   abort the run, leaving no document: a paragraph that begins with
+   something like a predicate head and a colon, which only documents a
+   predicate in a doc comment and is ordinary text anywhere else, an
+   accent command that has no single character to go on, such as a
+   backslash followed by @tt{=} in prose (read as the macron accent
+   with an empty argument), and an environment with an unknown name.
+   The last two are now warnings.").
 
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
@@ -45,6 +45,15 @@
    # "An empty argument, and one with more than one character.".
 
 % ---------------------------------------------------------------------------
+:- doc(section, "An environment with an unknown name").
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'env.md', Text = "Before.<p> Kept text.  <p>After.",
+      Msgs = ["Unrecognized environment @begin{centre} (ignored, its text is kept)"])
+   + not_fails
+   # "Its text is kept, without the environment.".
+
+% ---------------------------------------------------------------------------
 :- doc(section, "The documents").
 
 test_file('head.md', [
@@ -59,6 +68,14 @@ test_file('head.pl', [
     ":- doc(module, \"Before.",
     "",
     "foo(X): looks like a head.\")."]).
+test_file('env.md', [
+    "Before.",
+    "",
+    "\\begin{centre}",
+    "Kept text.",
+    "\\end{centre}",
+    "",
+    "After."]).
 test_file('accent.md', [
     "Before.",
     "",
