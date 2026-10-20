@@ -499,7 +499,14 @@ handle_command(Command, DocSt, Verb, NewCommand):-
         BT =.. [_|Ts],
         parse_cmd_args(Ts, Xs, DocSt, Ys),
         B1 =.. [Cmd|Ys],
-        handle_incl_command(B1, DocSt, Verb, NewCommand)
+        ( accent_cmd(B1), \+ Ys = [[_]] ->
+            ( Ys = [[]] -> % (e.g., \= in prose, read as @={})
+                NewCommand = err(parse_error(accent_empty, [Cmd]))
+            ; Ys = [Arg],
+              NewCommand = err(parse_error(accent, [Cmd, Cmd, Arg]))
+            )
+        ; handle_incl_command(B1, DocSt, Verb, NewCommand)
+        )
     ; Command =.. [CommandName,Body],
       NewCommand = err(parse_error(unrecognizedcmd, [CommandName, Body]))
     ),

@@ -547,6 +547,6 @@ lpdoc_toplevel(Opts2) :-
 handle_lpdoc_error(autodoc_error(Format, Args)) :- !,
     error_message(Format, Args).
 handle_lpdoc_error(E) :-
-    default_error_message(E),
-    fail. % TODO: fail, abort or true?
+    set_prolog_flag(write_strings, on), % (we halt next)
+    default_error_message(E).
 

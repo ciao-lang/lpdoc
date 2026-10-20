@@ -44,9 +44,20 @@
 :- export(doc_cmd/3).
 :- pred doc_cmd(InFile, Opts, Cmd) # "Treat according to @var{Cmd}
    @var{InFile} (which can be a @lib{doccfg}-file or standalone file).
-   @var{Opts} is the list of options (see @pred{autodoc_option/1}).".
+   @var{Opts} is the list of options (see @pred{autodoc_option/1}).
+   An exception (e.g., for an input file that does not exist, or from
+   a bug in LPdoc) is reported as an error, which ends the command.".
 
 doc_cmd(InFile0, Opts, Cmd) :-
+    catch(doc_cmd_0(InFile0, Opts, Cmd), E, report_exception(E)).
+
+% (strings in E are printed as text, see autodoc_messages)
+report_exception(autodoc_error(Format, Args)) :- !,
+    autodoc_message(error, Format, Args).
+report_exception(E) :-
+    autodoc_message(error, "LPdoc internal error (please report it): ~w", [E]).
+
+doc_cmd_0(InFile0, Opts, Cmd) :-
     % Prepare settings
     doc_input(InFile0, InFile, InKind),
     load_settings(InFile, InKind, Opts),

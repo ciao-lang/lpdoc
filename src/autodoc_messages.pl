@@ -180,8 +180,15 @@ optional_show_message__(Type, Loc, Message, A, Module) :-
 report_message(Type, Loc, Message, A, Module) :-
     note_message(Type),
     ( message_should_show(Type,LibType) -> 
-      show_message__(LibType, Loc, Message, A, Module)
+      show_message_(LibType, Loc, Message, A, Module)
     ; true ).
+
+show_message_(LibType, Loc, Message, A, Module) :-
+    % Print strings in arguments (typically text from the documents) as text
+    push_prolog_flag(write_strings, on),
+    once_port_reify(show_message__(LibType, Loc, Message, A, Module), Port),
+    pop_prolog_flag(write_strings),
+    port_call(Port).
 
 % ---------------------------------------------------------------------------
 % Counting errors (so that the exit code can reflect them)

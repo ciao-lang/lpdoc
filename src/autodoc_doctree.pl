@@ -936,6 +936,10 @@ cite_items_rawtext([cite_item(_IdxLabel, Ref)|Cs], DocSt, Ys, Zs) :-
       cite_items_rawtext(Cs, DocSt, Ys2, Zs)
     ).
 
+:- export(accent_cmd/1).
+:- pred accent_cmd(Cmd) # "@var{Cmd} is an accent command, whose
+   argument is the character that it goes on.".
+
 accent_cmd('`'(_)).
 accent_cmd(''''(_)).
 accent_cmd(^'^'(_)). % NOTE: Escaped ^ due to fsyntax!
@@ -943,6 +947,9 @@ accent_cmd('..'(_)).
 accent_cmd('"'(_)).
 accent_cmd(^'~'(_)). % NOTE: Escaped ~ due to fsyntax!
 accent_cmd('='(_)).
+accent_cmd('.'(_)).
+accent_cmd('u'(_)).
+accent_cmd('v'(_)).
 
 % TODO: generalize for all backends?
 simple_escaped_command('@').

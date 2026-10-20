@@ -11,7 +11,11 @@
 
 error_text(error, error, "could not rewrite command ~w into ~w format").
 error_text(unrecognizedcmd, warning,
-        "Unrecognized command in string (passed on): @~w{~s}").
+        "Unrecognized command in string (ignored): @~w{~s}").
+error_text(accent, warning,
+        "Accent command @~w needs a single character as its argument (ignored): @~w{~s}").
+error_text(accent_empty, warning,
+        "Accent command @~w with no character to go on (ignored); a backslash is written \\\\").
 error_text(docstring, error, "While parsing docstring:~n * HERE *~n~s").
 error_text(handle,    error, "Could not process @~w command").
 error_text(cannot_read, error, "Could not read ~w").
