@@ -258,7 +258,9 @@ plain_doc_cmd(subtitle_extra(R), subtitle_extra, R, '@subtitle_extra').
 plain_doc_cmd(docauthor(R), author, R, '\\author').
 
 :- export(font_size/1).
-% LaTeX's font sizes, from the smallest to the largest
+
+:- regtype font_size(S) # "@var{S} is a valid (LaTeX-style) font
+   size. From the smallest to the largest @includedef{font_size/1}.".
 font_size(tiny).
 font_size(scriptsize).
 font_size(footnotesize).
@@ -269,6 +271,26 @@ font_size('Large').
 font_size('LARGE').
 font_size(huge).
 font_size('Huge').
+
+:- export(known_env/1).
+:- regtype known_env(Env) # "@var{Env} is the name of an environment
+   that can be written as @tt{@@begin@{}@var{Env}@tt{@}} ...
+   @tt{@@end@{}@var{Env}@tt{@}}.".
+
+known_env(itemize).
+known_env(enumerate).
+known_env(description).
+known_env(verbatim).
+known_env(cartouche).
+known_env(note).
+known_env(alert).
+known_env(quotation).
+known_env(center).
+known_env(table).
+known_env(columns).
+known_env(html).
+known_env(displaymath).
+known_env(Env) :- font_size(Env).
 
 % TODO: Refine those commands 
 % Internal commands (cannot be parsed from any docstring, may depend

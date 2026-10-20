@@ -242,7 +242,11 @@ nochars_env(section_(_, _)).
 build_env(section_(Level, Title), EnvBody, EnvR) :- !,
     EnvR = section_env([level(Level)], local_label(_), Title, EnvBody).
 build_env(Env, EnvBody, EnvR) :-
-    EnvR = env_(Env, EnvBody).
+    ( known_env(Env) ->
+        EnvR = env_(Env, EnvBody)
+    ; send_signal(parse_error(unknownenv, [Env])),
+      EnvR = EnvBody
+    ).
 
 % Obtain the name and level of a section command
 section_level(section(T), T, 2).

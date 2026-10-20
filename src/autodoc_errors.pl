@@ -12,6 +12,8 @@
 error_text(error, error, "could not rewrite command ~w into ~w format").
 error_text(unrecognizedcmd, warning,
         "Unrecognized command in string (ignored): @~w{~s}").
+error_text(unknownenv, warning,
+        "Unrecognized environment @begin{~w} (ignored, its text is kept)").
 error_text(accent, warning,
         "Accent command @~w needs a single character as its argument (ignored): @~w{~s}").
 error_text(accent_empty, warning,
