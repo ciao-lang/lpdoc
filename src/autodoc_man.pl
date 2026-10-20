@@ -78,6 +78,7 @@ rw_command(item(S), _, NBody) :- !, % (items for lists and descriptions)
         NBody = [raw_fc, raw("* ")]
     ; NBody = [raw_fc, raw("* "), S, raw(": ")]
     ).
+rw_command(itemlabel(L), _, [raw_fc, L, raw(" ")]) :- !. % (instead of the bullet)
 rw_command(item_env(_Style, X), _, NBody) :- !, % (items for lists and descriptions)
     NBody = [raw_fc, raw("* "), X].
 rw_command(item_num(S), _, NBody) :- !, % (items for enumerations)

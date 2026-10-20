@@ -338,6 +338,31 @@ which produces:
   - $\bigwedge_j f_j(x_0, \ldots, x_n)$ :: some complex math.
 @end{note}
 
+An item can also have a label of its own in square brackets, which
+replaces its bullet, as LaTeX's `\\\\item[`@em{label}`]` does. The
+label is set flush right against the text, which lines up with that
+of the other items, and a long label sticks out to the left:
+
+```
+  - We know that $x > 0$,
+  - [→] and therefore $x^2 > 0$.
+  - [**Note:**] the label may have markup.
+  - [] an empty label leaves no bullet.
+```
+
+which produces:
+
+@begin{note}
+  - We know that $x > 0$,
+  - [→] and therefore $x^2 > 0$.
+  - [**Note:**] the label may have markup.
+  - [] an empty label leaves no bullet.
+@end{note}
+
+An item that begins with a link (@tt{- [}@em{text}@tt{](}@em{url}@tt{)
+...}, see below) is an ordinary one. In the markup this is
+@tt{@@itemlabel@{}@em{label}@tt{@}}.
+
 @subsubsection{Links (markdown style)}
 
 You can write links in markdown style:

@@ -354,6 +354,23 @@ span.lpdoc-predtag {
     background-color: var(--alert-bg);
 }
 
+/* An item with a label of its own (@itemlabel{L}, or - [L] in
+   markdown), as LaTeX's \item[L]: the label replaces the bullet and is
+   set flush right against the text, so that the text lines up with
+   that of the other items, and a long label sticks out to the left.
+   Taken out of the flow, the label leaves the space after it at the
+   start of the line, where it is dropped. */
+li.lpdoc-labeled {
+    list-style: none;
+    position: relative;
+}
+li.lpdoc-labeled > .lpdoc-itemlabel {
+    position: absolute;
+    right: 100%;
+    padding-right: .45em;
+    white-space: nowrap;
+}
+
 /* A centered block (@begin{center} ... @end{center}): its lines and
    images are centered, as in LaTeX, and so are list items, with their
    bullets. Code, runnable code, and the cells of tables keep their

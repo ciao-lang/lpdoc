@@ -180,6 +180,9 @@ rw_command(item(S), _, R) :- !, % (for lists and descriptions)
         R = [raw_fc, raw("@item ")]
     ; R = infocmd("item", S)
     ).
+% (outside an itemized list, see env_('itemize', _) in autodoc_doctree.pl)
+rw_command(itemlabel(L), _, R) :- !,
+    R = [raw_fc, raw("@item "), L, raw(" ")].
 rw_command(item_env(_Style, X), _, R) :- !, % (items for lists)
     % TODO: in order to use infocmd properly in this case,
     % item_env/2 should be defined (equivalent to the section

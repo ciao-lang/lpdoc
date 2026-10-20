@@ -944,6 +944,17 @@ escapeseq --> "@{"
    @item{@tt{@@item}} @cindex{@@item command} marks the
    beginning of a new @index{item in an itemized list}.
 
+   @item{@tt{@@itemlabel@{}@em{label}@tt{@}}} @cindex{@@itemlabel
+   command} marks the beginning of an item with a @index{label of its
+   own}, which replaces the bullet, as LaTeX's
+   @tt{\\\\item[}@em{label}@tt{]}: e.g., @tt{@@itemlabel@{→@}}. The
+   label is set flush right against the text of the item, so that the
+   text lines up with that of the other items, and a long label sticks
+   out to the left. An empty label gives an item with no bullet. In
+   info, where an item cannot have a mark of its own, the label follows
+   the bullet. In markdown, it is written @tt{- [}@em{label}@tt{]
+   }@em{text} (but @tt{- [}@em{text}@tt{](}@em{url}@tt{)} is a link).
+
    @item{@tt{@@end@{itemize@}}} @cindex{@@end@{itemize@} command}
    marks the end of an itemized list.
 
@@ -1643,6 +1654,7 @@ stringcommand(comment(B)        ) :- string(B).
 stringcommand(begin("itemize")  ).
 stringcommand(item("")          ).
 stringcommand(item(B)           ) :- string(B).
+stringcommand(itemlabel(B)      ) :- string(B).
 stringcommand(end("itemize")    ).
 stringcommand(begin("enumerate")).
 stringcommand(end("enumerate")  ).

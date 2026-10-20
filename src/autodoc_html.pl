@@ -169,6 +169,11 @@ rw_command(item(S), _DocSt, NBody) :- !, % (items for lists and descriptions)
         NBody = raw("<li>")
     ; NBody = [raw("<dt>"), S, raw("<dd>")]
     ).
+% An item with a label of its own, which replaces the bullet (see
+% lpdoc.css)
+rw_command(itemlabel(L), _DocSt, NBody) :- !,
+    NBody = [raw("<li class=""lpdoc-labeled"">"),
+             htmlenv(span, [class="lpdoc-itemlabel"], L), raw(" ")].
 rw_command(item_env(Style, X), _DocSt, NBody) :- !, % (items for lists)
     ( Style = selmenu ->
         NBody = htmlenv(li, [role="presentation", class="active"], X)

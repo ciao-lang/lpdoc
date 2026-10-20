@@ -109,6 +109,7 @@ cmd_type(begin(s)) :- !.
 cmd_type(end(s)) :- !.
 % TODO: use item_env/2 or desc_env/2 (like item_env/2, but for descriptions)
 cmd_type(item(d)) :- !.
+cmd_type(itemlabel(d)) :- !.
 cmd_type('}') :- !.
 cmd_type('{') :- !.
 cmd_type('@') :- !.
@@ -1090,6 +1091,25 @@ rewrite_command_(env_('enumerate', Body0), DocSt, R) :-
     ; R2 = env_('enumerate', Body)
     ),
     rewrite_command_(R2, DocSt, R).
+% Items with a label of their own (@itemlabel) in an itemized list, in
+% texinfo. TeX makes the mark of an item when the item begins, from the
+% mark of the list, which here is the value of lpdocmark, set before
+% each item to its label or to the bullet. In info the mark is fixed
+% for the whole list, so the label goes after it. (This has to be done
+% before the items are rewritten.)
+rewrite_command_(env_('itemize', Body0), DocSt, R) :-
+    docst_backend(DocSt, texinfo),
+    has_itemlabel(Body0),
+    !,
+    texinfo_labeled_items(Body0, Body),
+    R2 = [infocmd("set", raw("lpdocmark @bullet{}")),
+          infocmd("iftex"), infocmd("itemize", raw("@value{lpdocmark}")),
+          infocmd("end", raw("iftex")),
+          infocmd("ifnottex"), infocmd("itemize", raw("@bullet{}")),
+          infocmd("end", raw("ifnottex")),
+          Body,
+          infocmd("end", raw("itemize"))],
+    rewrite_command_(R2, DocSt, R).
 % A texinfo item label is the rest of the @item line, which the line
 % command of an index entry would cut short: entries in a label go
 % after that line instead.
@@ -1298,6 +1318,33 @@ write_as_subfile(SubSuffix, DocR0, DocSt, SubName) :-
     close(SubOS).
 
 % ---------------------------------------------------------------------------
+
+% An itemized list with items with labels, and its items in texinfo (see
+% env_('itemize', _) above), looked for in its doctree but not in the
+% commands in it (e.g., the lists nested in it)
+has_itemlabel(itemlabel(_)) :- !.
+has_itemlabel([X|Xs]) :-
+    ( has_itemlabel(X) -> true ; has_itemlabel(Xs) ).
+
+% (the blank after the label of an item is dropped, as it is after @item)
+texinfo_labeled_items([], []) :- !.
+texinfo_labeled_items([X|Xs0], [Y|Ys]) :- !,
+    ( X = itemlabel(_), Xs0 = [string_esc(B)|Xs], blank_codes(B) -> true
+    ; Xs = Xs0
+    ),
+    texinfo_labeled_items(X, Y),
+    texinfo_labeled_items(Xs, Ys).
+texinfo_labeled_items(item(S), R) :- !,
+    R = [infocmd("set", raw("lpdocmark @bullet{}")), item(S)].
+texinfo_labeled_items(itemlabel(L), R) :- !,
+    ( doctree_is_empty(L) -> Info = []
+    ; Info = [raw("@inlinefmt{info,"), L, raw(" }")]
+    ),
+    R = [infocmd("set", [raw("lpdocmark "), L]),
+         raw_fc, raw("@item "), Info].
+texinfo_labeled_items(X, X).
+
+blank_codes(Cs) :- Cs = [_|_], \+ ( member(C, Cs), C > 0' ).
 
 % Replace all 'item' by 'item_num' (for use in enumerations)
 % TODO: This should not be necessary if we had some context information
