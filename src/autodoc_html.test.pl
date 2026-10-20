@@ -115,6 +115,13 @@ lines_text([L|Ls], Text) :-
    # "An item with a label of its own (set in place of the bullet by
       @tt{lpdoc.css}).".
 
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title \\span{course}{Computational Logic} @br A course", "",
+               "Text."],
+      Str = "<title>Computational Logic")
+   + not_fails
+   # "A title with markup, which the page title has without it.".
+
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 

@@ -68,6 +68,26 @@ rawtext(Doctree, Text) :-
 :- test rawtext(D, T) : (D = footnote([string_esc("n")])) => (T = "n") + not_fails
    # "@footnote contributes its text.".
 
+:- test rawtext(D, T) : (
+       D = [span("course", [string_esc("Computational Logic")]), br(""),
+            string_esc("A course")]
+   ) => (T = "Computational Logic A course") + not_fails
+   # "@span contributes its text, without its class (it used to abort the
+      run in a title).".
+
+:- test rawtext(D, T) : (D = href("https://ciao-lang.org", [string_esc("Ciao")]))
+   => (T = "Ciao") + not_fails
+   # "A link with a text contributes the text, not the URL.".
+
+:- test rawtext(D, T) : (D = email([string_esc("Ada")], [string_esc("ada@a.org")]))
+   => (T = "Ada") + not_fails
+   # "So does an email address with a text.".
+
+:- test rawtext(D, T) : (D = [string_esc("a"), image("logo"), string_esc("b")])
+   => (T = "ab") + not_fails
+   # "A command with no text of its own, such as @image, contributes
+      nothing.".
+
 % ---------------------------------------------------------------------------
 :- doc(section, "Commands that already worked").
 
