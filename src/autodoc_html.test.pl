@@ -108,6 +108,13 @@ lines_text([L|Ls], Text) :-
    + not_fails
    # "A centered block (whose lines are centered by @tt{lpdoc.css}).".
 
+:- test html_has(Lines, Str)
+   : (Lines = ["- first", "- [x] second"],
+      Str = "<li class=\"lpdoc-labeled\"><span class=\"lpdoc-itemlabel\">x</span>")
+   + not_fails
+   # "An item with a label of its own (set in place of the bullet by
+      @tt{lpdoc.css}).".
+
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 
