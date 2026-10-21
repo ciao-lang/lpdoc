@@ -1001,8 +1001,11 @@ escapeseq --> "@{"
    @tt{@}} and @tt{@@}. They are needed only for braces that are not
    balanced (e.g., @tt{if (x) @@@{}), and for an @tt{@@} written
    before an @tt{@@} or a brace. A markdown code block can hold any
-   code, since its translation to markup adds the escapes. Code can
-   also be included from a file with @tt{@@includecode} (see below).
+   code, since its translation to markup adds the escapes, and so can
+   a markdown @tt{@@begin@{codeblock@}} environment (see
+   @ref{Documentation markdown language}), where the code is pasted
+   as it is. Code can also be included from a file with
+   @tt{@@includecode} (see below).
 
    @item{@tt{@@begin@{cartouche@}}} @cindex{@@begin@{cartouche@}
    command} marks the beginning of a section of text in a

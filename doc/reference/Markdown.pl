@@ -462,4 +462,25 @@ which produces:
 list([]).
 list([X|Xs]) :- list(Xs)
 ```
+
+A code block can also be written as an environment, which is
+convenient for pasting code into a document, since nothing in it has
+to be changed:
+
+```
+\\begin{codeblock}{ciao}
+list([]).
+list([X|Xs]) :- list(Xs)
+\\end{codeblock}
+```
+
+The language and the attributes are given, if needed, in braces on the
+line of @tt{\\\\begin@{codeblock@}} (e.g.,
+@tt{\\\\begin@{codeblock@}@{ciao@}@{runnable@}}), as after the
+backticks of a fence. The code ends at the first line that holds
+@tt{\\\\end@{codeblock@}}, so code that contains such a line has to be
+in a fence instead. As for the other commands, @tt{@@} can be used
+instead of @tt{\\\\}: @tt{@@begin@{codeblock@}} ...
+@tt{@@end@{codeblock@}}, which avoids doubling the backslashes in a
+Prolog string.
 ").
