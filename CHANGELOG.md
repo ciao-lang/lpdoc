@@ -39,13 +39,17 @@
    pdf, only the vertical one).
  - `@@flag@{name@}` command and a flag index (`flag` in the `index`
    setting).
- - In slides mode: `@@pause` for step-by-step reveal in html slide
-   mode, `@@slides` to open a document in slide mode, and the
-   `no_pauses` option to show all the steps at once.
+ - In slides mode: `@@pause` (also inside list items) for
+   step-by-step reveal in html slide mode, `@@slides` to open a
+   document in slide mode, and the `no_pauses` option to show all the
+   steps at once. The number of the slide on screen is shown in the
+   bottom right corner (e.g., `3/12`), matching the page numbers of
+   the printed deck.
  - Runnable code blocks in pdf and info now show the same code as the
    html cell (e.g., only the focused part, or the hint of an
-   exercise), with a "Load in playground" link that opens the Ciao
-   playground with the complete code of the cell. In info the link is
+   exercise), and code cells get a "Load in playground" link that
+   opens the Ciao playground with the complete code of the cell
+   (query cells and dynamic previews do not, yet). In info the link is
    given in a footnote (the Ciao Emacs mode allows following such long
    links from Emacs).  The link also carries the name of the file the
    code comes from, taken from `@@includecode` or given as an option,
@@ -72,11 +76,36 @@
  - The html pages of a manual in a bundle say which sources they come
    from, in `<meta>` elements (`lpdoc:bundle`, `lpdoc:version`,
    `lpdoc:commit`, `lpdoc:commit-desc`, `lpdoc:commit-date`).
+ - Font size commands, as in LaTeX: `@@tiny`, `@@scriptsize`,
+   `@@footnotesize`, `@@small`, `@@normalsize`, `@@large`, `@@Large`,
+   `@@LARGE`, `@@huge` and `@@Huge`, as commands (`@@Large@{text@}`)
+   and as environments (`@@begin@{Large@}`), e.g., to fit code in a
+   slide. Exact in html and pdf; info and man keep the normal size.
+ - `@@stop` ends the processing of a document at the point where it
+   appears: the rest is ignored.
+ - `\subtitle`, `\subtitle_extra` and `\author` lines in `.md` and
+   `.lpdoc` files, which fill the cover (the first slide of a deck) or
+   the authors of a chapter, as `\title` already did.
+ - `pending_messages` setting: whether the errors, warnings and notes
+   of a part reused from the cache are reported again (and counted
+   for the exit status). Default `yes`; `no` is meant for programs
+   that call lpdoc repeatedly on the same files.
 
 ### Improved
 
  - Typical manuals are generated about twice as fast (a quadratic
    step was removed).
+ - Reexported predicates are documented with their head (and ISO
+   mark), their usages and a "Reexported from" link to the module
+   they come from, instead of an `(UNDOC_REEXPORT)` entry; the call
+   and exit properties are left out. With `:- doc(doinclude, Pred)`
+   the whole entry is included, now with the text written for it in
+   the module it comes from.
+ - Errors, warnings and notes are kept in the cache, so a rebuild
+   that reuses a step reports the same problems (after a "Reusing
+   ..." line) and exits with the same status as a clean build.
+ - Generating the Ciao manual is about 20% faster: the doc
+   declarations of a module are read only when a reexport needs them.
  - Version of manuals: a changelog section `## [X.Y.Z] - Unreleased`
    gives the version `X.Y (unreleased, commit C, DATE)`, with the
    commit of the sources if known, and a manual of a bundle without
@@ -110,10 +139,10 @@
  - In texinfo, a `part` file whose text has sections is no longer put
    in a cartouche (with a warning), since texinfo does not allow
    sections in a cartouche.
- - In markdown, a predicate documentation entry at the start of a line
-   has to be written with the name immediately followed by `(` (quoted
-   if needed, e.g., for an operator), so that ordinary text followed by
-   `:` is not taken as one.
+ - In markdown (also in `%!` doccomments), a predicate documentation
+   entry at the start of a line has to be written with the name
+   immediately followed by `(` (quoted if needed, e.g., for an
+   operator), so that ordinary text followed by `:` is not taken as one.
  - Runnable code blocks are marked with `ciao @{runnable@}` (the old
    `ciao_runnable` is still accepted, but deprecated), and JavaScript
    code to be run when the page is loaded is written as a `js @{exec@}`
