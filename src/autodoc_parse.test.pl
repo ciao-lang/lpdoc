@@ -11,7 +11,8 @@
    accent command that has no single character to go on, such as a
    backslash followed by @tt{=} in prose (read as the macron accent
    with an empty argument), and an environment with an unknown name.
-   The last two are now warnings.").
+   The last two are now warnings. Others check code blocks whose braces
+   are not balanced.").
 
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
@@ -54,6 +55,20 @@
    # "Its text is kept, without the environment.".
 
 % ---------------------------------------------------------------------------
+:- doc(section, "Code whose braces are not balanced").
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'fence.md', Text = "p{0.4\\textwidth}}\nC:\\</pre>After.", Msgs = [])
+   + not_fails
+   # "In a markdown code block (here also ending with a backslash).".
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'codeblock.pl', Text = "if (x) { y = @a; }}</pre>", Msgs = [])
+   + not_fails
+   # "In @tt{@@codeblock}, written with @tt{@@@{}, @tt{@@@}} and
+      @tt{@@@@}.".
+
+% ---------------------------------------------------------------------------
 :- doc(section, "The documents").
 
 test_file('head.md', [
@@ -76,6 +91,23 @@ test_file('env.md', [
     "\\end{centre}",
     "",
     "After."]).
+test_file('fence.md', [
+    "Before.",
+    "",
+    "```text",
+    "p{0.4\\textwidth}}",
+    "C:\\",
+    "```",
+    "",
+    "After."]).
+test_file('codeblock.pl', [
+    ":- module(codeblock, [], [assertions]).",
+    "",
+    ":- doc(module, \"Before.",
+    "",
+    "@codeblock{text}{}{if (x) @{ y = @@a; @}@}}",
+    "",
+    "After.\")."]).
 test_file('accent.md', [
     "Before.",
     "",
