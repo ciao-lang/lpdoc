@@ -68,6 +68,12 @@
    # "In @tt{@@codeblock}, written with @tt{@@@{}, @tt{@@@}} and
       @tt{@@@@}.".
 
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'cbenv.md', Text = "# not a section\n- {not an item</pre>After.", Msgs = [])
+   + not_fails
+   # "In a markdown @tt{codeblock} environment, where the code is not
+      markdown either.".
+
 % ---------------------------------------------------------------------------
 :- doc(section, "The documents").
 
@@ -108,6 +114,15 @@ test_file('codeblock.pl', [
     "@codeblock{text}{}{if (x) @{ y = @@a; @}@}}",
     "",
     "After.\")."]).
+test_file('cbenv.md', [
+    "Before.",
+    "",
+    "\\begin{codeblock}",
+    "# not a section",
+    "- {not an item",
+    "\\end{codeblock}",
+    "",
+    "After."]).
 test_file('accent.md', [
     "Before.",
     "",
