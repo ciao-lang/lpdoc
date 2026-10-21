@@ -388,6 +388,14 @@ li.lpdoc-labeled > .lpdoc-itemlabel {
 .lpdoc-center .lpdoc-runnable-container {
     text-align: left;
 }
+/* Tables, which are otherwise as wide as the page, are in this case
+   as wide as their content and centered (as a tabular in LaTeX's
+   center). */
+.lpdoc-center table.lpdoc-table {
+    width: auto;
+    margin-left: auto;
+    margin-right: auto;
+}
 
 /* Side-by-side columns (@begin{columns} ... @column ... @end{columns}).
    Gives each column a share of the horizontal space, that grows with
@@ -422,9 +430,12 @@ div.lpdoc-twocolumns {
   width: 100%;
 }
 
+/* A little room above and below the text of a cell, and at the sides about
+   LaTeX's \tabcolsep (half an em): a row is then mostly its text, and tables
+   stay compact. */
 .lpdoc-table td, .lpdoc-table th {
   border: 1px solid var(--border);
-  padding: 8px;
+  padding: .2em .5em;
 }
 
 .lpdoc-table th {
