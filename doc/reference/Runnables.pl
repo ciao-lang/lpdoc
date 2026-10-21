@@ -38,8 +38,10 @@ Or, in @apl{LPdoc} markup, the same block is written with the
 ~~~
 
 The code in @tt{@@codeblock} is taken literally, i.e., it is written
-exactly as in a markdown code block, but its braces have to be
-balanced. Code in which they are not can be included from a file.
+exactly as in a markdown code block, except that braces that are not
+balanced have to be written @tt{@@@{} and @tt{@@@}} (and an @tt{@@}
+before an @tt{@@} or a brace as @tt{@@@@}). The code can also be
+included from a file.
 
 These code fragments are automatically rendered as editable cells that
 can be run, in place, embedded in the document, for

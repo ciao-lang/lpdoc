@@ -351,6 +351,15 @@ command_body(comment([])) -->
     "comment{", % a commented text in documentation (ignored)
     !,
     balanced_braces(1, _).
+% In the code of @codeblock only @ escapes (see code_braces//2), so
+% that a backslash is an ordinary character there (e.g., in LaTeX code,
+% or at the end of the code).
+command_body(codeblock(Lang, Attr, Code)) -->
+    "codeblock{",
+    !,
+    balanced_braces(1, Lang), blanks, open,
+    balanced_braces(1, Attr), blanks, open,
+    code_braces(1, Code).
 command_body(Struct) -->
     command_chars1(CommandS),
     { atom_codes(Command, CommandS) },
@@ -493,6 +502,29 @@ balanced_braces(N, [X|Rest]) -->
     [X],
     balanced_braces(N, Rest).
 
+% Like balanced_braces//2, but only @ escapes: @{, @} and @@ (which
+% unescape_code/2 turns into {, } and @)
+code_braces(1, []) -->
+    "}",
+    !.
+code_braces(N, [0'@, C|Rest]) -->
+    "@", [C], { C = 0'@ ; C = 0'{ ; C = 0'} },
+    !,
+    code_braces(N, Rest).
+code_braces(N, [0'{|Rest]) -->
+    "{",
+    !,
+    { N1 is N+1 },
+    code_braces(N1, Rest).
+code_braces(N, [0'}|Rest]) -->
+    "}",
+    !,
+    { N1 is N-1 },
+    code_braces(N1, Rest).
+code_braces(N, [X|Rest]) -->
+    [X],
+    code_braces(N, Rest).
+
 %% ---------------------------------------------------------------------------
 
 handle_command(Command, DocSt, Verb, NewCommand):-
@@ -519,6 +551,12 @@ handle_command(Struct, _DocSt, _Verb, R) :-
     functor(Struct, F, _),
     R = err(parse_error(handle, [F])).
 
+unescape_code([], []).
+unescape_code([0'@, C|Cs], [C|Ds]) :- ( C = 0'@ ; C = 0'{ ; C = 0'} ), !,
+    unescape_code(Cs, Ds).
+unescape_code([C|Cs], [C|Ds]) :-
+    unescape_code(Cs, Ds).
+
 parse_cmd_args([], [], _, []).
 parse_cmd_args([T|Ts], [X|Xs], DocSt, [Y|Ys]) :-
     ( T = d -> parse_docstring0(DocSt, X, Y)
@@ -530,6 +568,11 @@ parse_cmd_args([T|Ts], [X|Xs], DocSt, [Y|Ys]) :-
 
 % First handle commands that include more text to be parsed. Otherwise
 % leave code command unchanged.
+% In the code of @codeblock, @@, @{ and @} stand for @, { and } (e.g.,
+% braces that are not balanced); nothing else is interpreted.
+handle_incl_command(codeblock(Lang, Attr, Code0), _DocSt, _Verb, R) :- !,
+    unescape_code(Code0, Code),
+    R = codeblock(Lang, Attr, Code).
 handle_incl_command(include(FileS), DocSt, Verb, RContent) :- !,
     atom_codes(RelFile, FileS),
     handle_incl_file(include, RelFile, DocSt, Verb, RContent).

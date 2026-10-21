@@ -996,9 +996,13 @@ escapeseq --> "@{"
    @tt{@@codeblock@{ciao@}@{runnable@}@{}@em{code}@tt{@}} is a
    runnable code block (see @ref{Including Editable and Runnable
    Examples}). Unlike the argument of other commands, @em{code} is
-   taken literally, i.e., no commands or escapes are interpreted in
-   it, so its braces have to be balanced (otherwise, see
-   @tt{@@includecode} below).
+   taken literally, i.e., no commands are interpreted in it, and the
+   only escapes are @tt{@@@{}, @tt{@@@}} and @tt{@@@@}, for @tt{@{},
+   @tt{@}} and @tt{@@}. They are needed only for braces that are not
+   balanced (e.g., @tt{if (x) @@@{}), and for an @tt{@@} written
+   before an @tt{@@} or a brace. A markdown code block can hold any
+   code, since its translation to markup adds the escapes. Code can
+   also be included from a file with @tt{@@includecode} (see below).
 
    @item{@tt{@@begin@{cartouche@}}} @cindex{@@begin@{cartouche@}
    command} marks the beginning of a section of text in a
