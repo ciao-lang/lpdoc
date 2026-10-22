@@ -309,12 +309,14 @@ span.lpdoc-predtag {
 
 /* Quotations (@begin{quotation}, or "> " in markdown). Deliberately
    quieter than a cartouche: a rule on the left rather than a frame, so
-   that a quoted passage does not read as an aside or a warning. */
+   that a quoted passage does not read as an aside or a warning. Its
+   text is as readable as the rest (it is content, e.g., a problem
+   statement): the rule and the indentation are what set it off. */
 .lpdoc-quote {
     margin: 0.8em 0 0.8em 0;
     padding: 0.2em 0 0.2em 1em;
     border-left: 3px solid var(--fgdim);
-    color: var(--fgdim);
+    color: var(--fg);
 }
 
 .lpdoc-cartouche {

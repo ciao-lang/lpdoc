@@ -788,16 +788,36 @@ class SlideShow {
   // that are no longer in the page, and the cells would show regardless of
   // the steps. Such groups are collected again (see #reveal_steps), and the
   // slide being shown gets its reveal state back when it happens (see
-  // #watch_replacements).
+  // #watch_replacements). Content can also be *added* after the steps were
+  // collected, with nothing taken away: MathJax puts each typeset formula in
+  // new elements beside its source, so a formula in text after a @pause
+  // showed from the start, alone on the slide (deck 1 slide 9). A slide that
+  // gets new elements has its groups collected again too.
   #steps_stale(slide) {
     return !!slide?._lpdoc_steps?.some((g) => g.some((el) => !el.isConnected));
   }
 
   #watch_replacements() {
-    new MutationObserver(() => {
+    new MutationObserver((records) => {
+      // The slides that got new elements -- not the text wrappers made by
+      // #collect_steps, nor anything inside a runnable cell, whose editor
+      // changes all the time (a cell that replaces its code block is caught
+      // by #steps_stale instead).
+      let touched = new Set();
+      for (const r of records) {
+        for (const n of r.addedNodes) {
+          if (n.nodeType !== Node.ELEMENT_NODE) continue;
+          if (n.classList.contains('lpdoc-step-text')) continue;
+          if (n.closest('.lpdoc-runnable-container')) continue;
+          let s = n.closest('.lpdoc-slide');
+          if (s && s._lpdoc_steps) touched.add(s);
+        }
+      }
+      for (const s of touched) s._lpdoc_steps = null;
       if (!this.enabled) return;
       let slide = this.#slide_els()[this.curr_slide];
-      if (this.#steps_stale(slide)) this.#set_reveal(slide, slide._lpdoc_shown ?? 0);
+      if (slide && (touched.has(slide) || this.#steps_stale(slide)))
+        this.#set_reveal(slide, slide._lpdoc_shown ?? 0);
     }).observe(this.base_el, { childList: true, subtree: true });
   }
 
@@ -830,6 +850,7 @@ class SlideShow {
       if (child.nodeType === Node.TEXT_NODE) {
         if (!/\S/.test(child.textContent)) continue; // just layout whitespace
         let span = document.createElement('span');
+        span.className = 'lpdoc-step-text'; // (#watch_replacements skips these)
         child.replaceWith(span);
         span.appendChild(child);
         st.cur.push(span);
