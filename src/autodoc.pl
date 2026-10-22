@@ -3107,6 +3107,8 @@ status_text_prefix(modedef, _,      _,
                "The following properties", bullet) :- !.
 status_text_prefix(pred,    _,      _,
                "The following properties", bullet) :- !.
+status_text_prefix(prop,    _,      _,
+               "The following properties", bullet) :- !.
 status_text_prefix(calls,   _,      _,
                "The following properties", bullet) :- !.
 status_text_prefix(entry,    _,      _,
