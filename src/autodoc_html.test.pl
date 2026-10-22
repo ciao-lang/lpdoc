@@ -122,6 +122,24 @@ lines_text([L|Ls], Text) :-
    + not_fails
    # "A title with markup, which the page title has without it.".
 
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title Notes", "\\subtitle Lecture version", "", "Text."],
+      Str = "<title>Notes &mdash; Lecture version</title>")
+   + not_fails
+   # "The page title has the subtitle, so that documents that differ
+      only in it can be told apart.".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title Notes", "\\subtitle First part", "\\subtitle (draft)", "", "Text."],
+      Str = "<title>Notes &mdash; First part (draft)</title>")
+   + not_fails
+   # "All the subtitles.".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title Notes", "", "Text."], Str = "<title>Notes</title>")
+   + not_fails
+   # "Just the title if there is no subtitle.".
+
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 

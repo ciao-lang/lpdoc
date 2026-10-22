@@ -277,8 +277,8 @@ register_main_title(Version, DocSt) :-
     ; true
     ).
 
-% This is the title of the manual, including version number (e.g., for
-% the web page window title)
+% This is the title of the manual, including version number and
+% subtitle (e.g., for the web page window title)
 compose_main_title(Version, DocSt, MainTitleR) :-
     TitleR0 = ~get_doc(title, ignore, DocSt),
     ( is_nonempty_doctree(TitleR0) ->
@@ -291,9 +291,21 @@ compose_main_title(Version, DocSt, MainTitleR) :-
     ),
     MainTitleR = [TitleR|MainTitleR0],
     ( version_numstr(Version, VerStr) ->
-        MainTitleR0 = [string_esc(" v"), string_esc(VerStr)]
-    ; MainTitleR0 = []
+        MainTitleR0 = [string_esc(" v"), string_esc(VerStr)|MainTitleR1]
+    ; MainTitleR0 = MainTitleR1
+    ),
+    % (so that documents that differ only in their subtitle, e.g., two
+    % versions of some notes, can be told apart)
+    SubtitleRs = ~get_doc(subtitle, ignore, DocSt),
+    ( SubtitleRs = [] ->
+        MainTitleR1 = []
+    ; MainTitleR1 = [raw(" &mdash; ")|SubtitleR],
+      join_doctrees(SubtitleRs, string_esc(" "), SubtitleR)
     ).
+
+join_doctrees([R], _Sep, [R]) :- !.
+join_doctrees([R|Rs], Sep, [R, Sep|Rs1]) :-
+    join_doctrees(Rs, Sep, Rs1).
 
 % ---------------------------------------------------------------------------
 
