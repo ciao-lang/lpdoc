@@ -1508,6 +1508,17 @@ div.dropdown-content a:hover {
   visibility: hidden;
 }
 
+/* Overlays (@only, @uncover, @alt) off at the step shown (see lpdoc.js,
+   which sets lpdoc-ov-off): an @only takes no room then, an @uncover keeps
+   it, and an @alt shows its other alternative. */
+.lpdoc-only.lpdoc-ov-off,
+.lpdoc-alt > .lpdoc-ov-off {
+  display: none;
+}
+.lpdoc-uncover.lpdoc-ov-off {
+  visibility: hidden;
+}
+
 
 /* The number of the slide on screen, in the bottom corner: it matches the
    page number of the same deck in print (the cover is 1). Only in slide

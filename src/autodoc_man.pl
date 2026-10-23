@@ -97,6 +97,10 @@ rw_command(hfill(""),              _, []) :- !.
 % Slide reveal boundaries do nothing in man; drop them so a
 % deck still builds and man target shows every step at once.
 rw_command(pause(_), _, nop) :- !.
+% (overlays outside a section, see static_overlays/3)
+rw_command(only(_, X), _, X) :- !.
+rw_command(uncover(_, X), _, X) :- !.
+rw_command(alt(_, X, _), _, X) :- !.
 rw_command(slides(_), _, nop) :- !.
 % No classes outside html: keep the text, drop the class.
 rw_command(span(_, X), _, X) :- !.

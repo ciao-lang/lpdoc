@@ -12,6 +12,7 @@
 % TODO: improve the documentation
 
 :- use_module(engine(stream_basic)).
+:- use_module(library(iso_misc), [compound/1]).
 :- use_module(library(write), [write/2, writeq/2, write_term/3]).
 :- use_module(library(operators)).
 :- use_module(library(format)).
@@ -125,6 +126,13 @@ cmd_type(hrule(s)) :- !.
 % drop it, so a deck still builds (and, e.g., -t pdf gives the flattened,
 % everything-visible version of the same source).
 cmd_type(pause(s)) :- !.
+% Overlays, as those of beamer: their text shows only at some reveal
+% steps of the slide (see overlay_steps/2), in html in slide mode (see
+% lpdoc.js). Elsewhere, they show what the last step shows (see
+% static_overlays/3).
+cmd_type(only(s,d)) :- !.
+cmd_type(uncover(s,d)) :- !.
+cmd_type(alt(s,d,d)) :- !.
 % Marks the document as a slide deck: the html back-end then starts it
 % in slide mode instead of leaving the reader to press the slide button
 % (no argument; write @slides, conventionally right after the title).
@@ -1157,6 +1165,16 @@ rewrite_command_(env_('columns', Body0), DocSt, R) :- !,
 % Raw html. The body was read in verbatim mode, so it arrives as
 % string_verb/1, which the generic rewriting would escape; it becomes
 % raw_string/1 here, before that happens.
+% Where there are no reveal steps (a back-end other than html, or the
+% no_pauses option), the overlays of a section show what its last step
+% shows, as html does outside slide mode.
+rewrite_command_(section_env(Props, Label, Title, Body0), DocSt, R) :-
+    ( docst_backend(DocSt, html) -> docst_opt(no_pauses, DocSt) ; true ),
+    has_overlays(Body0),
+    !,
+    last_step(Body0, Last),
+    static_overlays(Body0, Last, Body),
+    rewrite_command_(section_env(Props, Label, Title, Body), DocSt, R).
 rewrite_command_(env_('html', Body0), DocSt, R) :- !,
     raw_html_body(Body0, Body),
     rewrite_command_(html_raw(Body), DocSt, R).
@@ -1560,6 +1578,122 @@ placing_cmd(appendix(_),  appendix).
 placing_cmd(ack(_),       ack).
 placing_cmd(bugs(_),      bugs).
 placing_cmd(changelog(_), changelog).
+
+% ---------------------------------------------------------------------------
+% Overlays (@only, @uncover, @alt)
+
+:- export(overlay_steps/2).
+:- pred overlay_steps(Spec, Ranges) # "@var{Ranges} are the reveal
+   steps of the overlay specification @var{Spec}, written as in
+   beamer: e.g., @tt{2}, @tt{2-}, @tt{-3}, @tt{2-4}, or @tt{1,3-4}
+   (step 1 is what a slide shows first). Each range is
+   @tt{r(}@var{Lo}@tt{,}@var{Hi}@tt{)}, where @var{Hi} is @tt{inf} if
+   it is open. Fails if @var{Spec} is not one.".
+
+overlay_steps(Spec, Ranges) :-
+    ov_ranges(Ranges, Spec, []),
+    !.
+
+ov_ranges([R|Rs]) -->
+    ov_blanks, ov_range(R), ov_blanks,
+    ( "," -> ov_ranges(Rs) ; { Rs = [] } ).
+
+ov_range(r(Lo, Hi)) --> ov_num(Lo), ov_blanks, "-", !, ov_blanks,
+    ( ov_num(Hi0) -> { Hi = Hi0 } ; { Hi = inf } ).
+ov_range(r(1, Hi)) --> "-", !, ov_blanks, ov_num(Hi).
+ov_range(r(N, N)) --> ov_num(N).
+
+ov_num(N) --> ov_digits(Ds), { Ds = [_|_], number_codes(N, Ds) }.
+
+ov_digits([D|Ds]) --> [D], { D >= 0'0, D =< 0'9 }, !, ov_digits(Ds).
+ov_digits([]) --> [].
+
+ov_blanks --> " ", !, ov_blanks.
+ov_blanks --> [].
+
+ov_visible(Ranges, N) :-
+    member(r(Lo, Hi), Ranges),
+    N >= Lo,
+    ( Hi = inf -> true ; N =< Hi ),
+    !.
+
+% The last step that Ranges mention
+ov_last([], 1).
+ov_last([r(Lo, Hi)|Rs], Last) :-
+    ov_last(Rs, Last0),
+    ( Hi = inf -> M = Lo ; M = Hi ),
+    Last is max(M, Last0).
+
+% A section has overlays in its own text (not in its subsections)
+has_overlays(X) :- var(X), !, fail.
+has_overlays([X|Xs]) :- !, ( has_overlays(X) -> true ; has_overlays(Xs) ).
+has_overlays(section_env(_, _, _, _)) :- !, fail.
+has_overlays(only(_, _)) :- !.
+has_overlays(uncover(_, _)) :- !.
+has_overlays(alt(_, _, _)) :- !.
+has_overlays(X) :- compound(X), X =.. [_|As], has_overlays(As).
+
+% The last reveal step of the text of a section: one more than its
+% @pause commands, or the last one that its overlays mention, if later
+last_step(X, Last) :-
+    steps_info(X, 0, NPauses, 1, Last0),
+    Last is max(NPauses + 1, Last0).
+
+steps_info(X, P, P, L, L) :- var(X), !.
+steps_info([X|Xs], P0, P, L0, L) :- !,
+    steps_info(X, P0, P1, L0, L1),
+    steps_info(Xs, P1, P, L1, L).
+steps_info(section_env(_, _, _, _), P, P, L, L) :- !.
+steps_info(pause(_), P0, P, L, L) :- !, P is P0 + 1.
+steps_info(X, P0, P, L0, L) :-
+    overlay_cmd(X, Spec, Args), !,
+    ( overlay_steps(Spec, Ranges) ->
+        ov_last(Ranges, M), L1 is max(L0, M)
+    ; L1 = L0
+    ),
+    steps_info(Args, P0, P, L1, L).
+steps_info(X, P0, P, L0, L) :- compound(X), !,
+    X =.. [_|As],
+    steps_info(As, P0, P, L0, L).
+steps_info(_, P, P, L, L).
+
+overlay_cmd(only(Spec, X), Spec, [X]).
+overlay_cmd(uncover(Spec, X), Spec, [X]).
+overlay_cmd(alt(Spec, X, Y), Spec, [X, Y]).
+
+% Each overlay of a section replaced by what it shows at step Last (all
+% of it if its specification is not one, with a warning)
+static_overlays(X, _, X) :- var(X), !.
+static_overlays([X|Xs], Last, [Y|Ys]) :- !,
+    static_overlays(X, Last, Y),
+    static_overlays(Xs, Last, Ys).
+static_overlays(section_env(P, Lb, T, B), _, section_env(P, Lb, T, B)) :- !.
+static_overlays(X, Last, Y) :-
+    overlay_cmd(X, Spec, _), !,
+    ( overlay_steps(Spec, Ranges) -> true
+    ; overlay_spec_warning(Spec), Ranges = [r(1, inf)]
+    ),
+    ( ov_visible(Ranges, Last) -> Shown = yes ; Shown = no ),
+    static_overlay(X, Shown, Y0),
+    static_overlays(Y0, Last, Y).
+static_overlays(X, Last, Y) :- compound(X), !,
+    X =.. [F|As],
+    static_overlays(As, Last, Bs),
+    Y =.. [F|Bs].
+static_overlays(X, _, X).
+
+static_overlay(only(_, X), yes, X).
+static_overlay(only(_, _), no, []).
+static_overlay(uncover(_, X), yes, X).
+static_overlay(uncover(_, _), no, []).
+static_overlay(alt(_, X, _), yes, X).
+static_overlay(alt(_, _, Y), no, Y).
+
+:- export(overlay_spec_warning/1).
+overlay_spec_warning(Spec) :-
+    autodoc_message(warning,
+      "Ignoring invalid overlay specification ~s (e.g., 2, 2-, -3, 2-4, or "||
+      "1,3-4); the text is always shown", [Spec]).
 
 % Verbatim body of an @begin{html} environment, kept unescaped.
 raw_html_body(X, R) :- ( X = [] ; X = [_|_] ), !, raw_html_body_(X, R).

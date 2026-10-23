@@ -13,7 +13,7 @@
    markup unusable in a section title.").
 
 :- use_module(lpdoc(autodoc_doctree),
-    [doctree_to_rawtext/3, doctree_no_font_sizes/2]).
+    [doctree_to_rawtext/3, doctree_no_font_sizes/2, overlay_steps/2]).
 :- use_module(lpdoc(autodoc_state), [docst_new_no_src/4]).
 
 % ---------------------------------------------------------------------------
@@ -123,3 +123,26 @@ no_font_sizes(Doctree, Doctree1) :-
        D = [string_esc("a"), br(""), raw("b")]
    ) => (R = [string_esc("a"), br(""), raw("b")]) + not_fails
    # "A doctree without font sizes is left as it is.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Overlay specifications").
+
+:- pred steps(Spec, Ranges) # "@var{Ranges} are the reveal steps of the
+   overlay specification @var{Spec}.".
+
+steps(Spec, Ranges) :- overlay_steps(Spec, Ranges).
+
+:- test steps(S, R) : (S = "2") => (R = [r(2,2)]) + not_fails
+   # "One step.".
+
+:- test steps(S, R) : (S = "2-") => (R = [r(2,inf)]) + not_fails
+   # "From a step on.".
+
+:- test steps(S, R) : (S = "-3") => (R = [r(1,3)]) + not_fails
+   # "Up to a step.".
+
+:- test steps(S, R) : (S = "1, 3-4") => (R = [r(1,1), r(3,4)]) + not_fails
+   # "Several (with spaces).".
+
+:- test steps(S, R) : (S = "x2") + fails
+   # "Not a specification.".

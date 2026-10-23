@@ -15,6 +15,38 @@
 :- use_module(library(bundle/bundle_paths), [bundle_path/4]).
 
 % ---------------------------------------------------------------------------
+:- doc(section, "Overlays").
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["# S", "", "\\only{1}{OLD} \\only{2-}{NEW} \\uncover{3-}{MORE}", "", "@pause", "",
+               "\\alt{2}{ALT}{OTHER}"],
+      Str = "NEW MORE")
+   + not_fails
+   # "Print and info show what the last step of the section shows (here
+      the third, the last one an overlay mentions)...".
+
+:- test texinfo_lacks(Lines, Str)
+   : (Lines = ["# S", "", "\\only{1}{OLD} \\only{2-}{NEW} \\uncover{3-}{MORE}", "", "@pause", "",
+               "\\alt{2}{ALT}{OTHER}"],
+      Str = "OLD")
+   + not_fails
+   # "... and not the rest.".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["# S", "", "\\only{1}{OLD} \\only{2-}{NEW} \\uncover{3-}{MORE}", "", "@pause", "",
+               "\\alt{2}{ALT}{OTHER}"],
+      Str = "OTHER")
+   + not_fails
+   # "The other alternative of an @tt{@@alt} that is off at that step.".
+
+:- pred texinfo_lacks(Lines, Str) # "The texinfo that @tt{lpdoc} generates
+   for the text of a @tt{.md} document with the lines @var{Lines} does
+   not contain @var{Str}.".
+
+texinfo_lacks(Lines, Str) :-
+    \+ texinfo_has(Lines, Str).
+
+% ---------------------------------------------------------------------------
 :- doc(section, "Items with a label of their own").
 
 :- test texinfo_has(Lines, Str)

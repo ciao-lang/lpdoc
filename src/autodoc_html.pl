@@ -201,6 +201,18 @@ rw_command(pause(_),              DocSt, R) :- !,
         R = nop
     ; R = raw("<div class=\"lpdoc-pause\"></div>")
     ).
+% Overlays (see lpdoc.js and lpdoc.css), with their reveal steps in
+% data-steps. A specification that is not one shows its text always
+% (as the first one, for @alt).
+rw_command(only(Spec, X),         _, R) :- !, html_overlay("lpdoc-only", Spec, X, R).
+rw_command(uncover(Spec, X),      _, R) :- !, html_overlay("lpdoc-uncover", Spec, X, R).
+rw_command(alt(Spec, X, Y),       _, R) :- !,
+    ( overlay_steps(Spec, _) ->
+        R = htmlenv(span, [class="lpdoc-alt", 'data-steps'=Spec],
+                    [htmlenv(span, X), htmlenv(span, Y)])
+    ; overlay_spec_warning(Spec),
+      R = X
+    ).
 % Ask lpdoc.js to start the document in slide mode. Runs while the
 % body is being parsed, so the flag is set before the DOMContentLoaded
 % handler that builds main_doc reads it. Same lpdocCfg object the
@@ -440,6 +452,13 @@ rw_command(X, DocSt, _R) :- !,
 html_img_size(_Name, "", R) :- !, R = [].
 html_img_size(Name, Value, R) :-
     R = [raw(" "), raw(Name), raw("="""), raw(Value), raw("""")].
+
+html_overlay(Class, Spec, X, R) :-
+    ( overlay_steps(Spec, _) ->
+        R = htmlenv(span, [class=Class, 'data-steps'=Spec], X)
+    ; overlay_spec_warning(Spec),
+      R = X
+    ).
 
 % The class of an image, checked as that of @span
 html_img_class([], R) :- !, R = [].

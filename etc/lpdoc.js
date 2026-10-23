@@ -526,6 +526,7 @@ class SlideShow {
     this.add_slide_bindings();
     this.add_url_bindings();
     this.#watch_replacements();
+    this.#show_last_steps();
   }
 
   /** Patch the lpdoc document at base_el for slide mode */
@@ -662,6 +663,7 @@ class SlideShow {
       // Disable slide container scaling
       let div = this.base_el.getElementsByClassName("lpdoc-main")[0];
       div.style.removeProperty('zoom');
+      this.#show_last_steps();
       this.#update_url();
     }
     this.update_dimensions();
@@ -864,11 +866,13 @@ class SlideShow {
 
   // Show the first `shown` groups of `slide` and hide the rest. Hiding is by
   // visibility, not display, so that the layout does not jump as steps appear.
+  // The overlays of the slide show as at step `shown`+1.
   #set_reveal(slide, shown) {
     if (!slide) return;
     this.#reveal_steps(slide).forEach((group, i) => {
       for (const el of group) el.classList.toggle('lpdoc-step-hidden', i >= shown);
     });
+    this.#set_overlays(slide, shown + 1);
     slide._lpdoc_shown = shown;
   }
 
@@ -877,12 +881,72 @@ class SlideShow {
   #try_reveal(forward) {
     let slide = this.#slide_els()[this.curr_slide];
     if (!slide) return false;
-    let n = this.#reveal_steps(slide).length;
-    if (n === 0) return false; // no @pause on this slide
+    let n = this.#last_step(slide) - 1;
+    if (n === 0) return false; // no @pause or overlay on this slide
     let shown = slide._lpdoc_shown ?? 0;
     if (forward && shown < n) { this.#set_reveal(slide, shown + 1); return true; }
     if (!forward && shown > 0) { this.#set_reveal(slide, shown - 1); return true; }
     return false; // fully revealed (or fully hidden): let the slide change
+  }
+
+  // ---- overlays (@only, @uncover, @alt) ------------------------------------
+  // An overlay shows its text only at the reveal steps in its data-steps,
+  // written as in beamer: "2", "2-", "-3", "2-4", "1,3-4" (step 1 is what a
+  // slide shows first, and each @pause advances a step). In slide mode it
+  // shows as at the current step of its slide, and otherwise as at the last
+  // step, which is also what lpdoc does for the other back-ends. lpdoc.css
+  // hides an @only (taking no room) or an @uncover (keeping it) of class
+  // lpdoc-ov-off, and the alternative of an @alt that is off.
+
+  // The ranges [lo, hi] of a specification (null if it is not one)
+  static #steps_of(spec) {
+    const ranges = [];
+    for (const part of (spec ?? '').split(',')) {
+      const m = part.trim().match(/^(\d*)\s*(-?)\s*(\d*)$/);
+      if (!m || (m[1] === '' && m[3] === '') || (m[2] === '' && m[3] !== '')) return null;
+      const lo = m[1] === '' ? 1 : +m[1];
+      const hi = m[2] === '' ? lo : (m[3] === '' ? Infinity : +m[3]);
+      ranges.push([lo, hi]);
+    }
+    return ranges;
+  }
+
+  // The overlays of `unit`: a slide, or the document, for those in no slide
+  #overlays(unit) {
+    return [...unit.querySelectorAll('.lpdoc-only, .lpdoc-uncover, .lpdoc-alt')]
+      .filter((el) => (el.closest('.lpdoc-slide') ?? this.base_el) === unit);
+  }
+
+  // The last reveal step of `unit`: one more than its @pause markers, or the
+  // last one that its overlays mention, if later
+  #last_step(unit) {
+    let last = (unit === this.base_el ? 0 : this.#reveal_steps(unit).length) + 1;
+    for (const el of this.#overlays(unit)) {
+      for (const [lo, hi] of SlideShow.#steps_of(el.dataset.steps) ?? [])
+        last = Math.max(last, hi === Infinity ? lo : hi);
+    }
+    return last;
+  }
+
+  // Show the overlays of `unit` as at reveal step `step`
+  #set_overlays(unit, step) {
+    for (const el of this.#overlays(unit)) {
+      const ranges = SlideShow.#steps_of(el.dataset.steps);
+      const on = !ranges || ranges.some(([lo, hi]) => lo <= step && step <= hi);
+      if (el.classList.contains('lpdoc-alt')) {
+        const [a, b] = el.children;
+        a?.classList.toggle('lpdoc-ov-off', !on);
+        b?.classList.toggle('lpdoc-ov-off', on);
+      } else {
+        el.classList.toggle('lpdoc-ov-off', !on);
+      }
+    }
+  }
+
+  // Outside slide mode, every overlay shows as at the last step of its slide
+  #show_last_steps() {
+    for (const unit of [this.base_el, ...this.#slide_els()])
+      this.#set_overlays(unit, this.#last_step(unit));
   }
 
   // `revealed` shows every reveal step of the slide being made visible,
@@ -899,7 +963,7 @@ class SlideShow {
       }
     }
     this.#show_slide_number(n, slides.length);
-    this.#set_reveal(slides[n], revealed ? this.#reveal_steps(slides[n]).length : 0);
+    this.#set_reveal(slides[n], revealed ? this.#last_step(slides[n]) - 1 : 0);
     this.#scroller().scrollTop = 0; // (a slide is shown from its top)
     this.#update_url();
   }

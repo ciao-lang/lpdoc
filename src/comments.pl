@@ -1262,6 +1262,31 @@ escapeseq --> "@{"
    command, so every step of a slide is visible at once, which is also
    what the @tt{no_pauses} option does for html.
 
+   @item{@tt{@@only@{}@em{steps}@tt{@}@{}@em{text}@tt{@}}}
+   @cindex{@@only command} @cindex{overlays} shows @em{text} only at
+   the given reveal @em{steps} of the slide, and takes no room at the
+   others, as the @index{overlay} commands of @apl{beamer} (here
+   written with braces: @tt{@@only@{2-@}@{...@}} rather than
+   @tt{\\\\only<2->@{...@}}). The steps are written as in beamer:
+   @tt{2}, @tt{2-} (from 2 on), @tt{-3} (up to 3), @tt{2-4}, or
+   several, as in @tt{1,3-4}. Step 1 is what the slide shows first,
+   and each @tt{@@pause} advances one step, so that both can be mixed;
+   a slide has as many steps as its last @tt{@@pause} or overlay
+   needs. Outside slide mode, in the other back-ends, and with the
+   @tt{no_pauses} option, an overlay shows what it shows at the last
+   step of its slide (so that, e.g.,
+   @tt{@@only@{1@}@{old@}@@only@{2@}@{new@}} reads as its final
+   version).
+
+   @item{@tt{@@uncover@{}@em{steps}@tt{@}@{}@em{text}@tt{@}}}
+   @cindex{@@uncover command} as @tt{@@only}, but the text keeps its
+   room at the steps where it is not shown, so that nothing moves when
+   it appears.
+
+   @item{@tt{@@alt@{}@em{steps}@tt{@}@{}@em{text}@tt{@}@{}@em{other}@tt{@}}}
+   @cindex{@@alt command} shows @em{text} at the given @em{steps},
+   and @em{other} at the rest.
+
    @item{@tt{@@stop}} @cindex{@@stop command} makes processing stop at
    the point it appears so that the rest of the document is
    ignored. Not needed in general (i.e., an @tt{@@stop} is not needed
@@ -1708,6 +1733,9 @@ stringcommand(author(B)         ) :- string(B).
 stringcommand(image(B)          ) :- string(B).
 stringcommand(image(A,B,C)      ) :- string(A),string(B),string(C).
 stringcommand(image(A,B,C,D)    ) :- string(A),string(B),string(C),string(D).
+stringcommand(only(A,B)         ) :- string(A),string(B).
+stringcommand(uncover(A,B)      ) :- string(A),string(B).
+stringcommand(alt(A,B,C)        ) :- string(A),string(B),string(C).
 stringcommand(today("")         ).
 stringcommand(hfill("")         ).
 stringcommand(bf(B)             ) :- string(B).

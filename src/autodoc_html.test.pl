@@ -173,6 +173,18 @@ lines_text([L|Ls], Text) :-
    + not_fails
    # "Or JavaScript, with comments and backslashes (also with @tt{@@begin}).".
 
+:- test html_has(Lines, Str)
+   : (Lines = ["# S", "", "\\only{2-}{a} \\uncover{1}{b}"],
+      Str = "<span class=\"lpdoc-only\" data-steps=\"2-\">a</span> <span class=\"lpdoc-uncover\" data-steps=\"1\">b</span>")
+   + not_fails
+   # "Overlays, with their reveal steps for @tt{lpdoc.js}.".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["# S", "", "\\alt{3}{a}{b}"],
+      Str = "<span class=\"lpdoc-alt\" data-steps=\"3\"><span>a</span><span>b</span></span>")
+   + not_fails
+   # "An alternative.".
+
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 
