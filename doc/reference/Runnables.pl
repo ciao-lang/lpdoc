@@ -233,7 +233,11 @@ none, as in `ciao @{runnable timeout=600@}`. While a cell runs, a
 spinner replaces the mark of its button. If it takes a while, a line
 over the bottom of a code cell says what it is doing (e.g., running
 its tests), with a button to abort it; the output of an aborted cell
-is shown, with the reason.
+is shown, with the reason. Aborting restarts the process, so nothing
+is loaded anymore: the marks of the code cells are reset, and what the
+page loads and runs by itself (@tt{autoload} and @tt{autorun}) is
+done again, except the aborted cell, until it is edited or run to the
+end (so that it cannot abort the page in a loop).
 
 @comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
   displayed, offering a simplified version of the playground. It
