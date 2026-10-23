@@ -96,6 +96,7 @@ class DropdownButton {
         active_dropdown.classList.toggle("show");
       }
       if (active_dropdown !== dropdown) { // open new
+        this.#fold_all();
         dropdown.classList.toggle("show");
         active_dropdown = dropdown;
       } else { // keep closed
@@ -105,21 +106,49 @@ class DropdownButton {
     };
     b.appendChild(btn_text_el);
     c.appendChild(b);
-    // Add items and create links
+    // Add items and create links. An item with `sub` items is a submenu,
+    // unfolded in place when clicked (a box beside it would be clipped).
     this.values = [];
     for (const i of items) {
       let item = { k:i.k, n:i.n, kb:i.kb }; // (kb: its keys, for relabel)
       var li = document.createElement('a');
       li.innerHTML = item.n;
-      li.onclick = () => {
-        onchange(item.k);
-      };
       item.el = li;
       this.values.push(item);
       dropdown.appendChild(item.el);
+      if (i.sub === undefined) {
+        li.onclick = () => {
+          onchange(item.k);
+        };
+      } else {
+        li.classList.add('dropdown-parent');
+        item.sub = i.sub.map((si) => {
+          const s = { k:si.k, n:si.n, kb:si.kb, el:document.createElement('a') };
+          s.el.innerHTML = s.n;
+          s.el.classList.add('dropdown-subitem');
+          s.el.onclick = () => { onchange(s.k); };
+          this.values.push(s);
+          dropdown.appendChild(s.el);
+          return s;
+        });
+        li.onclick = () => {
+          clicked_dropdown = true; // (the menu stays open)
+          const open = !li.classList.contains('dropdown-unfolded');
+          this.#fold(item, open);
+        };
+      }
     }
     c.appendChild(dropdown);
     menu.appendChild(c);
+  }
+
+  /* Unfold (or fold) the submenu `item` */
+  #fold(item, open) {
+    item.el.classList.toggle('dropdown-unfolded', open);
+    for (const s of item.sub) s.el.classList.toggle('dropdown-subshow', open);
+  }
+  #fold_all() {
+    for (const item of this.values) if (item.sub !== undefined) this.#fold(item, false);
   }
 
   get_item(value) {

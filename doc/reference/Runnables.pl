@@ -225,6 +225,12 @@ warning in the browser console. In the preview of a document in the
 playground these cells are also loaded, but without holding up the
 next preview. The other output formats ignore both options.
 
+A query that takes too long is aborted, by default after 200 seconds
+(the time limit chosen in the playground, see its manual).
+@tt{timeout=}@em{S} gives the queries of a cell, including those run
+to load its code, a time limit of @em{S} seconds of their own, 0 for
+none, as in `ciao @{runnable timeout=600@}`. 
+
 @comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
   displayed, offering a simplified version of the playground. It
   retains the structure of the playground but includes only the

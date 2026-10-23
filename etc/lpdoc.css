@@ -31,6 +31,7 @@ html {
     --cartouche-bg: #eff6fc;
     --cartouche-fg: #1d609a;
     --dropdown-bg: whitesmoke;
+    --dropdown-sep: #C4C4C4;
     --scrollbar-thumb: #b0b0b0;
     --button-bg: rgb(239, 239, 239);
     --button-color: #111111;
@@ -63,6 +64,7 @@ html[data-theme='dark'] {
     --cartouche-bg: #1e2125; /* #1b2432 */
     --cartouche-fg: #a8dbff; /* #9bdcf3 */
     --dropdown-bg: #000000;
+    --dropdown-sep: #474D55;
     --scrollbar-thumb: #39414c;
     --button-bg: #000000;
     --button-color: white;
@@ -1152,6 +1154,22 @@ div.dropdown-content a:hover {
 .dropdown-mark {
   display: inline-block;
   width: 14px;
+}
+
+/* A submenu (see DropdownButton): its items show below it, indented, when
+   it is unfolded */
+div.dropdown-content a.dropdown-parent::after {
+  content: " \25B8";
+}
+div.dropdown-content a.dropdown-parent.dropdown-unfolded::after {
+  content: " \25BE";
+}
+div.dropdown-content a.dropdown-subitem {
+  display: none;
+  padding-left: 2em;
+}
+div.dropdown-content a.dropdown-subitem.dropdown-subshow {
+  display: block;
 }
 
 .show {
