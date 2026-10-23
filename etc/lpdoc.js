@@ -1183,6 +1183,66 @@ class PlainView {
   }
 }
 
+// ---- @hfill -----------------------------------------------------------------
+// lpdoc writes @hfill as an empty span.lpdoc-hfill. Each line holding one
+// becomes a row (span.lpdoc-hfill-line, a flex box: see lpdoc.css), with
+// the pieces between the @hfills as its items and the @hfills as spacers
+// that share the free width, as LaTeX's \hfill does: "a \hfill b" puts b
+// at the right edge, "\hfill b" right-aligns b, and several spread a line
+// out. This is done here rather than in lpdoc because what makes a line --
+// the text from one <br/> or block to the next -- is only known in the page.
+
+// Elements that end a line (a <br/> also does)
+const HFILL_BLOCKS = new Set(['ADDRESS', 'BLOCKQUOTE', 'CENTER', 'DD', 'DIV', 'DL', 'DT',
+  'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'LI', 'OL', 'P', 'PRE',
+  'TABLE', 'UL']);
+
+function is_hfill(node) {
+  return node.nodeType === Node.ELEMENT_NODE && node.classList.contains('lpdoc-hfill');
+}
+
+function layout_hfills(base_el) {
+  const parents = new Set();
+  for (const hf of base_el.querySelectorAll('.lpdoc-hfill')) parents.add(hf.parentNode);
+  for (const parent of parents) {
+    let line = [];
+    for (const child of [...parent.childNodes]) {
+      // The label of an item (- [L] ..) is placed against the item, of
+      // which it has to stay a child: it is not part of the line
+      if (child.nodeType === Node.ELEMENT_NODE &&
+          child.classList.contains('lpdoc-itemlabel')) continue;
+      if (child.nodeType === Node.ELEMENT_NODE &&
+          (child.tagName === 'BR' || HFILL_BLOCKS.has(child.tagName))) {
+        hfill_line(line, child);
+        line = [];
+      } else {
+        line.push(child);
+      }
+    }
+    hfill_line(line, null);
+  }
+}
+
+// Make `nodes` (a line, ended by `next`) a row, if it holds an @hfill
+function hfill_line(nodes, next) {
+  if (!nodes.some(is_hfill)) return;
+  const row = elem_cn('span', 'lpdoc-hfill-line');
+  nodes[0].before(row);
+  let piece = null;
+  for (const node of nodes) {
+    if (is_hfill(node)) {
+      row.appendChild(node);
+      piece = null;
+    } else {
+      if (piece === null) piece = row.appendChild(elem_cn('span', 'lpdoc-hfill-piece'));
+      piece.appendChild(node);
+    }
+  }
+  // The row is a block, which ends its line already: the <br/> that ended
+  // it would add an empty one
+  if (next !== null && next.tagName === 'BR') next.remove();
+}
+
 // TODO: avoid globals?
 window.main_doc = null;
 
@@ -1211,6 +1271,8 @@ document.addEventListener("DOMContentLoaded", function() {
     // TODO: no window.lpdocCfg?!
     window.main_doc = new SlideShow(); // optional slideshow viewer
   }
+  // (before prepare, which collects the reveal steps of the slides)
+  layout_hfills(document.body);
   window.main_doc.prepare(document.body);
   // @slides makes the document start in slide mode, rather than leaving
   // the reader to find the slide button, and a URL can name a slide. Only

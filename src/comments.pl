@@ -1129,8 +1129,13 @@ escapeseq --> "@{"
    command} places @em{text} in a @index{footnote}.
 
    @item{@tt{@@hfill}} @cindex{@@hfill command} introduces horizontal
-   filling space @cindex{spcae, horizontal fill} (may be ignored in
-   certain formats).
+   filling space @cindex{space, horizontal fill}, as LaTeX's
+   @tt{\\\\hfill}: it takes up the free width of its line, shared
+   equally among the @tt{@@hfill}s on it, so that, e.g., @tt{left
+   @@hfill right} puts @em{right} at the right edge, and
+   @tt{@@hfill text} sets @em{text} flush right. In html a line ends at
+   a line break (@tt{@@br}) or a block (a list, a table, code, ...).
+   In print it is texinfo's own @tt{@@hfill}; man pages ignore it.
 
    @item{@tt{@@bf@{}@em{text}@tt{@}}} @cindex{@@bf command} @em{text}
    will be formatted in @index{bold face} or any other @index{strong

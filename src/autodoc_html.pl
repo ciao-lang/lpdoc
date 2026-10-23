@@ -191,7 +191,8 @@ rw_command('{',                   _, raw("{")) :- !.
 rw_command('@',                   _, raw("@")) :- !.
 rw_command('\\',                  _, raw("\\")) :- !.
 rw_command(today(""),             _, R) :- !, fmt_date(R).
-rw_command(hfill(""),             _, raw("")) :- !.
+% filled in by lpdoc.js (layout_hfills): only there are its lines known
+rw_command(hfill(""),             _, raw("<span class=\"lpdoc-hfill\"></span>")) :- !.
 rw_command(hrule(_),              _, raw("<hr>")) :- !.
 % A reveal step boundary (slide mode). 
 rw_command(pause(_),              DocSt, R) :- !,
@@ -1232,8 +1233,6 @@ json_strings([S|Ss], [string(S)|Js]) :- json_strings(Ss, Js).
 autodoc_gen_alternative_hook(html, _) :- fail.
 
 % ===========================================================================
-
-:- doc(bug, "hfill is not treated correctly.").
 
 :- doc(bug, "Needed a better way to define new LaTex commands than
    this: @@begin@{displaymath@}

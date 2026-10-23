@@ -142,6 +142,13 @@ lines_text([L|Ls], Text) :-
    # "Just the title if there is no subtitle.".
 
 :- test html_has(Lines, Str)
+   : (Lines = ["left \\hfill right"],
+      Str = "left <span class=\"lpdoc-hfill\"></span>right")
+   + not_fails
+   # "@@hfill is an empty span, which @tt{lpdoc.js} makes a spacer that
+      fills its line.".
+
+:- test html_has(Lines, Str)
    : (Lines = ["@image{logo}{}{}{lpdoc-lineart}"],
       Str = "<img src=\"logo_autofig.png\" class=\"lpdoc-lineart\">")
    + not_fails
