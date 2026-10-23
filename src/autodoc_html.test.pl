@@ -17,7 +17,8 @@
 :- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
 :- use_module(library(lists), [append/3, member/2]).
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
-:- use_module(library(bundle/bundle_paths), [bundle_path/4]).
+:- use_module(library(bundle/bundle_paths), [bundle_path/3, bundle_path/4]).
+:- use_module(library(system), [copy_file/2]).
 :- use_module(library(pillow/json), [string_to_json/2]).
 
 % ---------------------------------------------------------------------------
@@ -140,6 +141,24 @@ lines_text([L|Ls], Text) :-
    + not_fails
    # "Just the title if there is no subtitle.".
 
+:- test html_has(Lines, Str)
+   : (Lines = ["@image{logo}{}{}{lpdoc-lineart}"],
+      Str = "<img src=\"logo_autofig.png\" class=\"lpdoc-lineart\">")
+   + not_fails
+   # "An image with a class (line art, inverted in the dark theme by
+      @tt{lpdoc.css}).".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["@image{logo}{50%}{}{a b}"],
+      Str = "<img src=\"logo_autofig.png\" width=\"50%\" class=\"a b\">")
+   + not_fails
+   # "With a size, and several classes.".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["@image{logo}{}{}{a<b}"], Str = "<img src=\"logo_autofig.png\">")
+   + not_fails
+   # "A class that is not one is left out (with a warning).".
+
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 
@@ -152,10 +171,14 @@ html_has(Lines, Str) :-
     append(Str, _, Rest),
     !.
 
+% (with an image, logo.png, beside the document)
 html_in(Dir, Lines, HTML) :-
     lines_text(Lines, Text),
     path_concat(Dir, 'doc.md', File),
     string_to_file(Text, File),
+    bundle_path(lpdoc, 'src/lpdoc-logo-128.png', Logo),
+    path_concat(Dir, 'logo.png', LogoCopy),
+    copy_file(Logo, LogoCopy),
     bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
     process_call(Lpdoc, ['-t', 'html', 'doc.md'],
                  [cwd(Dir), stdout(null), stderr(null), status(0)]),

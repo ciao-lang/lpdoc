@@ -256,11 +256,12 @@ rw_command(image_auto(IFile0, Opts), DocSt, NBody) :- !,
     ( locate_and_convert_image(IFile0, ['.png', '.jpg'], DocSt, IFile) -> 
         ( Opts = [] ->
             NBody = [raw("<img src="""), raw(IFile), raw(""">")]
-        ; Opts = [Width, Height] ->
+        ; Opts = [Width, Height|Class] ->
             html_img_size("width", Width, WidthR),
             html_img_size("height", Height, HeightR),
+            html_img_class(Class, ClassR),
             NBody = [raw("<img src="""), raw(IFile), raw(""""),
-                     WidthR, HeightR, raw(">")]
+                     WidthR, HeightR, ClassR, raw(">")]
         )
     ; autodoc_message(error, "-> Adding dummy text for missing image ~w in html", [IFile0]),
       NBody = [htmlenv(tt, [raw("[ Image: "),raw(IFile0),raw(" ]<br //>")])]
@@ -439,6 +440,18 @@ rw_command(X, DocSt, _R) :- !,
 html_img_size(_Name, "", R) :- !, R = [].
 html_img_size(Name, Value, R) :-
     R = [raw(" "), raw(Name), raw("="""), raw(Value), raw("""")].
+
+% The class of an image, checked as that of @span
+html_img_class([], R) :- !, R = [].
+html_img_class([""], R) :- !, R = [].
+html_img_class([Class], R) :-
+    ( css_classes(Class) ->
+        R = [raw(" class="""), raw(Class), raw("""")]
+    ; autodoc_message(warning,
+        "Ignoring invalid class ~s of @image (letters, digits, '-', '_' "||
+        "and spaces only)", [Class]),
+      R = []
+    ).
 
 fmt_usage_decl(HeadR, UsageDecl) :-
     ( doctree_is_empty(HeadR) -> UsageDecl = []

@@ -296,7 +296,8 @@ rw_command(email(Text, Address), _DocSt, NBody) :- !,
 %
 % Note that a missing image is not an error for makeinfo: it falls back
 % to the alt text, which is why one is always passed.
-rw_command(image_auto(IFile0, Opts), DocSt, NBody) :- !,
+rw_command(image_auto(IFile0, Opts0), DocSt, NBody) :- !,
+    ( Opts0 = [W, H, _Class] -> Opts = [W, H] ; Opts = Opts0 ), % (no classes)
     all_setting_values(docformat, Formats),
     info_img_dir(ImgDir),
     image_alt(IFile0, Alt),

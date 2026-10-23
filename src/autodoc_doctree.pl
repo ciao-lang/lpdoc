@@ -149,6 +149,7 @@ cmd_type(email(d, d)) :- !.
 cmd_type(author(d)) :- !.
 cmd_type(image(s)) :- !.
 cmd_type(image(s, s, s)) :- !.
+cmd_type(image(s, s, s, s)) :- !.
 %
 cmd_type(footnote(d)) :- !.
 cmd_type(bf(d)) :- !.
@@ -1228,6 +1229,7 @@ rewrite_cmd(defmathcmd(Cmd,Def), _DocSt,  R) :- !,
     R = defmathcmd(Cmd, "0", Def).
 rewrite_cmd(image(F), _DocSt, R) :- !, R = image_auto(F, []).
 rewrite_cmd(image(F,X,Y), _DocSt, R) :- !, R = image_auto(F, [X,Y]).
+rewrite_cmd(image(F,X,Y,C), _DocSt, R) :- !, R = image_auto(F, [X,Y,C]).
 rewrite_cmd(idx_env(Mode, Type, IdxLabel, Ref, Body), DocSt, R) :-
     !,
     fmt_idx_env(Mode, Type, IdxLabel, Ref, Body, DocSt, R).

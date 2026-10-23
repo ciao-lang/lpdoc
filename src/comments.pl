@@ -1566,7 +1566,7 @@ escapeseq --> "@{"
 
    With no size given, an image is fitted heuristically: a raster is
    placed at a fixed resolution counting its pixels, and a vectorial
-   image keeps its own size. Either way it is never alloed to be wider
+   image keeps its own size. Either way it is never allowed to be wider
    than the text.
 
    @item{@tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{}@em{height}@tt{@}}}
@@ -1593,8 +1593,18 @@ escapeseq --> "@{"
    preserved.
 
    A width larger than the text is reduced to it, whether it was
-   written in the document or worked out from the image
-   @end{description}
+   written in the document or worked out from the image.
+
+   @item{@tt{@@image@{}@em{imagefile}@tt{@}@{}@em{width}@tt{@}@{}@em{height}@tt{@}@{}@em{class}@tt{@}}}
+   @cindex{images, class} @cindex{@@image command} same as above
+   (@em{width} and @em{height} may be empty), and in html the image
+   has the CSS @em{class} (as for @tt{@@span}, letters, digits,
+   @tt{-}, @tt{_}, and spaces between several classes), so that CSS
+   can give it an appearance. The class @tt{lpdoc-lineart} is
+   predefined, useful for @index{line art}, i.e., diagrams drawn in
+   dark ink for a white page, which would show up badly in the dark
+   theme, so they are inverted, while keeping the hues. The other
+   back-ends ignore the class.  @end{description}
 
    @item @bf{Accents and special characters:}
 
@@ -1691,6 +1701,7 @@ stringcommand(email(A,B)        ) :- string(A),string(B).
 stringcommand(author(B)         ) :- string(B).
 stringcommand(image(B)          ) :- string(B).
 stringcommand(image(A,B,C)      ) :- string(A),string(B),string(C).
+stringcommand(image(A,B,C,D)    ) :- string(A),string(B),string(C),string(D).
 stringcommand(today("")         ).
 stringcommand(hfill("")         ).
 stringcommand(bf(B)             ) :- string(B).
