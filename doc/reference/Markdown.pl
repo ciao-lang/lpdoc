@@ -144,7 +144,8 @@ Below the rule.
 
 Lines beginning with @tt{>} are set as a quotation. Consecutive lines
 belong to the same quotation and flow together, as in a paragraph; a
-line holding just @tt{>} separates paragraphs within it:
+line holding just @tt{>} separates paragraphs within it, while an
+empty line ends the quotation (so that another one can follow):
 
 ```
 > Aristotle likes cookies, and
@@ -299,6 +300,10 @@ Enumerated list mixing all above:
  10. Fifth
  -# Sixth
 @end{note}
+
+Numbered items and the other kinds do not mix: where items change from
+one to the other, a list ends and a new one starts, also when there is
+no empty line between them.
 
 Description lists are used to describe some denoted elements:
 
