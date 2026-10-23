@@ -229,7 +229,11 @@ A query that takes too long is aborted, by default after 200 seconds
 (the time limit chosen in the playground, see its manual).
 @tt{timeout=}@em{S} gives the queries of a cell, including those run
 to load its code, a time limit of @em{S} seconds of their own, 0 for
-none, as in `ciao @{runnable timeout=600@}`. 
+none, as in `ciao @{runnable timeout=600@}`. While a cell runs, a
+spinner replaces the mark of its button. If it takes a while, a line
+over the bottom of a code cell says what it is doing (e.g., running
+its tests), with a button to abort it; the output of an aborted cell
+is shown, with the reason.
 
 @comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
   displayed, offering a simplified version of the playground. It

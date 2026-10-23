@@ -1097,6 +1097,53 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
     height: 20px;
 }
 
+/* While a cell runs (see set_busy in ciao_playground.js): a spinner in
+   place of the mark of its run button, and, if its output is hidden, its
+   control line (what runs, and Abort) over the bottom of the cell */
+.lpdoc-runnable-button.lpdoc-runnable-busy {
+    position: relative;
+}
+.lpdoc-runnable-button.lpdoc-runnable-busy > * {
+    visibility: hidden;
+}
+.lpdoc-runnable-button.lpdoc-runnable-busy::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin: -7px 0 0 -7px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: lpdoc-spin 0.8s linear infinite;
+}
+@keyframes lpdoc-spin {
+    to { transform: rotate(360deg); }
+}
+.lpdoc-runnable-running > .comint-echo-hidden {
+    display: block;
+    position: absolute;
+    z-index: 100;
+    right: 5px;
+    bottom: 5px;
+}
+.lpdoc-runnable-running > .comint-echo-hidden .comint-editor-container {
+    display: none;
+}
+.lpdoc-runnable-running > .comint-echo-hidden .comint-control {
+    width: auto;
+    margin-top: 0;
+    padding: 4px 4px 4px 8px;
+    border: 1px solid var(--codeblock-border);
+    border-radius: 6px;
+    background: var(--bg);
+}
+.lpdoc-runnable-running > .comint-echo-hidden .comint-echo {
+    margin-right: 8px;
+}
+
 /* --------------------------------------------------------------------------- */
 /* UI - Dropdown menus */
 
