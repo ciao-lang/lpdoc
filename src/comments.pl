@@ -1097,8 +1097,14 @@ escapeseq --> "@{"
    to html output. Also useful to introduce a @tt{<style>} block, an
    @tt{iframe}, or anything else the mark-up has no command
    for. Together with @tt{@@span} can be used to give classes a
-   particular appearance in a document. Being raw, it is also
-   unchecked: a malformed tag will reach the page as written. The
+   particular appearance in a document. In markdown, when
+   @tt{@@begin@{html@}} (or @tt{\\\\begin@{html@}}) is on a line of its
+   own, everything up to the first @tt{@@end@{html@}} is taken as it
+   is (e.g., CSS with its comments, braces, and @tt{@@media} rules, or
+   JavaScript). Otherwise its body is only read verbatim except for
+   the command characters, which have to be written @tt{@@@@} and
+   @tt{\\\\\\\\}. Being raw, it is also unchecked: a malformed tag
+   will reach the page as written. The
    texinfo back-end emits it inside texinfo's own @tt{@@html} block,
    which survives only if html is generated from the texinfo, so
    nothing of it appears in the pdf or info output; the man back-end

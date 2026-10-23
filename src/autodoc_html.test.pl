@@ -159,6 +159,20 @@ lines_text([L|Ls], Text) :-
    + not_fails
    # "A class that is not one is left out (with a warning).".
 
+:- test html_has(Lines, Str)
+   : (Lines = ["\\begin{html}", "<style>", "/* one", "   two */ .a { color: red; } /* x */",
+               "@media print { div > b { color: black; } }", "</style>", "\\end{html}"],
+      Str = "<style>\n/* one\n   two */ .a { color: red; } /* x */\n@media print { div > b { color: black; } }\n</style>")
+   + not_fails
+   # "A raw html block in markdown is written as it is: e.g., CSS with
+      comments, braces, and @tt{@@media} rules.".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["@begin{html}", "<script>", "// *a* @b", "var r = /\\d\\\\/; f(\"\\n\");", "</script>", "@end{html}"],
+      Str = "<script>\n// *a* @b\nvar r = /\\d\\\\/; f(\"\\n\");\n</script>")
+   + not_fails
+   # "Or JavaScript, with comments and backslashes (also with @tt{@@begin}).".
+
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 
