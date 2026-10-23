@@ -10,9 +10,9 @@
    predicate in a doc comment and is ordinary text anywhere else, an
    accent command that has no single character to go on, such as a
    backslash followed by @tt{=} in prose (read as the macron accent
-   with an empty argument), and an environment with an unknown name.
-   The last two are now warnings. Others check code blocks whose braces
-   are not balanced.").
+   with an empty argument), an environment with an unknown name, and a
+   table in a list item. The accent and the environment are now
+   warnings. Others check code blocks whose braces are not balanced.").
 
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
@@ -75,6 +75,15 @@
       markdown either.".
 
 % ---------------------------------------------------------------------------
+:- doc(section, "A table in a list item").
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'tableitem.md',
+      Text = "<li>item:<p> <table class=\"lpdoc-table\"><tr><th>a </th>", Msgs = [])
+   + not_fails
+   # "A table at the indentation of the text of an item belongs to it.".
+
+% ---------------------------------------------------------------------------
 :- doc(section, "The documents").
 
 test_file('head.md', [
@@ -121,6 +130,16 @@ test_file('cbenv.md', [
     "# not a section",
     "- {not an item",
     "\\end{codeblock}",
+    "",
+    "After."]).
+test_file('tableitem.md', [
+    "Before.",
+    "",
+    "- item:",
+    "",
+    "  | a | b |",
+    "  |---|---|",
+    "  | 1 | 2 |",
     "",
     "After."]).
 test_file('accent.md', [
