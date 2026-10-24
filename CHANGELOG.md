@@ -243,7 +243,8 @@
    did not update its output, and a step whose output did not change
    was run again on every build.
  - When a `.pl` and a `.md` file have the same name, the one named in
-   the settings is the one documented (before `.pl` took precedence).
+   the settings is the one documented (before `.pl` took precedence),
+   also when it is found through the `filepath`.
  - Markdown: nested emphasis, a paragraph starting with an ellipsis
    (read as a list), emphasis next to digits or punctuation, and
    arguments of commands such as `@@tt` that span several lines.

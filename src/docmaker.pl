@@ -333,13 +333,15 @@ gen_doctree(Backend, FileBase) :-
 
 % query_source(+Spec, -Path)
 % If the doc_structure names the source with its extension, make sure
-% that is the file to document. Otherwise find_doc_source/2 tries the
-% extensions in turn, which picks foo.pl over a foo.md sitting beside
-% it.
+% that is the file to document, here or in the filepath. Otherwise
+% find_doc_source/2 tries the extensions in turn, which picks foo.pl
+% over a foo.md sitting beside it.
 query_source(Spec, Path) :-
     docstr_srcext(Spec, Ext),
-    atom_concat(Spec, Ext, Path0),
-    file_exists(Path0),
+    atom_concat(Spec, Ext, File),
+    ( file_exists(File) -> Path0 = File
+    ; find_file(File, Path0)
+    ),
     !,
     Path = Path0.
 query_source(Spec, Path) :-
