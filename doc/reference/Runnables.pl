@@ -131,7 +131,11 @@ partition([X|L],Y,L1,[X|L2]) :-
   @apl{ALD} page are loaded into this toplevel and all queries in the
   page are executed in that toplevel, against all the code (possibly
   separate modules) that has been loaded into the toplevel at that
-  point.
+  point. Where two cells define the same predicate, a query uses that
+  of the nearest one above it, as the page is read, even if the other
+  was loaded later. A cell that declares the same module as one above
+  it is a new version of that module: the queries below it use it, and
+  those above it the earlier one.
 
 @item Interactive @bf{exercises}: Interactive cells can be easily
   configured to serve as exercises, where the reader can
