@@ -98,6 +98,10 @@
 
 ### Improved
 
+ - Slides: lists are spaced as in LaTeX slides (items half a line
+   further apart than the lines within an item, nested ones a fifth of
+   a line, and half a line around a nested list), and paragraphs a
+   little more apart. Rules (`@@hrule`) are more visible, in both themes.
  - Typical manuals are generated about twice as fast (a quadratic
    step was removed).
  - Reexported predicates are documented with their head (and ISO
