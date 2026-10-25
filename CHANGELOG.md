@@ -65,9 +65,11 @@
    generation step.
  - `mathjax_url` setting and bundle flag, to choose where MathJax is
    loaded from (a CDN by default, or a local copy).
- - `mathjax_font` setting (e.g., `--mathjax_font=fira`): formulas are
-   typeset by MathJax 4 instead of 2, with one of its fonts (`fira`,
-   sans-serif, `newcm`, Computer Modern, ...).
+ - Formulas are typeset by MathJax 4 (instead of 2), in a sans-serif
+   font, Fira Math, which goes with the sans-serif text of the html.
+   The `mathjax_font` setting chooses another of its fonts (e.g.,
+   `--mathjax_font=newcm`, like LaTeX's Computer Modern), or MathJax 2
+   as before (`mathjax2`), which is then loaded from `mathjax_url`.
  - Code block attributes: the language of a code block can be followed
    by attributes in braces, as in `ciao @{runnable@}` (a syntax also
    used by, e.g., pandoc), and `@@includecode@{Lang@}@{Attrs@}@{File@}`

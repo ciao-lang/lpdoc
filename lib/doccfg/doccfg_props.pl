@@ -55,7 +55,7 @@ setting_comment(autogen_warning,  "Include an 'automatically generated' notice")
 setting_comment(html_layout,      "Layout for html output").
 setting_comment(htmlurl,          "Deploy URL for html output").
 setting_comment(mathjax_url,      "URL of the MathJax script (html output)").
-setting_comment(mathjax_font,     "Font for mathematics, with MathJax 4 (html output)").
+setting_comment(mathjax_font,     "Font for mathematics (html output)").
 setting_comment(html_asset,       "Directory with extra files for html output").
 setting_comment(tmplpath,         "Directory with html templates").
 setting_comment(load_doc_module,  "Documentation extension module to load").
@@ -357,16 +357,19 @@ verbosity_t := quiet|progress|full.
 
 warning_level_t := none|normal|all.
 
-:- doc(mathjax_font_t/1, "The fonts of @apl{MathJax} 4 for
-   mathematics, for the @tt{mathjax_font} setting: @tt{fira} (Fira
-   Math) is a sans-serif one; @tt{newcm} (New Computer Modern, the
-   default of @apl{MathJax} 4), @tt{modern} (Latin Modern) and
-   @tt{tex} look like the fonts of LaTeX; the others are the math
-   fonts of other families (e.g., @tt{pagella} for Palatino,
-   @tt{termes} for Times). @includedef{mathjax_font_t/1}").
+:- doc(mathjax_font_t/1, "The fonts for mathematics, for the
+   @tt{mathjax_font} setting. All but the last are fonts of
+   @apl{MathJax} 4: @tt{fira} (Fira Math, the default) is a
+   sans-serif one, which goes with the sans-serif text of lpdoc's
+   html; @tt{newcm} (New Computer Modern, the default of @apl{MathJax}
+   4), @tt{modern} (Latin Modern) and @tt{tex} look like the fonts of
+   LaTeX; the others are the math fonts of other families (e.g.,
+   @tt{pagella} for Palatino, @tt{termes} for Times). @tt{mathjax2}
+   asks instead for @apl{MathJax} 2 (from @tt{mathjax_url}), with its
+   own fonts, which are serif ones. @includedef{mathjax_font_t/1}").
 :- export(mathjax_font_t/1).
-:- regtype mathjax_font_t(F) # "@var{F} is a font of MathJax 4.".
+:- regtype mathjax_font_t(F) # "@var{F} is a font for mathematics.".
 
-mathjax_font_t := newcm|asana|bonum|dejavu|fira|modern|pagella|schola|stix2|termes|tex.
+mathjax_font_t := fira|newcm|asana|bonum|dejavu|modern|pagella|schola|stix2|termes|tex|mathjax2.
 
 

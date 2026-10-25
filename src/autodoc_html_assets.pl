@@ -122,9 +122,9 @@ using_mathjax(JS) :-
 :- data has_mathjax/1.
 
 :- export(mathjax_4_font/1).
-% The font of MathJax 4, if the document has one (the mathjax_font
-% setting): MathJax 4 is then used instead of MathJax 2, with that font
-% (see script_mathjax/1 in autodoc_html.pl).
+% The font of MathJax 4 (the mathjax_font setting), unless the document
+% asks for MathJax 2 instead (mathjax_font=mathjax2): see
+% script_mathjax/1 in autodoc_html.pl.
 mathjax_4_font(Font) :- has_mathjax_font(Font).
 
 :- data has_mathjax_font/1.
@@ -146,8 +146,9 @@ mathjax_4_font_url(Font, URL) :-
 %   3. a local copy under ~/public_html/, used when the URL is set to ''
 %      (allows building without network access).
 %
-% The `mathjax_font` setting overrides all three: it asks for MathJax 4,
-% from the CDN, with one of its fonts.
+% These are for MathJax 2, which is used only with `mathjax_font` set to
+% `mathjax2`. Otherwise (and by default, with `fira`) it is MathJax 4,
+% from the CDN, with the font that `mathjax_font` names.
 %
 % Note that lpdoc writes mathematics as <script type="math/tex">,
 % which is the MathJax 2 convention: version 3 dropped script-tag
@@ -156,7 +157,8 @@ mathjax_4_font_url(Font, URL) :-
 detect_mathjax :-
     retractall_fact(has_mathjax(_)),
     retractall_fact(has_mathjax_font(_)),
-    ( setting_value(mathjax_font, Font) ->
+    setting_value_or_default(mathjax_font, Font),
+    ( Font \== mathjax2 ->
         % MathJax 4, from the CDN, with that font: mathjax_url, which
         % names a MathJax 2, does not apply
         mathjax_4_url(URL),

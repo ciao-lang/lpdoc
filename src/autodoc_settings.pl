@@ -183,6 +183,7 @@ default_val(startpage) := 1.
 default_val(papertype) := afourpaper.
 default_val(verbosity) := progress.
 default_val(warning_level) := normal.
+default_val(mathjax_font) := fira.
 
 :- export(setting_value/2).
 setting_value(Name, Value) :-

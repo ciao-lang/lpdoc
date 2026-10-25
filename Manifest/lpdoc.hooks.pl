@@ -15,9 +15,9 @@
       "also what happens when building without network access. A single document\n"||
       "can override this with the 'mathjax_url' setting in its SETTINGS.pl.\n"||
       "\n"||
-      "It has to be a MathJax 2.x: lpdoc currently writes mathematics as\n"||
-      "<script type=\"math/tex\"> elements, which is the MathJax 2 convention.\n"||
-      "MathJax 3 and later dropped script-tag input and will not render anything."),
+      "It is only used when a document asks for MathJax 2 (with the setting\n"||
+      "mathjax_font=mathjax2), and has to be a MathJax 2.x. By default formulas\n"||
+      "are typeset by MathJax 4, from a CDN, in the font of 'mathjax_font'."),
     rule_default('https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js'),
     %
     interactive([advanced])

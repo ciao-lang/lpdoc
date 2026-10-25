@@ -1504,25 +1504,23 @@ escapeseq --> "@{"
 
    @end{description}
 
-   In the html back-end these formulas are typeset by @apl{MathJax},
-   @cindex{MathJax} which is loaded from a CDN by default, so that
-   nothing has to be installed. The @tt{mathjax_url} setting changes
-   that for one document and the @tt{mathjax_url} bundle flag changes
-   the default for the whole machine; setting either to the empty
-   string uses instead a local @apl{MathJax} under
+   In the html back-end these formulas are typeset by @apl{MathJax}
+   4, @cindex{MathJax} which is loaded from a CDN, so that nothing has
+   to be installed, in a sans-serif font, Fira Math, which goes with
+   the sans-serif text of lpdoc's html. The @tt{mathjax_font} setting
+   chooses another font (e.g., @tt{--mathjax_font=newcm} in the
+   command line, for one like LaTeX's Computer Modern):
+   @pred{mathjax_font_t/1} lists them. With @tt{mathjax_font} set to
+   @tt{mathjax2}, @apl{lpdoc} uses @apl{MathJax} 2 instead, as it did
+   before, with its own (serif) fonts: the @tt{mathjax_url} setting,
+   for one document, and the @tt{mathjax_url} bundle flag, for the
+   whole machine, then say where it is loaded from (a CDN by default),
+   and setting either to the empty string uses a local copy under
    @tt{~/public_html/}, which can be used to allow building if there
-   is no network access. When no @apl{MathJax} is available at all,
-   @apl{lpdoc} warns and writes the source of each formula in place of
-   the formula itself, so that something readable is left in the
-   document rather than a blank. Note that the @apl{MathJax} given
-   this way has to be a @em{2.x} version. The @tt{mathjax_font}
-   setting (e.g., @tt{--mathjax_font=fira} in the command line) uses
-   instead @apl{MathJax} 4, from the CDN, with one of its fonts:
-   @tt{fira} is a sans-serif one that suits slides, @tt{newcm} is like
-   LaTeX's Computer Modern, and @pred{mathjax_font_t/1} lists the rest.
-   Without it, the fonts are those of @apl{MathJax} 2, which are serif
-   ones: STIX where it is installed (e.g., on macOS), its TeX ones
-   otherwise.
+   is no network access. When no @apl{MathJax} is available at all, @apl{lpdoc}
+   warns and writes the source of each formula in place of the formula
+   itself, so that something readable is left in the document rather
+   than a blank.
 
    @item @bf{Inclusion commands:}
   

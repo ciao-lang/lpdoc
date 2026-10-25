@@ -148,30 +148,36 @@ lines_text([L|Ls], Text) :-
    # "@@hfill is an empty span, which @tt{lpdoc.js} makes a spacer that
       fills its line.".
 
-:- test html_has_opts(Opts, Lines, Str)
-   : (Opts = ['--mathjax_font=fira'], Lines = ["A formula: @math{x^2}."],
+:- test html_has(Lines, Str)
+   : (Lines = ["A formula: @math{x^2}."],
       Str = "output: {font: 'mathjax-fira'}")
    + not_fails
-   # "With @tt{mathjax_font}, MathJax 4 is configured with that font ...".
+   # "By default, MathJax 4 is configured with Fira Math ...".
 
-:- test html_has_opts(Opts, Lines, Str)
-   : (Opts = ['--mathjax_font=fira'], Lines = ["A formula: @math{x^2}."],
+:- test html_has(Lines, Str)
+   : (Lines = ["A formula: @math{x^2}."],
       Str = "<script type=\"text/javascript\" src=\"https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml-nofont.js\">")
    + not_fails
    # "... and loaded from the CDN, ...".
 
-:- test html_has_opts(Opts, Lines, Str)
-   : (Opts = ['--mathjax_font=fira'], Lines = ["A formula: @math{x^2}."],
+:- test html_has(Lines, Str)
+   : (Lines = ["A formula: @math{x^2}."],
       Str = "<script type=\"math/tex\">x^2</script>")
    + not_fails
    # "... while the formulas are written as before (the configuration
       makes MathJax 4 read them).".
 
-:- test html_has(Lines, Str)
-   : (Lines = ["A formula: @math{x^2}."],
+:- test html_has_opts(Opts, Lines, Str)
+   : (Opts = ['--mathjax_font=newcm'], Lines = ["A formula: @math{x^2}."],
+      Str = "output: {font: 'mathjax-newcm'}")
+   + not_fails
+   # "@tt{mathjax_font} chooses another font ...".
+
+:- test html_has_opts(Opts, Lines, Str)
+   : (Opts = ['--mathjax_font=mathjax2'], Lines = ["A formula: @math{x^2}."],
       Str = "<script type=\"text/javascript\" src=\"https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js\">")
    + not_fails
-   # "Without it, MathJax 2 as before.".
+   # "... or MathJax 2 as before.".
 
 :- test html_has(Lines, Str)
    : (Lines = ["@image{logo}{}{}{lpdoc-lineart}"],
