@@ -1104,20 +1104,55 @@ get_script(X) :-
     % Note: currently, only MathJax is supported
     script_mathjax(X).
 
-:- use_module(lpdoc(autodoc_html_assets), [using_mathjax/1]).
+:- use_module(lpdoc(autodoc_html_assets),
+              [using_mathjax/1, mathjax_4_font/1, mathjax_4_font_url/2]).
 
 % Include mathjax, if available (for TeX output in HTML)
 % (enum on nondet)
 script_mathjax(X) :-
     using_mathjax(MathJaxJS),
     !,
-    ( X = script('text/x-mathjax-config', inline(
-            "MathJax.Hub.Config({"||
-            " jax: [\"input/TeX\",\"output/HTML-CSS\"],"||
-            " TeX: {extensions: [\"AMSmath.js\",\"AMSsymbols.js\"]}"||
-            "});"))
-    ; X = script('text/javascript', url(MathJaxJS))
+    ( mathjax_4_font(Font) -> % (the mathjax_font setting)
+        mathjax_4_config(Font, Config),
+        ( X = script('text/javascript', inline(Config))
+        ; X = script('text/javascript', url(MathJaxJS))
+        )
+    ; ( X = script('text/x-mathjax-config', inline(
+                "MathJax.Hub.Config({"||
+                " jax: [\"input/TeX\",\"output/HTML-CSS\"],"||
+                " TeX: {extensions: [\"AMSmath.js\",\"AMSsymbols.js\"]}"||
+                "});"))
+      ; X = script('text/javascript', url(MathJaxJS))
+      )
     ).
+
+% The configuration of MathJax 4, which it reads from window.MathJax when
+% it loads: the font, and where it is. lpdoc writes each formula as a
+% <script type="math/tex"> (or "math/tex; mode=display"), which MathJax
+% 3 and later no longer read by themselves; the find action, replaced
+% here, gives them to it. It also means that only those are typeset, as
+% with MathJax 2, which was not asked to look for TeX delimiters in the
+% text either. The action has nothing to do for a single formula (its
+% second function), and nothing when one is converted (false): with ''
+% there, as in MathJax's own example, MathJax 4 fails with "renderMath is
+% not a function" when it renders or converts just one.
+mathjax_4_config(Font, Config) :-
+    mathjax_4_font_url(Font, URL),
+    format_to_string(
+      "window.MathJax = {"||
+      " loader: {paths: {'mathjax-~w': '~w'}},"||
+      " output: {font: 'mathjax-~w'},"||
+      " options: {renderActions: {find: [10, function (doc) {"||
+      " for (const node of document.querySelectorAll('script[type^=\"math/tex\"]')) {"||
+      " const display = !!node.type.match(/; *mode=display/);"||
+      " const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display);"||
+      " const text = document.createTextNode('');"||
+      " node.parentNode.replaceChild(text, node);"||
+      " math.start = {node: text, delim: '', n: 0};"||
+      " math.end = {node: text, delim: '', n: 0};"||
+      " doc.math.push(math); } }, function (math, doc) {}, false]}}"||
+      "};",
+      [Font, URL, Font], Config).
 
 % ===========================================================================
 

@@ -347,10 +347,23 @@
    Overrides, for this document, the @tt{mathjax_url} bundle flag (whose
    default is a CDN). Set it to @tt{''} to use instead a local MathJax
    under @tt{~/public_html/}. The local one is also used if building
-   without network access. The MathJax version currently has to be
-   @em{2.x}: lpdoc writes mathematics as @tt{<script type=\"math/tex\">} 
-   elements, which MathJax 3 and later no longer read.".
+   without network access. The MathJax version has to be @em{2.x}:
+   lpdoc writes mathematics as @tt{<script type=\"math/tex\">}
+   elements, which MathJax 3 and later no longer read by themselves.
+   For @apl{MathJax} 4, see @tt{mathjax_font}.".
 :- default_def(mathjax_url/1, [(mathjax_url(_) :- fail)]).
+
+:- export(mathjax_font/1).
+:- pred mathjax_font/1 => mathjax_font_t
+# "Font for the mathematics in html output (see
+   @pred{mathjax_font_t/1}). With it, formulas are typeset by
+   @apl{MathJax} 4, loaded from a CDN with that font, instead of
+   @apl{MathJax} 2, whose fonts are serif ones (STIX where it is
+   installed, as on macOS, and otherwise its TeX ones): e.g.,
+   @tt{fira}, a sans-serif font that goes well with the text of
+   slides. @tt{mathjax_url} is then not used. Without it (the default),
+   @apl{MathJax} 2 is used as before.".
+:- default_def(mathjax_font/1, [(mathjax_font(_) :- fail)]).
 
 % TODO: Add target subdir (e.g., foocss => css/)
 :- export(html_asset/1).

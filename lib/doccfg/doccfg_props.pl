@@ -55,6 +55,7 @@ setting_comment(autogen_warning,  "Include an 'automatically generated' notice")
 setting_comment(html_layout,      "Layout for html output").
 setting_comment(htmlurl,          "Deploy URL for html output").
 setting_comment(mathjax_url,      "URL of the MathJax script (html output)").
+setting_comment(mathjax_font,     "Font for mathematics, with MathJax 4 (html output)").
 setting_comment(html_asset,       "Directory with extra files for html output").
 setting_comment(tmplpath,         "Directory with html templates").
 setting_comment(load_doc_module,  "Documentation extension module to load").
@@ -91,6 +92,7 @@ setting_valtype(autogen_warning,  yesno).
 setting_valtype(html_layout,      term).
 setting_valtype(htmlurl,          term).
 setting_valtype(mathjax_url,      term).
+setting_valtype(mathjax_font,     mathjax_font_t).
 setting_valtype(html_asset,       dirpath).
 setting_valtype(tmplpath,         dirpath).
 setting_valtype(load_doc_module,  term).
@@ -109,6 +111,7 @@ type_value(supported_papertype, V) :- supported_papertype(V).
 type_value(yesno,               V) :- yesno(V).
 type_value(verbosity_t,         V) :- verbosity_t(V).
 type_value(warning_level_t,     V) :- warning_level_t(V).
+type_value(mathjax_font_t,      V) :- mathjax_font_t(V).
 
 :- doc(section, "Paths").
 
@@ -353,5 +356,17 @@ verbosity_t := quiet|progress|full.
 :- regtype warning_level_t(L) # "@var{L} is a warning level.".
 
 warning_level_t := none|normal|all.
+
+:- doc(mathjax_font_t/1, "The fonts of @apl{MathJax} 4 for
+   mathematics, for the @tt{mathjax_font} setting: @tt{fira} (Fira
+   Math) is a sans-serif one; @tt{newcm} (New Computer Modern, the
+   default of @apl{MathJax} 4), @tt{modern} (Latin Modern) and
+   @tt{tex} look like the fonts of LaTeX; the others are the math
+   fonts of other families (e.g., @tt{pagella} for Palatino,
+   @tt{termes} for Times). @includedef{mathjax_font_t/1}").
+:- export(mathjax_font_t/1).
+:- regtype mathjax_font_t(F) # "@var{F} is a font of MathJax 4.".
+
+mathjax_font_t := newcm|asana|bonum|dejavu|fira|modern|pagella|schola|stix2|termes|tex.
 
 

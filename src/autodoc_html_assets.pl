@@ -121,6 +121,23 @@ using_mathjax(JS) :-
 
 :- data has_mathjax/1.
 
+:- export(mathjax_4_font/1).
+% The font of MathJax 4, if the document has one (the mathjax_font
+% setting): MathJax 4 is then used instead of MathJax 2, with that font
+% (see script_mathjax/1 in autodoc_html.pl).
+mathjax_4_font(Font) :- has_mathjax_font(Font).
+
+:- data has_mathjax_font/1.
+
+% MathJax 4, and where its fonts are (each one is a package of its own).
+% The -nofont component leaves out its default font (New Computer Modern),
+% which would otherwise be loaded besides the one chosen.
+mathjax_4_url('https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml-nofont.js').
+:- export(mathjax_4_font_url/2).
+mathjax_4_font_url(Font, URL) :-
+    URL = ~atom_concat(~atom_concat('https://cdn.jsdelivr.net/npm/@mathjax/mathjax-', Font),
+                       '-font@4.1.3').
+
 % Where MathJax comes from, most specific first:
 %
 %   1. the `mathjax_url` doccfg setting, if present, for one document;
@@ -129,13 +146,23 @@ using_mathjax(JS) :-
 %   3. a local copy under ~/public_html/, used when the URL is set to ''
 %      (allows building without network access).
 %
+% The `mathjax_font` setting overrides all three: it asks for MathJax 4,
+% from the CDN, with one of its fonts.
+%
 % Note that lpdoc writes mathematics as <script type="math/tex">,
 % which is the MathJax 2 convention: version 3 dropped script-tag
 % input, so the URL has to be a 2.x one unless autodoc_html.pl also
 % changes how it emits math.
 detect_mathjax :-
     retractall_fact(has_mathjax(_)),
-    ( mathjax_url(URL) ->
+    retractall_fact(has_mathjax_font(_)),
+    ( setting_value(mathjax_font, Font) ->
+        % MathJax 4, from the CDN, with that font: mathjax_url, which
+        % names a MathJax 2, does not apply
+        mathjax_4_url(URL),
+        assertz_fact(has_mathjax(url(URL))),
+        assertz_fact(has_mathjax_font(Font))
+    ; mathjax_url(URL) ->
         assertz_fact(has_mathjax(url(URL)))
     ; find_mathjax(JS) ->
         % A local MathJax.js was found

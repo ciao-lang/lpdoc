@@ -1514,8 +1514,15 @@ escapeseq --> "@{"
    is no network access. When no @apl{MathJax} is available at all,
    @apl{lpdoc} warns and writes the source of each formula in place of
    the formula itself, so that something readable is left in the
-   document rather than a blank. Note that currently it has to be
-   @apl{MathJax} @em{2.x} version.
+   document rather than a blank. Note that the @apl{MathJax} given
+   this way has to be a @em{2.x} version. The @tt{mathjax_font}
+   setting (e.g., @tt{--mathjax_font=fira} in the command line) uses
+   instead @apl{MathJax} 4, from the CDN, with one of its fonts:
+   @tt{fira} is a sans-serif one that suits slides, @tt{newcm} is like
+   LaTeX's Computer Modern, and @pred{mathjax_font_t/1} lists the rest.
+   Without it, the fonts are those of @apl{MathJax} 2, which are serif
+   ones: STIX where it is installed (e.g., on macOS), its TeX ones
+   otherwise.
 
    @item @bf{Inclusion commands:}
   

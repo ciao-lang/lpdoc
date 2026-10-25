@@ -148,6 +148,31 @@ lines_text([L|Ls], Text) :-
    # "@@hfill is an empty span, which @tt{lpdoc.js} makes a spacer that
       fills its line.".
 
+:- test html_has_opts(Opts, Lines, Str)
+   : (Opts = ['--mathjax_font=fira'], Lines = ["A formula: @math{x^2}."],
+      Str = "output: {font: 'mathjax-fira'}")
+   + not_fails
+   # "With @tt{mathjax_font}, MathJax 4 is configured with that font ...".
+
+:- test html_has_opts(Opts, Lines, Str)
+   : (Opts = ['--mathjax_font=fira'], Lines = ["A formula: @math{x^2}."],
+      Str = "<script type=\"text/javascript\" src=\"https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml-nofont.js\">")
+   + not_fails
+   # "... and loaded from the CDN, ...".
+
+:- test html_has_opts(Opts, Lines, Str)
+   : (Opts = ['--mathjax_font=fira'], Lines = ["A formula: @math{x^2}."],
+      Str = "<script type=\"math/tex\">x^2</script>")
+   + not_fails
+   # "... while the formulas are written as before (the configuration
+      makes MathJax 4 read them).".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["A formula: @math{x^2}."],
+      Str = "<script type=\"text/javascript\" src=\"https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js\">")
+   + not_fails
+   # "Without it, MathJax 2 as before.".
+
 :- test html_has(Lines, Str)
    : (Lines = ["@image{logo}{}{}{lpdoc-lineart}"],
       Str = "<img src=\"logo_autofig.png\" class=\"lpdoc-lineart\">")
@@ -196,8 +221,12 @@ lines_text([L|Ls], Text) :-
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 
 html_has(Lines, Str) :-
+    html_has_opts([], Lines, Str).
+
+% (the same, giving lpdoc the options Opts, e.g., ['--mathjax_font=newcm'])
+html_has_opts(Opts, Lines, Str) :-
     mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
-    once_port_reify(html_in(Dir, Lines, HTML), Port),
+    once_port_reify(html_in(Dir, Opts, Lines, HTML), Port),
     rmtempdir(Dir),
     port_call(Port),
     append(_, Rest, HTML),
@@ -205,7 +234,7 @@ html_has(Lines, Str) :-
     !.
 
 % (with an image, logo.png, beside the document)
-html_in(Dir, Lines, HTML) :-
+html_in(Dir, Opts, Lines, HTML) :-
     lines_text(Lines, Text),
     path_concat(Dir, 'doc.md', File),
     string_to_file(Text, File),
@@ -213,7 +242,8 @@ html_in(Dir, Lines, HTML) :-
     path_concat(Dir, 'logo.png', LogoCopy),
     copy_file(Logo, LogoCopy),
     bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
-    process_call(Lpdoc, ['-t', 'html', 'doc.md'],
+    append(Opts, ['-t', 'html', 'doc.md'], Args),
+    process_call(Lpdoc, Args,
                  [cwd(Dir), stdout(null), stderr(null), status(0)]),
     path_concat(Dir, 'doc.html/doc.html', HTMLFile),
     file_to_string(HTMLFile, HTML).
