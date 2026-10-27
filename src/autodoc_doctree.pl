@@ -1002,6 +1002,10 @@ accent_cmd('='(_)).
 accent_cmd('.'(_)).
 accent_cmd('u'(_)).
 accent_cmd('v'(_)).
+accent_cmd('H'(_)).
+accent_cmd('c'(_)).
+accent_cmd('d'(_)).
+accent_cmd('b'(_)).
 
 % TODO: generalize for all backends?
 simple_escaped_command('@').

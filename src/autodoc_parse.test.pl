@@ -45,6 +45,13 @@
    + not_fails
    # "An empty argument, and one with more than one character.".
 
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'accentb.md', Text = "After.",
+      Msgs = ["Accent command @b with no character to go on (ignored); a backslash is written \\\\"])
+   + not_fails
+   # "Also for the accents of letters (here the underbar of
+      @tt{@@b}), e.g., in @tt{a\\\\b} in code, which aborted the run.".
+
 % ---------------------------------------------------------------------------
 :- doc(section, "An environment with an unknown name").
 
@@ -140,6 +147,12 @@ test_file('tableitem.md', [
     "  | a | b |",
     "  |---|---|",
     "  | 1 | 2 |",
+    "",
+    "After."]).
+test_file('accentb.md', [
+    "Before.",
+    "",
+    "- `a\\b` (letter), and @b{x} still has one.",
     "",
     "After."]).
 test_file('accent.md', [
