@@ -88,9 +88,9 @@
    slide. Exact in html and pdf; info and man keep the normal size.
  - `@@stop` ends the processing of a document at the point where it
    appears: the rest is ignored.
- - `\subtitle`, `\subtitle_extra` and `\author` lines in `.md` and
+ - `\\subtitle`, `\\subtitle_extra` and `\\author` lines in `.md` and
    `.lpdoc` files, which fill the cover (the first slide of a deck) or
-   the authors of a chapter, as `\title` already did.
+   the authors of a chapter, as `\\title` already did.
  - `pending_messages` setting: whether the errors, warnings and notes
    of a part reused from the cache are reported again (and counted
    for the exit status). Default `yes`; `no` is meant for programs

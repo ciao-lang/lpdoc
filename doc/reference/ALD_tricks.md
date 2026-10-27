@@ -148,5 +148,5 @@ You can use Chrome headless to do that:
 chrome --headless --no-pdf-header-footer --print-to-pdf=example.pdf foo.html/index.html 
 ```
 
-NOTE: On macOS the Chrome binary can be accessed from `/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome`
+NOTE: On macOS the Chrome binary can be accessed from `/Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome`
 
