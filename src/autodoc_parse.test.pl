@@ -40,17 +40,45 @@
 
 :- test built(Doc, Text, Msgs)
    : (Doc = 'accent.md', Text = "After.",
-      Msgs = ["Accent command @= with no character to go on (ignored); a backslash is written \\\\",
+      Msgs = ["Accent command \\= with no character to go on (ignored); a backslash is written \\\\",
               "Accent command @= needs a single character as its argument (ignored): @={ab}"])
    + not_fails
    # "An empty argument, and one with more than one character.".
 
 :- test built(Doc, Text, Msgs)
    : (Doc = 'accentb.md', Text = "After.",
-      Msgs = ["Accent command @b with no character to go on (ignored); a backslash is written \\\\"])
+      Msgs = ["Accent command \\b with no character to go on (ignored); a backslash is written \\\\"])
    + not_fails
    # "Also for the accents of letters (here the underbar of
       @tt{@@b}), e.g., in @tt{a\\\\b} in code, which aborted the run.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "A command that is not known, or not rendered").
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'unknown.md', Text = "After.",
+      Msgs = ["Unrecognized command \\+ (ignored); a backslash is written \\\\",
+              "in: @tt{\\+ p} and @foo{x} here.",
+              "Unrecognized command @foo{x} (ignored); an @ is written @@",
+              "in: @foo{x} here."])
+   + not_fails
+   # "It is shown as written, with how to write the character that
+      starts it, and the text from where it is found (here in a code
+      span, of a markdown document already translated to markup).".
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'located.pl', Text = "After.",
+      Msgs = ["(lns 2-7) Unrecognized command \\+ (ignored)"])
+   + not_fails
+   # "In a docstring of a module, with the lines of its declaration,
+      also when found in the argument of a command.".
+
+:- test built(Doc, Text, Msgs)
+   : (Doc = 'tie.md', Text = "After.",
+      Msgs = ["Command @t is not supported in the html output (left out)"])
+   + not_fails
+   # "A command that the back end does not render is left out, with a
+      warning, and the run goes on.".
 
 % ---------------------------------------------------------------------------
 :- doc(section, "An environment with an unknown name").
@@ -147,6 +175,26 @@ test_file('tableitem.md', [
     "  | a | b |",
     "  |---|---|",
     "  | 1 | 2 |",
+    "",
+    "After."]).
+test_file('unknown.md', [
+    "Before.",
+    "",
+    "A `\\+ p` and @foo{x} here.",
+    "",
+    "After."]).
+test_file('located.pl', [
+    ":- module(located, [], [assertions]).",
+    "",
+    ":- doc(module, \"Before.",
+    "",
+    "A `\\\\+ p` here.",
+    "",
+    "After.\")."]).
+test_file('tie.md', [
+    "Before.",
+    "",
+    "A tie on one letter: @t{o}.",
     "",
     "After."]).
 test_file('accentb.md', [

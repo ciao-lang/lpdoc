@@ -66,6 +66,18 @@
 % This type information is used to parse a docstring into a doctree
 % and to do recursive rewriting of commands.
 
+% A command of the text that back end `Backend` does not render (e.g.,
+% the tie accent @t in html) is left out, with a warning, so that the
+% run goes on. Anything else that a back end does not render is not
+% from the text, and is an internal error.
+:- export(unrendered_cmd/2).
+unrendered_cmd(X, Backend) :-
+    functor(X, Name, A),
+    functor(T, Name, A),
+    cmd_type(T),
+    !,
+    autodoc_message(warning, "Command @~w is not supported in the ~w output (left out)", [Name, Backend]).
+
 % Valid lpdoc user commands 
 :- export(cmd_type/1).
 cmd_type(comment(s)) :- !.

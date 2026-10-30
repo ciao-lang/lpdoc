@@ -77,6 +77,27 @@ Emphasis can be nested, either way round:
 *Aristotle **likes** cookies, and* **Plato *approves*, too**.
 @end{note}
 
+@subsection{Code in text}
+
+Text between backquotes, as in `append/3`, is shown as code. Unlike
+in other markdown dialects, it is not taken literally: @tt{\\\\} and
+@tt{@@} begin commands in it, as everywhere else in the text, so that
+a backslash or an @tt{@@} in code is written @tt{\\\\\\\\} or @tt{@@@@}
+(and a brace @tt{@@@{} or @tt{@@@}}):
+
+```
+`X \\\\== Y` and `user@@host`
+```
+
+produces:
+
+@begin{note}
+`X \\\\== Y` and `user@@host`
+@end{note}
+
+Otherwise LPdoc warns about the command that it reads instead, e.g.,
+@tt{Unrecognized command \\\\+ (ignored); a backslash is written \\\\\\\\}.
+
 @subsection{Paragraphs}
 
 Paragraph breaks are introduced by blank lines, as follows:

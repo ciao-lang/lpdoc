@@ -11,15 +11,15 @@
 
 error_text(error, error, "could not rewrite command ~w into ~w format").
 error_text(unrecognizedcmd, warning,
-        "Unrecognized command in string (ignored): @~w{~s}").
+        "Unrecognized command ~s (ignored); ~s").
 error_text(unknownenv, warning,
         "Unrecognized environment @begin{~w} (ignored, its text is kept)").
 error_text(accent, warning,
-        "Accent command @~w needs a single character as its argument (ignored): @~w{~s}").
+        "Accent command ~s needs a single character as its argument (ignored): ~s{~s}").
 error_text(accent_empty, warning,
-        "Accent command @~w with no character to go on (ignored); a backslash is written \\\\").
+        "Accent command ~s with no character to go on (ignored); ~s").
 error_text(docstring, error, "While parsing docstring:~n * HERE *~n~s").
-error_text(handle,    error, "Could not process @~w command").
+error_text(handle,    error, "Could not process command ~s").
 error_text(cannot_read, error, "Could not read ~w").
 error_text(rewrite, error,
         "~w backend failed while parsing/processing the string: ``~s''").

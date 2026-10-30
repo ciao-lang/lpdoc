@@ -51,14 +51,43 @@ parse_docstring0(DocSt, S, RS) :-
 parse_docstring_(DocSt, Loc, Verb, S, R) :-
     intercept(
         parse_docstring__1(DocSt, Verb, S, R),
-        parse_error(ErrorType, Args),
-        handle_parse_error(ErrorType, Loc, Args)
+        Signal,
+        handle_parse_signal(Signal, Loc)
     ).
 
-handle_parse_error(Type, Loc, Args) :-
-    error_text(Type, MType, Format),
-    autodoc_message(MType, Loc, Format, Args),
+% A parse error may come with the text from the command where it was
+% found (see get_token//3), which is shown, so that it can be found.
+handle_parse_signal(parse_error(Type, Args), Loc) :- !,
+    handle_parse_error(Type, Loc, Args, none).
+handle_parse_signal(parse_error(Type, Args, fixed(At)), Loc) :- !,
+    handle_parse_error(Type, Loc, Args, At).
+handle_parse_signal(parse_error(Type, Args, At), Loc) :- !,
+    handle_parse_error(Type, Loc, Args, At).
+handle_parse_signal(Signal, _Loc) :-
+    send_signal(Signal).
+
+handle_parse_error(Type, Loc, Args, At) :-
+    error_text(Type, MType, Format0),
+    ( At = none ->
+        Format = Format0, Args1 = Args
+    ; append(Format0, "~n  in: ~s", Format),
+      error_context(At, Context),
+      append(Args, [Context], Args1)
+    ),
+    autodoc_message(MType, Loc, Format, Args1),
     !.
+
+% The text from where an error was found to the end of its line (or
+% so many characters of it)
+error_context(At, Context) :-
+    error_context_(At, 70, Context).
+
+error_context_([], _, []) :- !.
+error_context_([0'\n|_], _, []) :- !.
+error_context_(_, 0, "...") :- !.
+error_context_([C|Cs], N, [C|Ds]) :-
+    N1 is N-1,
+    error_context_(Cs, N1, Ds).
 
 %% ---------------------------------------------------------------------------
 % Different grammar variations for docstrings
@@ -266,12 +295,19 @@ get_token(_DocSt, Verb, Token) --> { Verb = mathtext },
     { \+ Text = [] },
     !,
     { Token = raw(Text) }.
-get_token(DocSt, Verb, Token) -->
-    % Parse a command
-    [C], { cmdchar(C) },
-    command_body(Struct),
+get_token(DocSt, Verb, Token, S0, S) :-
+    % Parse a command. What is reported while handling it, also from
+    % the text of its arguments, is placed at it (the outermost one
+    % wins), so that it can be found.
+    S0 = [C|S1], cmdchar(C),
+    command_body(Struct, S1, S),
     !,
-    { handle_command(Struct, DocSt, Verb, Token) }.
+    intercept(handle_command(Struct, C, DocSt, Verb, Token0),
+              Signal, place_signal(Signal, S0)),
+    ( Token0 = err(parse_error(Type, Args)) ->
+        Token = err(parse_error(Type, Args, S0))
+    ; Token = Token0
+    ).
 get_token(_DocSt, Verb, Token) -->
     % Parse a paragraph break
     { envmode_parse_paragraph_break(Verb) },
@@ -378,6 +414,26 @@ command_body(Struct) -->
     { Struct =.. [Command|BodyList] }.
 
 end_of_docstring([], []).
+
+place_signal(parse_error(Type, Args), At) :- !,
+    send_signal(parse_error(Type, Args, At)).
+place_signal(parse_error(Type, Args, fixed(At0)), _At) :- !,
+    send_signal(parse_error(Type, Args, fixed(At0))).
+place_signal(parse_error(Type, Args, _), At) :- !,
+    send_signal(parse_error(Type, Args, At)).
+place_signal(Signal, _At) :-
+    send_signal(Signal).
+
+% What is found in an included file keeps its place in it (or none),
+% rather than that of the command that includes it
+fix_signal(parse_error(Type, Args)) :- !,
+    send_signal(parse_error(Type, Args, fixed(none))).
+fix_signal(parse_error(Type, Args, fixed(At))) :- !,
+    send_signal(parse_error(Type, Args, fixed(At))).
+fix_signal(parse_error(Type, Args, At)) :- !,
+    send_signal(parse_error(Type, Args, fixed(At))).
+fix_signal(Signal) :-
+    send_signal(Signal).
 
 % (at least 1 character)
 command_chars1([C|Cs]) -->
@@ -527,7 +583,8 @@ code_braces(N, [X|Rest]) -->
 
 %% ---------------------------------------------------------------------------
 
-handle_command(Command, DocSt, Verb, NewCommand):-
+% (`C` is the character it was written with, \ or @, for the messages)
+handle_command(Command, C, DocSt, Verb, NewCommand):-
     functor(Command, Cmd, A),
     functor(BT, Cmd, A),
     ( cmd_type(BT) ->
@@ -536,20 +593,32 @@ handle_command(Command, DocSt, Verb, NewCommand):-
         parse_cmd_args(Ts, Xs, DocSt, Ys),
         B1 =.. [Cmd|Ys],
         ( accent_cmd(B1), \+ Ys = [[_]] ->
+            written_cmd(C, Cmd, W),
             ( Ys = [[]] -> % (e.g., \= in prose, read as @={})
-                NewCommand = err(parse_error(accent_empty, [Cmd]))
+                cmdchar_written(C, H),
+                NewCommand = err(parse_error(accent_empty, [W, H]))
             ; Ys = [Arg],
-              NewCommand = err(parse_error(accent, [Cmd, Cmd, Arg]))
+              NewCommand = err(parse_error(accent, [W, W, Arg]))
             )
         ; handle_incl_command(B1, DocSt, Verb, NewCommand)
         )
     ; Command =.. [CommandName,Body],
-      NewCommand = err(parse_error(unrecognizedcmd, [CommandName, Body]))
+      written_cmd(C, CommandName, W0),
+      ( Body = [] -> W = W0 ; append(W0, "{"||Body, W1), append(W1, "}", W) ),
+      cmdchar_written(C, H),
+      NewCommand = err(parse_error(unrecognizedcmd, [W, H]))
     ),
     !.
-handle_command(Struct, _DocSt, _Verb, R) :-
+handle_command(Struct, C, _DocSt, _Verb, R) :-
     functor(Struct, F, _),
-    R = err(parse_error(handle, [F])).
+    written_cmd(C, F, W),
+    R = err(parse_error(handle, [W])).
+
+written_cmd(C, Cmd, [C|Cs]) :- atom_codes(Cmd, Cs).
+
+% How the character that starts commands is written as text
+cmdchar_written(0'\\, "a backslash is written \\\\").
+cmdchar_written(0'@, "an @ is written @@").
 
 unescape_code([], []).
 unescape_code([0'@, C|Cs], [C|Ds]) :- ( C = 0'@ ; C = 0'{ ; C = 0'} ), !,
@@ -559,7 +628,7 @@ unescape_code([C|Cs], [C|Ds]) :-
 
 parse_cmd_args([], [], _, []).
 parse_cmd_args([T|Ts], [X|Xs], DocSt, [Y|Ys]) :-
-    ( T = d -> parse_docstring0(DocSt, X, Y)
+    ( T = d -> parse_docstring__1(DocSt, noverb, X, Y) % (reported as the command, see get_token//3)
     ; T = p -> parse_predname(F, A, X), Y = F/A
     ; T = s -> Y = X
     ; fail % unknown type
@@ -638,7 +707,8 @@ handle_incl_file(Mode, RelFile, DocSt, Verb, RContent) :-
         note_included_file(File), % (the document depends on it)
         autodoc_message(verbose, "-> Including file ~w in documentation string", [File]),
         incl_verb(DocSt, Verb, Verb2),
-        parse_docstring__1(DocSt, Verb2, Content, RContent),
+        intercept(parse_docstring__1(DocSt, Verb2, Content, RContent),
+                  Signal, fix_signal(Signal)),
         autodoc_message(verbose, "Done including file ~w in documentation string", [File])
     ; RContent = err(parse_error(cannot_read, [RelFile]))
     ).
