@@ -719,12 +719,8 @@ class SlideShow {
     nav_el.prepend(li);
   }
 
-  // Add some key bindings for slides
-  // TODO: Document:
-  //  - Escape: exit slide mode
-  //  - Left/right arrows: previous/next slide
-  //  - P/N: previous/next slide
-  //  - ',' / '.' : first/last slide
+  // Key bindings for slides (documented in the lpdoc manual, "Viewing
+  // documents as slides", and in the playground manual)
   add_slide_bindings() {
     this.base_el.addEventListener("keydown", (event) => {
       if (!this.enabled) return;

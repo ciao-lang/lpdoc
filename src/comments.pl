@@ -1251,7 +1251,8 @@ escapeseq --> "@{"
    @item{@tt{@@slides}} @cindex{@@slides command} marks the document as
    a @index{slide} presentation, so that the html back-end opens it
    already in @index{slide mode} instead of leaving the reader to press
-   the slide button. Takes no argument, is written without braces, and
+   the slide button (see @ref{Viewing documents as slides} for the
+   keys used there). Takes no argument, is written without braces, and
    is conventionally placed right after the title. The other back-ends
    ignore it.
 

@@ -260,4 +260,45 @@ and
 lpdoc --view file.md
 lpdoc --view file.pl
 @end{verbatim}
+
+@subsection{Viewing documents as slides}
+
+@cindex{slide mode}
+@cindex{slides, keys}
+
+The @tt{html} pages of a document can also be shown as @index{slides}
+(slide mode). In this mode each section is presented as a separate
+slide, and the cover, with the title, is the first one. The slide
+button of the navigation bar enters this @em{slide mode}, and a
+document that contains an @tt{@@slides} command in it opens in slide
+mode. In slide mode these keys are used:
+
+@begin{description}
+
+@item{@key{Right arrow}, @key{Space} or @key{N}} go forward: to the
+  next step of the slide (see @tt{@@pause} and the overlay commands),
+  or to the next slide once the whole of this one is shown.
+
+@item{@key{Left arrow} or @key{P}} go back: to the previous step, or
+  to the previous slide, which is then shown in full.
+
+@item{@key{,} (or @key{<})} goes to the first slide, and @key{.} (or
+  @key{>}) to the last one.
+
+@item{@key{Esc}} leaves slide mode.
+
+@end{description}
+
+With @key{Alt}, @key{Ctrl} or @key{Cmd} held down the keys are left
+to the browser, and while the cursor is in a runnable cell (its editor
+or its toplevel) they go to the cell: click on the slide, outside the
+cells, to use them for the slides again.
+
+The number of the slide on screen and the total are shown in a
+corner, counting the cover as 1, so that a slide can be found in a PDF
+of the same deck. The URL then ends in @tt{#page=}@em{N}: a reload
+comes back to the same slide, and a link that ends in
+@tt{#page=}@em{N} opens the document in slide mode at slide
+@em{N}. In slide mode, a link to a section shows the slide that holds
+it.
 ").
