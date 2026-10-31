@@ -1971,7 +1971,7 @@ get_pkgs(M, Base, DocSt, PkgFiles) :-
         % do not document imported packages
         PkgFiles = []
     ; findall(PkgFile, use_pkg(Base, PkgFile), PkgFiles0),
-      filter_pkgs(PkgFiles0, M, PkgFiles1),
+      filter_pkgs(PkgFiles0, M, Base, PkgFiles1),
       pkgs_omit_lib(PkgFiles1, PkgFiles)
     ).
 
@@ -1984,27 +1984,27 @@ pkgs_omit_lib([P|Ps], [Q|Qs]) :-
 % Remove packages that seem to be using themselves (like
 % library(assertions)). That happens because the documentation code is
 % separated from the package code).
-filter_pkgs([], _, []).
-filter_pkgs([P0|Ps0], M, Qs) :-
+filter_pkgs([], _, _, []).
+filter_pkgs([P0|Ps0], M, Base, Qs) :-
     ( P0 = library(P) ->
         true
     ; P = P0
     ),
-    ( same_mod(P, M) ->         
+    ( same_mod(P, M, Base) ->
 %           display(user_error, same_mod(P, M)), nl(user_error),
         Qs = Qs0
     ; Qs = [P0|Qs0]
     ),
-    filter_pkgs(Ps0, M, Qs0).
+    filter_pkgs(Ps0, M, Base, Qs0).
 
 % E.g. 
-%   same_mod(assertions,user(/Users/jfran/Documents/git/ciao-devel/core/lib/assertions/assertions_doc))
-%   same_mod(regtypes,user(/Users/jfran/Documents/git/ciao-devel/core/lib/regtypes/regtypes_doc))
+%   same_mod(assertions,user(...),.../core/lib/assertions/assertions_doc)
+%   same_mod(regtypes,user(...),.../core/lib/regtypes/regtypes_doc)
+% (the name of a user module is not its file, see user_module_name/2)
 
-same_mod(ModSpec, M) :-
-    ( M = user(S) ->
-        path_basename(S, FN),
-        path_splitext(FN, M2, _)
+same_mod(ModSpec, M, Base) :-
+    ( M = user(_) ->
+        path_basename(Base, M2)
     ; M2 = M
     ),
     modname_nodoc(M2, M_ND),
@@ -3166,9 +3166,9 @@ doc_property(Prop, Loc, P, DocSt, PropR) :-
             empty_doctree(DocR)
         ; DocR = BasicFormat
         ),
-        ( PM = user(FullPath),
-          path_basename(FullPath, UFName0),
-          path_splitext(UFName0, UFName, _) ->
+        ( PM = user(_),
+          defines_module(PBase, PM),
+          path_basename(PBase, UFName) ->
             NPM = user('...'/UFName)
         ; NPM = PM
         )
