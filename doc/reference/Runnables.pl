@@ -180,6 +180,15 @@ Solution
 
 @end{itemize}
 
+In @tt{html}, the up and down arrows (also @key{C-p} and @key{C-n}
+with the Emacs keys) go on from the first line of a cell to the last
+line of the cell above, and from its last line to the first line of
+the cell below, skipping the text in between and the cells that are
+not shown (e.g., in slide mode, those of other slides). A query cell
+is gone through in the same way, its answers included, and the
+queries run there before are recalled with @key{M-p} and @key{M-n}
+(@key{Meta} is @key{Alt}, or @key{Option} on a Mac).
+
 In the output formats in which code cannot run, such as @tt{pdf} or
 @tt{info}, a runnable code block shows the same code as its cell
 (e.g., only the focused part, or the hint of an exercise, but not
