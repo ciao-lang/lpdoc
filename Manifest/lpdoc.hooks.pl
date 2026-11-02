@@ -26,7 +26,8 @@
 % ============================================================================
 :- doc(section, "Build rules").
 
-'$builder_hook'(prepare_build_bin) :-
+% (hook)
+prepare_build_bin :-
     generate_version_auto_lpdoc.
 
 :- use_module(library(bundle/bundle_paths), [bundle_path/3]).
@@ -44,10 +45,11 @@ generate_version_auto_lpdoc :-
 :- use_module(ciaobld(ciaoc_aux), [runtests_dir/2]).
 % :- use_module(ciaobld(ciaopp_aux), [invoke_ciaopp/1, invoke_ciaopp_batch/1, invoke_ciaopp_dump/1]).
 
-'$builder_hook'(test) :- !,
+% (hook)
+test :- !,
     runtests_dir(lpdoc, 'src').
 
-% '$builder_hook'(analyze) :- !,
+% analyze_ :- !,
 %     Cmd = 'lpdoccl.pl',
 %     CmdDump = ~atom_concat(Cmd, '.dump'),
 %     working_directory(ThisDir, ThisDir),
