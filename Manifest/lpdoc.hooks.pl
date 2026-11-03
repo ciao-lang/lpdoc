@@ -5,8 +5,8 @@
 % ============================================================================
 :- doc(section, "Configuration").
 
-:- bundle_flag(mathjax_url, [
-    comment("URL of the MathJax script for html output"),
+flag(mathjax_url) {
+    comment("URL of the MathJax script for html output").
     details(
       % .....................................................................
       "The MathJax script used to render mathematics in html output. The\n"||
@@ -17,11 +17,11 @@
       "\n"||
       "It is only used when a document asks for MathJax 2 (with the setting\n"||
       "mathjax_font=mathjax2), and has to be a MathJax 2.x. By default formulas\n"||
-      "are typeset by MathJax 4, from a CDN, in the font of 'mathjax_font'."),
-    rule_default('https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js'),
+      "are typeset by MathJax 4, from a CDN, in the font of 'mathjax_font'.").
+    rule_default('https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js').
     %
-    interactive([advanced])
-]).
+    interactive([advanced]).
+}.
 
 % ============================================================================
 :- doc(section, "Build rules").
