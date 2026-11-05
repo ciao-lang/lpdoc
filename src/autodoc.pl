@@ -1557,8 +1557,10 @@ doc_interface(DocSt) := R :-
     % Everything:
     R = parts(ModuleUsageR, DefsR, ModuleDepsR).
 
+% (an exported multifile predicate is documented among the exports)
 def_multifile_no_internal(Base,F,A,DefType) :-
     def_multifile(Base,F,A,DefType),
+    \+ exports(Base,F,A,_,_),
     \+ c_itf_internal_pred(F,A).
 
 filetype_include_or_package(include).
