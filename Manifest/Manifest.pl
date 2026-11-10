@@ -9,6 +9,7 @@ alias_paths([
 cmd('lpdoc', [main='cmds/lpdoccl']).
 lib('src').
 lib('lib').
+test_dir('src').
 manual('lpdoc', [main='doc/reference/SETTINGS.pl']).
 manual('lpdoc_devel', [main='doc/internals/SETTINGS.pl']).
 

@@ -42,12 +42,7 @@ generate_version_auto_lpdoc :-
 :- doc(section, "Tests and benchmarks").
 
 %:- use_module(library(system), [working_directory/2]).
-:- use_module(ciaobld(ciaoc_aux), [runtests_dir/2]).
 % :- use_module(ciaobld(ciaopp_aux), [invoke_ciaopp/1, invoke_ciaopp_batch/1, invoke_ciaopp_dump/1]).
-
-% (hook)
-test :- !,
-    runtests_dir(lpdoc, 'src').
 
 % analyze_ :- !,
 %     Cmd = 'lpdoccl.pl',
