@@ -1110,12 +1110,14 @@ rewrite_command_(codeblock(Lang,Attr,Content), DocSt, R) :-
     runnable_block(Content, Opts, Shown, Load, Warnings),
     runnable_warnings(Warnings, Content),
     docst_backend(DocSt, Backend),
+    % (the code shown is not runnable again, also in the deprecated language)
+    ( Lang = "ciao_runnable" -> ShownLang = "ciao" ; ShownLang = Lang ),
     ( Backend = html ->
         rewrite_cmd(codeblock(Lang,Attr,Content), DocSt, R0)
     ; Load = code(Code) ->
         pg_code_url(ciaolang, Code, Opts, URL),
-        R0 = [playground_link(URL), codeblock(Lang, "", Shown)]
-    ; R0 = codeblock(Lang, "", Shown)
+        R0 = [playground_link(URL), codeblock(ShownLang, "", Shown)]
+    ; R0 = codeblock(ShownLang, "", Shown)
     ),
     rewrite_command_(R0, DocSt, R).
 % Rewrite a codeblock if not supported by the backend

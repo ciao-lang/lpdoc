@@ -222,6 +222,8 @@
    items of an enumeration numbered), blank lines before requests and
    between list items, and the NAME line in bold (`whatis` expects it
    plain).
+ - pdf, info and man: a runnable code block in the deprecated
+   `ciao_runnable` language made lpdoc run without end.
 
 ## [4.0.0] - 2025-6-21
 

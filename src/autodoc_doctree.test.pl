@@ -13,8 +13,11 @@
    markup unusable in a section title.").
 
 :- use_module(lpdoc(autodoc_doctree),
-    [doctree_to_rawtext/3, doctree_no_font_sizes/2, overlay_steps/2]).
+    [doctree_to_rawtext/3, doctree_no_font_sizes/2, overlay_steps/2,
+     doctree_translate_and_write/3]).
 :- use_module(lpdoc(autodoc_state), [docst_new_no_src/4]).
+:- use_module(engine(stream_basic), [open_buf_write/1, buf_stream_contents/2, close/1]).
+:- use_module(library(lists), [append/3]).
 
 % ---------------------------------------------------------------------------
 
@@ -146,3 +149,31 @@ steps(Spec, Ranges) :- overlay_steps(Spec, Ranges).
 
 :- test steps(S, R) : (S = "x2") + fails
    # "Not a specification.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Runnable code blocks").
+
+:- pred texinfo_has(Doctree, Str) # "@var{Doctree} written in texinfo
+   contains @var{Str}.".
+
+texinfo_has(Doctree, Str) :-
+    docst_new_no_src(texinfo, 'test', [], DocSt),
+    open_buf_write(S),
+    doctree_translate_and_write(Doctree, DocSt, S),
+    buf_stream_contents(S, Text),
+    close(S),
+    append(_, Rest, Text),
+    append(Str, _, Rest),
+    !.
+
+:- test texinfo_has(D, S) : (
+       D = codeblock("ciao", "runnable", "%! \\begin{focus}\nr(1).\n%! \\end{focus}\n"),
+       S = "@smallexample \nr(1).\n@end smallexample"
+   ) + (not_fails, timeout(60000))
+   # "A runnable code block is written as the code it shows.".
+
+:- test texinfo_has(D, S) : (
+       D = codeblock("ciao_runnable", "", "r(1).\n"),
+       S = "@smallexample \nr(1).\n@end smallexample"
+   ) + (not_fails, timeout(60000))
+   # "Also in the deprecated language: the rewriting ends.".
