@@ -8,12 +8,15 @@
    the options that the attributes of a block give to the link.").
 
 :- use_module(lpdoc(autodoc_runnable), [runnable_codeblock/2, runnable_url_opts/2,
-    runnable_include_attr/4, runnable_cell/3, runnable_block/4]).
+    runnable_include_attr/4, runnable_cell/3, runnable_cell/4, runnable_block/4]).
 runnable_codeblock(Lang, Attr) :- autodoc_runnable:runnable_codeblock(Lang, Attr).
 runnable_url_opts(Attr, Opts) :- autodoc_runnable:runnable_url_opts(Attr, Opts).
 runnable_include_attr(Lang, Attr0, File, Attr) :-
     autodoc_runnable:runnable_include_attr(Lang, Attr0, File, Attr).
+:- set_prolog_flag(multi_arity_warnings, off).
 runnable_cell(Text, Shown, Load) :- autodoc_runnable:runnable_cell(Text, Shown, Load).
+runnable_cell(Text, Shown, Load, Ws) :- autodoc_runnable:runnable_cell(Text, Shown, Load, Ws).
+:- set_prolog_flag(multi_arity_warnings, on).
 runnable_block(Text, Opts, Shown, Load) :-
     autodoc_runnable:runnable_block(Text, Opts, Shown, Load).
 
@@ -187,6 +190,90 @@ runnable_block(Text, Opts, Shown, Load) :-
 :- test runnable_cell(T, S, L) : (T = "p(a). % ?- p(X).\n")
    => (S = "p(a). % ?- p(X).", L = code("p(a). % ?- p(X).\n")) + not_fails
    # "A query that does not start the text is part of the program.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{hide}\n:- module(_, _).\n%! \\end{hide}\n\np(a).\n")
+   => (S = "p(a).",
+       L = code(":- module(_, _).\n\n% << end of preamble, next is focused code >>\n\np(a).\n"),
+       W = [])
+   + not_fails
+   # "Hidden code at the start is loaded before the code shown.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "p(X) :- q(X).\n\n%! \\begin{hide}\nq(a).\n%! \\end{hide}\n")
+   => (S = "p(X) :- q(X).",
+       L = code("p(X) :- q(X).\n\n% << end of focused code, next is postamble >>\n\nq(a).\n"),
+       W = [])
+   + not_fails
+   # "Hidden code at the end is loaded after it.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{hide}\n:- module(_, [p/1]).\n%! \\end{hide}\np(X) :- q(X).\n%! \\begin{hide}\nq(a).\n%! \\end{hide}\n")
+   => (S = "p(X) :- q(X).",
+       L = code(":- module(_, [p/1]).\n\n% << end of preamble, next is focused code >>\n\np(X) :- q(X).\n\n% << end of focused code, next is postamble >>\n\nq(a).\n"),
+       W = [])
+   + not_fails
+   # "Code can be hidden at both ends.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{hide}\n:- module(_, _).\n%! \\end{hide}\n\n%! \\begin{hide}\n% Title\n%! \\end{hide}\np.\n")
+   => (S = "p.",
+       L = code(":- module(_, _).\n\n% Title\n\n% << end of preamble, next is focused code >>\n\np.\n"),
+       W = [])
+   + not_fails
+   # "Several hide blocks with only blank lines between them are hidden
+   together, a blank line apart.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "a.\n%! \\begin{hide}\nb.\n%! \\end{hide}\nc.\n")
+   => (S = "a.\n%! \\begin{hide}\nb.\n%! \\end{hide}\nc.",
+       L = code("a.\n%! \\begin{hide}\nb.\n%! \\end{hide}\nc.\n"),
+       W = [shown_hide])
+   + not_fails
+   # "A hide block between code that is shown is not supported: the cell
+   is shown whole, with a warning.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{hide}\na.\n%! \\end{hide}\nb.\n%! \\begin{hide}\nc.\n%! \\end{hide}\nd.\n")
+   => (S = "%! \\begin{hide}\na.\n%! \\end{hide}\nb.\n%! \\begin{hide}\nc.\n%! \\end{hide}\nd.",
+       L = code("%! \\begin{hide}\na.\n%! \\end{hide}\nb.\n%! \\begin{hide}\nc.\n%! \\end{hide}\nd.\n"),
+       W = [shown_hide])
+   + not_fails
+   # "Also when another one is at the start.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{hide}\n:- module(_, _).\n%! \\end{hide}\n%! \\begin{focus}\np.\n%! \\end{focus}\n")
+   => (S = "p.",
+       L = code("%! \\begin{hide}\n:- module(_, _).\n%! \\end{hide}\n\n% << end of preamble, next is focused code >>\n\np.\n"),
+       W = [])
+   + not_fails
+   # "A focus block decides the cell: hide blocks outside it are hidden
+   with the rest.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{focus}\np.\n%! \\begin{hide}\nq.\n%! \\end{hide}\n%! \\end{focus}\n")
+   => (S = "p.\n%! \\begin{hide}\nq.\n%! \\end{hide}",
+       L = code("p.\n%! \\begin{hide}\nq.\n%! \\end{hide}\n"),
+       W = [shown_hide])
+   + not_fails
+   # "But one inside it is shown, with a warning.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "a.\n%! \\begin{focus}\nb.\n%! \\end{focus}\nc.\n%! \\begin{focus}\nd.\n%! \\end{focus}\ne.\n")
+   => (S = "b.",
+       L = code("a.\n\n% << end of preamble, next is focused code >>\n\nb.\n\n% << end of focused code, next is postamble >>\n\nc.\n%! \\begin{focus}\nd.\n%! \\end{focus}\ne.\n"),
+       W = [repeated(focus)])
+   + not_fails
+   # "Only the first focus block is used, with a warning about the others,
+   which are loaded with the rest.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{hint}\np(0).\n%! \\end{hint}\n%! \\begin{hint}\np(2).\n%! \\end{hint}\n%! \\begin{solution}\np(1).\n%! \\end{solution}\n")
+   => (S = "p(0).",
+       L = code("p(0).\n\n% << end of focused code, next is postamble >>\n\n%! \\begin{hint}\np(2).\n%! \\end{hint}\n"),
+       W = [repeated(hint)])
+   + not_fails
+   # "Likewise the first hint of an exercise.".
 
 :- test runnable_block(T, O, S, L)
    : (T = "# Notebook\n\n```ciao {runnable}\n%! \\begin{focus}\np.\n%! \\end{focus}\n```\n",

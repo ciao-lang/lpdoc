@@ -31,7 +31,7 @@
     stringcommand/1]).
 :- use_module(lpdoc(autodoc_messages)).
 :- use_module(lpdoc(autodoc_runnable), [runnable_codeblock/2, runnable_url_opts/2,
-    runnable_block/4]).
+    runnable_block/5]).
 :- use_module(library(openpg), [pg_code_url/4]).
 
 % The backends
@@ -1101,15 +1101,18 @@ rewrite_command_(A, DocSt, B) :- ( A = [] ; A = [_|_] ), !,
 % In backends that cannot run code a runnable code block shows the
 % part of the code that would be visible initially in a playground
 % cell, with a link above that loads the full cell contents into the
-% playground.
+% playground. In html the playground cell does that itself, and the
+% block is only checked here.
 rewrite_command_(codeblock(Lang,Attr,Content), DocSt, R) :-
     runnable_codeblock(Lang, Attr),
-    docst_backend(DocSt, Backend),
-    \+ Backend = html,
     !,
     runnable_url_opts(Attr, Opts),
-    runnable_block(Content, Opts, Shown, Load),
-    ( Load = code(Code) ->
+    runnable_block(Content, Opts, Shown, Load, Warnings),
+    runnable_warnings(Warnings, Content),
+    docst_backend(DocSt, Backend),
+    ( Backend = html ->
+        rewrite_cmd(codeblock(Lang,Attr,Content), DocSt, R0)
+    ; Load = code(Code) ->
         pg_code_url(ciaolang, Code, Opts, URL),
         R0 = [playground_link(URL), codeblock(Lang, "", Shown)]
     ; R0 = codeblock(Lang, "", Shown)
@@ -1228,6 +1231,39 @@ rewrite_command_(Command, DocSt, NewCommand2) :-
     B1 =.. [Cmd|Ys],
     rewrite_cmd(B1, DocSt, NewCommand),
     rewrite_command_(NewCommand, DocSt, NewCommand2).
+
+% The warnings about the markers of a runnable code block (with its
+% first line, to find it)
+runnable_warnings([], _).
+runnable_warnings([W|Ws], Content) :-
+    runnable_warning_text(W, Format, Args),
+    first_code_line(Content, Line),
+    append(Args, [Line], Args1),
+    autodoc_message(warning, Format, Args1),
+    runnable_warnings(Ws, Content).
+
+runnable_warning_text(repeated(Name),
+    "Runnable code block with more than one ~w block (only the first one is used): ~s",
+    [Name]).
+runnable_warning_text(shown_hide,
+    "Runnable code block whose hide markers are shown (hidden code goes only at the start and at the end of a cell without focus, hint, etc.): ~s",
+    []).
+
+% The first line of Text that is not blank, or so many characters of it
+first_code_line(Text, Line) :-
+    ( append(L, "\n"||Rest, Text) -> true
+    ; L = Text, Rest = []
+    ),
+    ( \+ Rest = [], \+ ( member(C, L), C > 0' ) ->
+        first_code_line(Rest, Line)
+    ; line_start(L, 70, Line)
+    ).
+
+line_start([], _, []) :- !.
+line_start(_, 0, "...") :- !.
+line_start([C|Cs], N, [C|Ds]) :-
+    N1 is N-1,
+    line_start(Cs, N1, Ds).
 
 % Each index entry in Label0 stays in Label as text only, and an
 % entry-only copy of it goes to Idx.

@@ -45,6 +45,29 @@ To reload or reset the program's state, simply click on the green tick
 mark located in the top left corner of the pane. This functionality
 enables you to reload the code at any time.
 
+@item Code @bf{hide}: The begin hide and end hide directives do the
+opposite, marking the code that is loaded but not shown, at the start
+and/or at the end of the cell:
+
+~~~
+```ciao {runnable}
+%! \\begin{hide}
+:- module(_, [qsort/2], []).
+%! \\end{hide}
+qsort(Data, Out) :-
+    qsort_(Data, Out, []).
+...
+%! \\begin{hide}
+partition([],_,[],[]).
+...
+%! \\end{hide}
+```
+~~~
+
+Hide blocks in between code that is shown are not supported (the cell
+is then shown whole), and in a cell with a focus block, or in an
+exercise, those blocks decide what is shown.
+
 @item @bf{Queries}: You have the option to include one or multiple queries.
 
 ~~~

@@ -110,6 +110,49 @@ partition([X|L],Y,L1,[X|L2]) :-
   green tick mark or arrow} located in the top right corner of the
   pane. This functionality enables you to reload the code at any time.
 
+  A cell has one focus block: if it has more, only the first one is
+  used, and the others are loaded with the rest of the code (lpdoc
+  warns about them). The same goes for the blocks of the exercises
+  described below.
+
+@item @bf{Hide}: The @tt{%! \\\\begin\\{hide\\}} and
+  @tt{%! \\\\end\\{hide\\}} directives do the opposite: they mark the
+  code that is loaded but not shown, which is simpler when that code
+  is only at the start of the cell (e.g., the module declaration)
+  and/or at its end (e.g., auxiliary predicates). There can be any
+  number of hide blocks at the start, with only blank lines between
+  them, and at the end; everything else is shown. For example, this
+  cell shows and loads the same code as the one above:
+~~~
+```ciao {runnable}
+%! \\begin{hide}
+:- module(_, [qsort/2], []).
+%! \\end{hide}
+qsort(Data, Out) :-
+    qsort_(Data, Out, []).
+
+qsort_([], R, R).
+qsort_([X|L], R, R0) :-
+    partition(L, X, L1, L2),
+    qsort_(L2, R1, R0),
+    qsort_(L1, R, [X|R1]).
+
+%! \\begin{hide}
+partition([],_,[],[]).
+partition([X|L],Y,[X|L1],L2) :-
+    X =< Y, !,
+    partition(L,Y,L1,L2).
+partition([X|L],Y,L1,[X|L2]) :-
+    partition(L,Y,L1,L2).
+%! \\end{hide}
+```
+~~~
+
+  Hiding code between code that is shown is not supported: such a
+  cell is shown whole, markers included, and lpdoc warns about it.
+  Hide blocks are for plain code cells: in a cell with a focus block,
+  or in an exercise, those blocks decide what is shown.
+
 
 
 @item @bf{Queries}: A query cell is specified by a runnable code block

@@ -56,6 +56,13 @@
    as in `ciao @{runnable filename=app.pl@}`, and a mode (`ext=`) that
    follows its extension, so that, e.g., a `.md` file opens as a
    notebook.
+ - Runnable code blocks: the code between `%! \\begin@{hide@}` and
+   `%! \\end@{hide@}` at the start or at the end of a code cell is
+   loaded but not shown (the opposite of focus, for when the code to
+   leave out is only around the code to show). lpdoc warns about hide
+   markers that a cell would show (e.g., in between code that is
+   shown), and about a focus, hint, solution, etc. block given more
+   than once in a cell (only the first one is used), also in html.
  - `@@image` sizes: the width can be a percentage of the text width,
    and either dimension can be left empty to keep the aspect ratio.
    Images are never wider than the text, and get a reasonable size

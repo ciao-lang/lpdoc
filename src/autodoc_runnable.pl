@@ -24,7 +24,7 @@
    names of its URL: @tt{layout=}, @tt{presentation=}, @tt{menus=},
    @tt{slides=} and @tt{page=} (see @pred{pg_code_url/4}).").
 
-:- use_module(library(lists), [member/2, append/3]).
+:- use_module(library(lists), [member/2, append/3, reverse/2]).
 
 % ---------------------------------------------------------------------------
 
@@ -89,28 +89,47 @@ runnable_include_attr(_, Attr, _, Attr).
 :- export(runnable_block/4).
 :- pred runnable_block(Text, Opts, Shown, Load) : (string(Text), list(Opts))
    => (string(Shown), runnable_load(Load))
-   # "As @pred{runnable_cell/3}, for a block with the options @var{Opts}
+   # "As @pred{runnable_block/5}, without the warnings.".
+
+runnable_block(Text, Opts, Shown, Load) :-
+    runnable_block(Text, Opts, Shown, Load, _).
+
+:- export(runnable_block/5).
+:- pred runnable_block(Text, Opts, Shown, Load, Warnings)
+   : (string(Text), list(Opts))
+   => (string(Shown), runnable_load(Load), list(runnable_warning, Warnings))
+   # "As @pred{runnable_cell/4}, for a block with the options @var{Opts}
    (see @pred{runnable_url_opts/2}). A block whose extension is not
    @tt{.pl}, such as an active logic document, is shown and loaded
    whole: markers in it belong to the document, not to the block.".
 
-runnable_block(Text, Opts, Shown, Load) :-
+runnable_block(Text, Opts, Shown, Load, Warnings) :-
     member(ext(Ext), Opts),
     \+ Ext = '.pl',
     !,
     text_lines(Text, Lines0),
     trim_blank_lines(Lines0, Lines),
     lines_text(Lines, Shown),
-    Load = code(Text).
-runnable_block(Text, _Opts, Shown, Load) :-
-    runnable_cell(Text, Shown, Load).
+    Load = code(Text),
+    Warnings = [].
+runnable_block(Text, _Opts, Shown, Load, Warnings) :-
+    runnable_cell(Text, Shown, Load, Warnings).
 
 :- export(runnable_cell/3).
 :- pred runnable_cell(Text, Shown, Load) : string(Text)
    => (string(Shown), runnable_load(Load))
+   # "As @pred{runnable_cell/4}, without the warnings.".
+
+runnable_cell(Text, Shown, Load) :-
+    runnable_cell(Text, Shown, Load, _).
+
+:- export(runnable_cell/4).
+:- pred runnable_cell(Text, Shown, Load, Warnings) : string(Text)
+   => (string(Shown), runnable_load(Load), list(runnable_warning, Warnings))
    # "@var{Shown} is the part of the text @var{Text} of a runnable code
-   block that its playground cell shows, and @var{Load} what the cell
-   loads into the playground.".
+   block that its playground cell shows, @var{Load} what the cell
+   loads into the playground, and @var{Warnings} the markers in it that
+   do not do what they seem to.".
 
 :- export(runnable_load/1).
 :- regtype runnable_load(Load) # "@var{Load} is @tt{code(Code)}, where
@@ -121,9 +140,20 @@ runnable_block(Text, _Opts, Shown, Load) :-
 runnable_load(code(Code)) :- string(Code).
 runnable_load(none).
 
-runnable_cell(Text, Shown, Load) :-
+:- export(runnable_warning/1).
+:- regtype runnable_warning(W) # "@var{W} is @tt{repeated(Name)} for a
+   block @tt{Name} (e.g., @tt{focus}) that is given more than once
+   where only the first one is used, or @tt{shown_hide} for
+   @tt{hide} markers that the cell shows (hidden code can only be at
+   the start and at the end of a cell without other blocks).".
+
+runnable_warning(repeated(Name)) :- atm(Name).
+runnable_warning(shown_hide).
+
+runnable_cell(Text, Shown, Load, Warnings) :-
     text_lines(Text, Lines),
-    cell(Lines, ShownLs0, Load0),
+    cell(Lines, ShownLs0, Load0, Names),
+    cell_warnings(Names, Lines, ShownLs0, Warnings),
     trim_blank_lines(ShownLs0, ShownLs),
     lines_text(ShownLs, Shown),
     ( Load0 = code(Pre, Focus, Post) ->
@@ -134,46 +164,92 @@ runnable_cell(Text, Shown, Load) :-
 
 % Lines are either text(Line) or, for a "%! \begin{Name}" or
 % "%! \end{Name}" line, mark(begin, Name, Line) or mark(end, Name, Line).
-% The first clause that applies decides, in the order of scan_dyncell.
-cell(Ls, Ls, none) :-
+% The first clause that applies decides, in the order of scan_dyncell;
+% Names are the blocks that decided it (of which only the first is used).
+cell(Ls, Ls, none, [dynpreview]) :-
     block(Ls, dynpreview, _, _, _),
     !.
-cell(Ls, Hint, code(Pre, Hint, Post)) :-
+cell(Ls, Hint, code(Pre, Hint, Post), [hint, solution]) :-
     block(Ls, hint, Pre, Hint, After),
     block(After, solution, Between, _, AfterSol),
     !,
-    exercise_post(Between, AfterSol, Post).
-cell(Ls, Code, code(Pre, Code, Post)) :-
+    joined_blocks([Between, AfterSol], Post).
+cell(Ls, Code, code(Pre, Code, Post), Names) :-
     block(Ls, code, Pre, Code, After),
     next_block(After, opts, _, AfterOpts),
     !,
     ( block(AfterOpts, solution, Between, _, AfterSol) ->
-        exercise_post(Between, AfterSol, Post)
-    ; Post = AfterOpts
+        joined_blocks([Between, AfterSol], Post),
+        Names = [code, opts, solution]
+    ; Post = AfterOpts,
+      Names = [code, opts]
     ).
-cell(Ls, Focus, code(Pre, Focus, Post)) :-
-    ( block(Ls, focus, Pre, Focus, Post)
-    ; block(Ls, miniplayground, Pre, Focus, Post)
-    ),
+cell(Ls, Focus, code(Pre, Focus, Post), [Name]) :-
+    ( Name = focus ; Name = miniplayground ),
+    block(Ls, Name, Pre, Focus, Post),
     !.
-cell(Ls, Ls, none) :-
+cell(Ls, Ls, none, []) :-
     query(Ls),
     !.
-cell(Ls, Ls, code([], Ls, [])).
+cell(Ls, Shown, code(Pre, Shown, Post), []) :-
+    hidden_start(Ls, begin, end, PreBs, Ls1),
+    reverse(Ls1, RLs1),
+    hidden_start(RLs1, end, begin, RPostBs, RShown),
+    \+ ( PreBs = [], RPostBs = [] ),
+    reverse(RShown, Shown),
+    \+ member(mark(_, hide, _), Shown),
+    !,
+    joined_blocks(PreBs, Pre),
+    reverse_blocks(RPostBs, [], PostBs),
+    joined_blocks(PostBs, Post).
+cell(Ls, Ls, code([], Ls, []), []).
 
-% The code after the focused part of an exercise: that between its hint
-% (or its options) and its solution (e.g., the tests), and that after
-% the solution, each without the blank lines around it, with a blank
-% line between them, as exercise_postamble in ciao_playground.js.
-exercise_post(Between0, After0, Post) :-
-    trim_blank_lines(Between0, Between),
-    trim_blank_lines(After0, After),
-    ( Between = [] -> Post = After
-    ; After = [] -> Post = Between
-    ; append(Between, [text("")|After], Post)
+% Bodies are those of the hide blocks at the start of Ls, separated by
+% blank lines only, and Rest what comes after them. Begin and End are
+% the markers that open and close a block, swapped to take the blocks
+% at the end of Ls from its reverse.
+hidden_start(Ls, Begin, End, [Body|Bodies], Rest) :-
+    skip_blank_lines(Ls, [mark(Begin, hide, _)|Ls1]),
+    append(Body, [mark(End, hide, _)|Ls2], Ls1),
+    !,
+    hidden_start(Ls2, Begin, End, Bodies, Rest).
+hidden_start(Ls, _, _, [], Ls).
+
+% The blocks in RBs, taken from the reverse of a text, as they are in it.
+reverse_blocks([], Bs, Bs).
+reverse_blocks([RB|RBs], Bs0, Bs) :-
+    reverse(RB, B),
+    reverse_blocks(RBs, [B|Bs0], Bs).
+
+% The lines of the blocks Bs, each without the blank lines around it,
+% with a blank line between them, as joined_blocks in ciao_playground.js
+% (e.g., for the code after the focused part of an exercise: that
+% between its hint, or its options, and its solution, such as the tests,
+% and that after the solution).
+joined_blocks([], []).
+joined_blocks([B0|Bs], Ls) :-
+    trim_blank_lines(B0, B),
+    joined_blocks(Bs, Ls1),
+    ( B = [] -> Ls = Ls1
+    ; Ls1 = [] -> Ls = B
+    ; append(B, [text("")|Ls1], Ls)
     ).
 
-% Ls is Pre, then the lines of block Name, then After.
+% A block that decided the kind of cell given again (only the first
+% one is used), and hide markers in the code shown.
+cell_warnings([], _, Shown, Ws) :-
+    ( member(mark(_, hide, _), Shown) -> Ws = [shown_hide]
+    ; Ws = []
+    ).
+cell_warnings([Name|Names], Ls, Shown, Ws) :-
+    ( append(_, [mark(begin, Name, _)|Ls1], Ls),
+      member(mark(begin, Name, _), Ls1) ->
+        Ws = [repeated(Name)|Ws1]
+    ; Ws = Ws1
+    ),
+    cell_warnings(Names, Ls, Shown, Ws1).
+
+% Ls is Pre, then the lines of the first block Name, then After.
 block(Ls, Name, Pre, Body, After) :-
     append(Pre, [mark(begin, Name, _)|Ls1], Ls),
     append(Body, [mark(end, Name, _)|After], Ls1),
