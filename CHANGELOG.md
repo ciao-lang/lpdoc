@@ -63,6 +63,10 @@
    markers that a cell would show (e.g., in between code that is
    shown), and about a focus, hint, solution, etc. block given more
    than once in a cell (only the first one is used), also in html.
+ - Runnable code blocks: pdf, info and man print nothing for a code
+   cell with nothing to show (all its code hidden, or an empty focus
+   block), not even its link, as the playground, which does not show
+   it and loads its code with the page.
  - `@@image` sizes: the width can be a percentage of the text width,
    and either dimension can be left empty to keep the aspect ratio.
    Images are never wider than the text, and get a reasonable size

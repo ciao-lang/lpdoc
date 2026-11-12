@@ -275,6 +275,32 @@ runnable_block(Text, Opts, Shown, Load) :-
    + not_fails
    # "Likewise the first hint of an exercise.".
 
+:- test runnable_cell(T, S, L, W)
+   : (T = "%! \\begin{hide}\n:- module(_, _).\nq(a).\n%! \\end{hide}\n")
+   => (S = none,
+       L = code(":- module(_, _).\nq(a).\n\n% << end of preamble, next is focused code >>\n\n"),
+       W = [])
+   + not_fails
+   # "A cell with all its code hidden shows nothing, not even an empty
+   editor.".
+
+:- test runnable_cell(T, S, L, W)
+   : (T = "a.\n%! \\begin{focus}\n%! \\end{focus}\n")
+   => (S = none,
+       L = code("a.\n\n% << end of preamble, next is focused code >>\n\n"),
+       W = [])
+   + not_fails
+   # "Nor does one whose focus block is empty.".
+
+:- test runnable_cell(T, S, L) : (T = "\n\n")
+   => (S = "", L = code("\n")) + not_fails
+   # "A cell with nothing to load either is an empty editor.".
+
+:- test runnable_cell(T, S, L)
+   : (T = "%! \\begin{hint}\n%! \\end{hint}\nr.\n%! \\begin{solution}\np(1).\n%! \\end{solution}\n")
+   => (S = "") + not_fails
+   # "So is an exercise with an empty hint, where the student writes.".
+
 :- test runnable_block(T, O, S, L)
    : (T = "# Notebook\n\n```ciao {runnable}\n%! \\begin{focus}\np.\n%! \\end{focus}\n```\n",
       O = [filename("nb.md"), ext('.md')])
@@ -283,6 +309,12 @@ runnable_block(Text, Opts, Shown, Load) :-
    + not_fails
    # "A document is shown and loaded whole, with the markers of its own
    blocks.".
+
+:- test runnable_block(T, O, S, L)
+   : (T = "%! \\begin{hide}\na.\n%! \\end{hide}\n", O = [ext('.md')])
+   => (S = "%! \\begin{hide}\na.\n%! \\end{hide}", L = code(T))
+   + not_fails
+   # "Also when it has only hide markers.".
 
 :- test runnable_block(T, O, S, L)
    : (T = "a.\n%! \\begin{focus}\nb.\n%! \\end{focus}\n",

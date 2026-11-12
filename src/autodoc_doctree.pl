@@ -1101,8 +1101,9 @@ rewrite_command_(A, DocSt, B) :- ( A = [] ; A = [_|_] ), !,
 % In backends that cannot run code a runnable code block shows the
 % part of the code that would be visible initially in a playground
 % cell, with a link above that loads the full cell contents into the
-% playground. In html the playground cell does that itself, and the
-% block is only checked here.
+% playground. A cell that shows nothing (see runnable_shown/1) gives
+% nothing, not even the link. In html the playground cell does that
+% itself, and the block is only checked here.
 rewrite_command_(codeblock(Lang,Attr,Content), DocSt, R) :-
     runnable_codeblock(Lang, Attr),
     !,
@@ -1114,6 +1115,8 @@ rewrite_command_(codeblock(Lang,Attr,Content), DocSt, R) :-
     ( Lang = "ciao_runnable" -> ShownLang = "ciao" ; ShownLang = Lang ),
     ( Backend = html ->
         rewrite_cmd(codeblock(Lang,Attr,Content), DocSt, R0)
+    ; Shown = none ->
+        R0 = []
     ; Load = code(Code) ->
         pg_code_url(ciaolang, Code, Opts, URL),
         R0 = [playground_link(URL), codeblock(ShownLang, "", Shown)]

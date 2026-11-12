@@ -88,7 +88,7 @@ runnable_include_attr(_, Attr, _, Attr).
 
 :- export(runnable_block/4).
 :- pred runnable_block(Text, Opts, Shown, Load) : (string(Text), list(Opts))
-   => (string(Shown), runnable_load(Load))
+   => (runnable_shown(Shown), runnable_load(Load))
    # "As @pred{runnable_block/5}, without the warnings.".
 
 runnable_block(Text, Opts, Shown, Load) :-
@@ -97,7 +97,7 @@ runnable_block(Text, Opts, Shown, Load) :-
 :- export(runnable_block/5).
 :- pred runnable_block(Text, Opts, Shown, Load, Warnings)
    : (string(Text), list(Opts))
-   => (string(Shown), runnable_load(Load), list(runnable_warning, Warnings))
+   => (runnable_shown(Shown), runnable_load(Load), list(runnable_warning, Warnings))
    # "As @pred{runnable_cell/4}, for a block with the options @var{Opts}
    (see @pred{runnable_url_opts/2}). A block whose extension is not
    @tt{.pl}, such as an active logic document, is shown and loaded
@@ -117,7 +117,7 @@ runnable_block(Text, _Opts, Shown, Load, Warnings) :-
 
 :- export(runnable_cell/3).
 :- pred runnable_cell(Text, Shown, Load) : string(Text)
-   => (string(Shown), runnable_load(Load))
+   => (runnable_shown(Shown), runnable_load(Load))
    # "As @pred{runnable_cell/4}, without the warnings.".
 
 runnable_cell(Text, Shown, Load) :-
@@ -125,11 +125,21 @@ runnable_cell(Text, Shown, Load) :-
 
 :- export(runnable_cell/4).
 :- pred runnable_cell(Text, Shown, Load, Warnings) : string(Text)
-   => (string(Shown), runnable_load(Load), list(runnable_warning, Warnings))
+   => (runnable_shown(Shown), runnable_load(Load), list(runnable_warning, Warnings))
    # "@var{Shown} is the part of the text @var{Text} of a runnable code
    block that its playground cell shows, @var{Load} what the cell
    loads into the playground, and @var{Warnings} the markers in it that
    do not do what they seem to.".
+
+:- export(runnable_shown/1).
+:- regtype runnable_shown(Shown) # "@var{Shown} is the code that a
+   cell shows, or @tt{none} for a cell that is not shown at all, not
+   even as an empty editor: Prolog code with nothing to show but some
+   code to load (all of it is hidden, or its focus block is empty),
+   which the playground loads by itself, as with @tt{autoload}.".
+
+runnable_shown(none).
+runnable_shown(Shown) :- string(Shown).
 
 :- export(runnable_load/1).
 :- regtype runnable_load(Load) # "@var{Load} is @tt{code(Code)}, where
@@ -155,12 +165,21 @@ runnable_cell(Text, Shown, Load, Warnings) :-
     cell(Lines, ShownLs0, Load0, Names),
     cell_warnings(Names, Lines, ShownLs0, Warnings),
     trim_blank_lines(ShownLs0, ShownLs),
-    lines_text(ShownLs, Shown),
+    ( shows_nothing(Names, ShownLs, Load0) -> Shown = none
+    ; lines_text(ShownLs, Shown)
+    ),
     ( Load0 = code(Pre, Focus, Post) ->
         complete_code(Pre, Focus, Post, Code),
         Load = code(Code)
     ; Load = none
     ).
+
+% Code (plain, with hide blocks, or with focus) that shows nothing, but
+% has something to load (as shows_nothing in ciao_playground.js).
+shows_nothing(Names, [], code(Pre, _, Post)) :-
+    ( Names = [] ; Names = [focus] ),
+    \+ ( trim_blank_lines(Pre, []), trim_blank_lines(Post, []) ),
+    !.
 
 % Lines are either text(Line) or, for a "%! \begin{Name}" or
 % "%! \end{Name}" line, mark(begin, Name, Line) or mark(end, Name, Line).

@@ -68,6 +68,10 @@ Hide blocks in between code that is shown are not supported (the cell
 is then shown whole), and in a cell with a focus block, or in an
 exercise, those blocks decide what is shown.
 
+A cell with nothing to show (all its code hidden, or an empty focus
+block) is not shown at all, and its code is loaded with the page, as
+with @tt{autoload}: for code that only the queries of the page use.
+
 @item @bf{Queries}: You have the option to include one or multiple queries.
 
 ~~~

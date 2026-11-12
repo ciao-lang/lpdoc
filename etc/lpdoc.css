@@ -1021,6 +1021,15 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
     margin-bottom: 1em;
 }
 
+/* A cell with nothing to show: only its load messages, if any */
+.lpdoc-runnable-nothing-shown {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.lpdoc-runnable-nothing-shown > * {
+    margin-bottom: 1em;
+}
+
 /* .lpdoc-runnable-container details {
     font-size: 12px;
     padding: .25em .5em 0 .5em;

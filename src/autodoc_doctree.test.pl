@@ -153,15 +153,21 @@ steps(Spec, Ranges) :- overlay_steps(Spec, Ranges).
 % ---------------------------------------------------------------------------
 :- doc(section, "Runnable code blocks").
 
-:- pred texinfo_has(Doctree, Str) # "@var{Doctree} written in texinfo
-   contains @var{Str}.".
+:- pred texinfo_text(Doctree, Text) # "@var{Text} is @var{Doctree}
+   written in texinfo.".
 
-texinfo_has(Doctree, Str) :-
+texinfo_text(Doctree, Text) :-
     docst_new_no_src(texinfo, 'test', [], DocSt),
     open_buf_write(S),
     doctree_translate_and_write(Doctree, DocSt, S),
     buf_stream_contents(S, Text),
-    close(S),
+    close(S).
+
+:- pred texinfo_has(Doctree, Str) # "@var{Doctree} written in texinfo
+   contains @var{Str}.".
+
+texinfo_has(Doctree, Str) :-
+    texinfo_text(Doctree, Text),
     append(_, Rest, Text),
     append(Str, _, Rest),
     !.
@@ -177,3 +183,9 @@ texinfo_has(Doctree, Str) :-
        S = "@smallexample \nr(1).\n@end smallexample"
    ) + (not_fails, timeout(60000))
    # "Also in the deprecated language: the rewriting ends.".
+
+:- test texinfo_text(D, T) : (
+       D = codeblock("ciao", "runnable", "%! \\begin{hide}\nr(1).\n%! \\end{hide}\n")
+   ) => (T = "") + (not_fails, timeout(60000))
+   # "A runnable code block that shows nothing is written as nothing, not
+   even its link.".

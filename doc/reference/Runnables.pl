@@ -153,6 +153,17 @@ partition([X|L],Y,L1,[X|L2]) :-
   Hide blocks are for plain code cells: in a cell with a focus block,
   or in an exercise, those blocks decide what is shown.
 
+  A code cell with nothing to show, because all its code is hidden or
+  its focus block is empty, is not shown at all, not even as an empty
+  editor, and since it has no button its code is loaded with the page,
+  as with @tt{autoload} (see below). This is for code that only other
+  cells use, such as the queries on a slide that shows just an
+  explanation and a query. If the code does not load, its messages are
+  shown in the place of the cell. The other output formats print
+  nothing for it, not even its link. A cell with no code at all is
+  still an empty editor, and so is an exercise with an empty hint,
+  where the student writes.
+
 
 
 @item @bf{Queries}: A query cell is specified by a runnable code block
@@ -265,7 +276,8 @@ toplevel.
 Finally, cells can be loaded, or run, with the page. In @tt{html}, the
 code of a block marked @tt{autoload}, as in `ciao @{runnable
 autoload@}`, is loaded when the page is loaded, doing what its button
-does (load the code, or run its tests and load it), and a query marked
+does (load the code, or run its tests and load it), as is that of a
+cell with nothing to show (see @bf{Hide} above), and a query marked
 @tt{autorun} is run then. This is done in the order of the page, each
 cell waiting for the one before, so that a cell can use what the cells
 above it define, and a query can be run against them without having
