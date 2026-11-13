@@ -347,6 +347,8 @@ rw_command(itemize_env(horizontal_menu, Xs), _DocSt, R) :- !,
     R = htmlenv(ul, [class="lpdoc-horiz-menu"], Xs).
 rw_command(itemize_env(sectpath, Xs), _DocSt, R) :- !, % TODO: special case
     R = htmlenv(ul, [class="lpdoc-itemize-sectpath"], Xs).
+rw_command(itemize_env(localtoc, Xs), _DocSt, R) :- !,
+    R = htmlenv(ul, [class="lpdoc-itemize-localtoc"], Xs).
 rw_command(itemize_env(_, Xs), _DocSt, R) :- !,
     R = htmlenv(ul, Xs).
 rw_command(description_env(Xs), _DocSt, R) :- !,

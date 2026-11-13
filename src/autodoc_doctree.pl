@@ -2573,7 +2573,7 @@ fmt_localsect(DocSt) := Rl :-
       ),
       Rl = [htmlenv(hr, []),
             TitleR,
-            itemize_env(bullet, RlItems)]
+            itemize_env(localtoc, RlItems)] % (see lpdoc.js)
     ).
 
 % The cover of a document with no other pages (except the special ones)

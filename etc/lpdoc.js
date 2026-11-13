@@ -360,8 +360,147 @@ function new_theme_button(base_el) {
     for (const e of document.getElementsByClassName('lpdoc-searchmenu')) { patch_search(e); }
   }
 
+  /* --------------------------------------------------------------------------- */
+  /* LPdoc - Sections of the page in the sidebar ("ON THIS PAGE") */
+
+  /* The entry of the section being read is marked as the page
+     scrolls. A list too long for the sidebar shows only the
+     subsections of the section being read, and a mark before each
+     other entry with subsections opens or closes them. */
+  function setup_localtoc() {
+    const sidebar_el = document.getElementById('sidebar');
+    if (sidebar_el === null) return;
+    const list_el = sidebar_el.querySelector('ul.lpdoc-itemize-localtoc');
+    if (list_el === null) return;
+    /* Entries in document order, with the list of their subsections */
+    const entries = [];
+    (function scan(ul, parent) {
+      let last = null;
+      for (const el of ul.children) {
+        if (el.tagName === 'LI') {
+          const a = el.querySelector(':scope > a');
+          last = { li: el, a: a, sub: null, parent: parent, open: null,
+                   target: a === null ? null : link_target(a) };
+          entries.push(last);
+          const sub = el.querySelector(':scope > ul');
+          if (sub !== null) { last.sub = sub; scan(sub, last); }
+        } else if (el.tagName === 'UL' && last !== null) { /* (after its entry) */
+          last.sub = el;
+          scan(el, last);
+        }
+      }
+    })(list_el, null);
+    let current = null;
+    /* (open: null, as the section being read; or as chosen) */
+    function is_open(e) {
+      if (e.open !== null) return e.open;
+      for (let c = current; c !== null; c = c.parent) {
+        if (c === e) return true;
+      }
+      return false;
+    }
+    for (const e of entries) {
+      if (e.sub === null) continue;
+      e.li.classList.add('lpdoc-toc-parent');
+      const t = document.createElement('span');
+      t.className = 'lpdoc-toc-twisty';
+      t.setAttribute('role', 'button');
+      t.tabIndex = 0;
+      const flip = (ev) => { ev.preventDefault(); e.open = !is_open(e); show(); };
+      t.addEventListener('click', flip);
+      t.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') flip(ev);
+      });
+      e.li.prepend(t);
+      e.twisty = t;
+    }
+    function show() {
+      for (const e of entries) {
+        e.li.classList.toggle('lpdoc-toc-current', e === current);
+        if (e.sub !== null) {
+          const o = is_open(e);
+          e.sub.classList.toggle('lpdoc-toc-closed', !o);
+          e.twisty.textContent = o ? '▾' : '▸';
+          e.twisty.setAttribute('aria-expanded', o ? 'true' : 'false');
+          e.twisty.title = o ? 'Hide the subsections' : 'Show the subsections';
+        }
+      }
+    }
+    /* The last section whose start is in the upper fifth of the
+       window, or above; at the end of the page, the last one that
+       can be seen */
+    function find_current() {
+      const at_end = window.innerHeight + window.scrollY >=
+                     document.documentElement.scrollHeight - 2;
+      const y = at_end ? window.innerHeight : window.innerHeight / 5;
+      let c = null;
+      for (const e of entries) {
+        if (e.target === null) continue;
+        const r = e.target.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue; /* (not shown) */
+        if (r.top > y) break;
+        c = e;
+      }
+      return c;
+    }
+    /* Keep the entry in sight in a sidebar that scrolls */
+    function reveal(e) {
+      if (e === null || e.a === null) return;
+      const r = e.a.getBoundingClientRect();
+      if (r.height === 0) return;
+      const s = sidebar_el.getBoundingClientRect();
+      if (r.top < s.top) {
+        sidebar_el.scrollTop += r.top - s.top - 20;
+      } else if (r.bottom > Math.min(s.bottom, window.innerHeight)) {
+        sidebar_el.scrollTop += r.bottom - Math.min(s.bottom, window.innerHeight) + 20;
+      }
+    }
+    /* Collapse the list if, whole, it makes the sidebar taller than
+       the window */
+    function refit() {
+      if (sidebar_el.getClientRects().length === 0) return; /* (closed) */
+      list_el.classList.remove('lpdoc-toc-collapsing');
+      const too_long = sidebar_el.scrollHeight > window.innerHeight;
+      list_el.classList.toggle('lpdoc-toc-collapsing',
+                               too_long && entries.some(e => e.sub !== null));
+    }
+    let pending = false;
+    function track() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        const c = find_current();
+        if (c !== current) {
+          current = c;
+          show();
+          reveal(c);
+        }
+      });
+    }
+    refit();
+    current = find_current();
+    show();
+    reveal(current);
+    window.addEventListener('scroll', track, { passive: true });
+    window.addEventListener('resize', () => { refit(); track(); });
+  }
+
+  /* The element that the link a points to in this page, if any */
+  function link_target(a) {
+    const href = a.getAttribute('href');
+    if (href === null || !href.startsWith('#')) return null;
+    const id = href.slice(1);
+    let el = document.getElementById(id);
+    if (el === null) {
+      try { el = document.getElementById(decodeURIComponent(id)); } catch (e) {}
+    }
+    return el;
+  }
+
   window.addEventListener('DOMContentLoaded', function(){
     setup_nav();
+    setup_localtoc();
   });
 })();
 

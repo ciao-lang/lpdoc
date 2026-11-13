@@ -229,7 +229,7 @@ lines_text([L|Ls], Text) :-
 :- test html_has(Lines, Str)
    : (Lines = ["\\title T", "", "# One", "", "a.", "", "## Two", "", "b.", "",
                "# Three", "", "c."],
-      Str = "</ul><hr></hr><ul><li><a href=\"#One\">One</a></li><ul><li><a href=\"#Two\">Two</a></li></ul><li><a href=\"#Three\">Three</a></li></ul></div>")
+      Str = "</ul><hr></hr><ul class=\"lpdoc-itemize-localtoc\"><li><a href=\"#One\">One</a></li><ul><li><a href=\"#Two\">Two</a></li></ul><li><a href=\"#Three\">Three</a></li></ul></div>")
    + not_fails
    # "The cover lists its own sections, which in a one-page document are
       all there is, and with no title, which would say
@@ -250,7 +250,7 @@ lines_text([L|Ls], Text) :-
 
 :- test html_page_has(Src, Page, Lines, Str)
    : (Src = 'm.pl', Page = 'm.html', summary_module(Lines),
-      Str = "<hr></hr><ul><li><a href=\"#Usage and interface\">")
+      Str = "<hr></hr><ul class=\"lpdoc-itemize-localtoc\"><li><a href=\"#Usage and interface\">")
    + not_fails
    # "The cover of a module lists the sections lpdoc writes in it.".
 
@@ -273,7 +273,7 @@ summary_module([
 
 :- test manual_page_has(Page, Str)
    : (Page = 'main.html',
-      Str = "<em>ON THIS PAGE</em><ul><li><a href=\"#One\">One</a></li></ul>")
+      Str = "<em>ON THIS PAGE</em><ul class=\"lpdoc-itemize-localtoc\"><li><a href=\"#One\">One</a></li></ul>")
    + not_fails
    # "A cover that lists other pages too gives its own sections a title.".
 

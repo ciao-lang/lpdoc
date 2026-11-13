@@ -720,6 +720,37 @@ div.lpdoc-sidebar li {
     margin: 6px 0px 6px 0px;
 }
 
+/* Sections of the page (see setup_localtoc in lpdoc.js): the one being
+   read, and, in a list too long for the sidebar, a mark that opens or
+   closes the subsections of an entry, in the place of its bullet */
+div.lpdoc-sidebar li.lpdoc-toc-current {
+    list-style-type: disc;
+}
+div.lpdoc-sidebar li.lpdoc-toc-current::marker {
+    color: var(--fg);
+}
+div.lpdoc-sidebar li.lpdoc-toc-current > a:link,
+div.lpdoc-sidebar li.lpdoc-toc-current > a:visited {
+    color: var(--fg);
+}
+.lpdoc-toc-twisty {
+    display: none;
+}
+ul.lpdoc-toc-collapsing li.lpdoc-toc-parent {
+    list-style-type: none;
+}
+ul.lpdoc-toc-collapsing .lpdoc-toc-twisty {
+    display: inline-block;
+    width: 16px;
+    margin-left: -16px;
+    color: var(--sidebar-link);
+    cursor: pointer;
+    user-select: none;
+}
+ul.lpdoc-toc-collapsing ul.lpdoc-toc-closed {
+    display: none;
+}
+
 /* --------------------------------------------------------------------------- */
 /* Cover */
 

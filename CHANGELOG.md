@@ -153,6 +153,10 @@
    other pages does. A document of one page, such as a `.md` file or
    the manual of one module, listed only its title; it now lists its
    sections without the "ON THIS PAGE" title, which says nothing there.
+ - html: in the list of the sections of a page, the one being read is
+   marked as the page scrolls. A list too long for the sidebar shows
+   the subsections of that section only, and a mark before the other
+   entries opens or closes theirs.
 
 ### Changed
 
