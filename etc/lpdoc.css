@@ -683,6 +683,58 @@ a#sidebar-toggle-button {
     display:none;
 }
 
+/* The toggle button, moved by lpdoc.js to the start of the navigation
+   bar, at any width. On wide screens it hides the sidebar to the side
+   (see setup_sidebar in lpdoc.js). */
+div.lpdoc-nav a#sidebar-toggle-button {
+    display: inline;
+    position: static;
+    padding: 2px 8px 2px 0px;
+    margin-right: 6px;
+}
+@media (min-width: 701px) {
+    html.lpdoc-sidebar-hidden .fixleftbar > div.lpdoc-sidebar {
+        transform: translateX(-100%);
+        visibility: hidden;
+    }
+    html.lpdoc-sidebar-hidden .fixrightbar > div.lpdoc-sidebar {
+        transform: translateX(100%);
+        visibility: hidden;
+    }
+    html.lpdoc-sidebar-hidden .leftbar > div.lpdoc-sidebar,
+    html.lpdoc-sidebar-hidden .rightbar > div.lpdoc-sidebar {
+        display: none;
+    }
+    html.lpdoc-sidebar-hidden .fixleftbar > div.lpdoc-main,
+    html.lpdoc-sidebar-hidden .leftbar > div.lpdoc-main { margin-left: 0; }
+    html.lpdoc-sidebar-hidden .fixrightbar > div.lpdoc-main,
+    html.lpdoc-sidebar-hidden .rightbar > div.lpdoc-main { margin-right: 0; }
+}
+/* (only when the button is pressed, not when a page is loaded; seen
+   until it has moved out) */
+html.lpdoc-sidebar-anim .fixleftbar > div.lpdoc-sidebar,
+html.lpdoc-sidebar-anim .fixrightbar > div.lpdoc-sidebar {
+    transition: transform 0.2s ease, visibility 0s;
+}
+html.lpdoc-sidebar-anim.lpdoc-sidebar-hidden .fixleftbar > div.lpdoc-sidebar,
+html.lpdoc-sidebar-anim.lpdoc-sidebar-hidden .fixrightbar > div.lpdoc-sidebar {
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+}
+html.lpdoc-sidebar-anim .fixleftbar > div.lpdoc-main {
+    transition: margin-left 0.2s ease;
+}
+html.lpdoc-sidebar-anim .fixrightbar > div.lpdoc-main {
+    transition: margin-right 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    html.lpdoc-sidebar-anim .fixleftbar > div.lpdoc-sidebar,
+    html.lpdoc-sidebar-anim .fixrightbar > div.lpdoc-sidebar,
+    html.lpdoc-sidebar-anim .fixleftbar > div.lpdoc-main,
+    html.lpdoc-sidebar-anim .fixrightbar > div.lpdoc-main {
+        transition: none;
+    }
+}
+
 /* --------------------------------------------------------------------------- */
 /* Menu at sidebar */
 
@@ -1538,6 +1590,21 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
 	border-bottom: 1px solid var(--fgdim);
 	font-size: 16px;
 	z-index: 0;
+    }
+    /* Open below the navigation bar, where the button is (see
+       setup_sidebar in lpdoc.js), over the text */
+    .leftbar, .rightbar, .fixleftbar, .fixrightbar {
+	position: relative;
+    }
+    div#sidebar.sidebar-toggled {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: var(--lpdoc-sidebar-top, 0px);
+	bottom: auto;
+	height: auto;
+	z-index: 2;
+	box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
     }
 }
 

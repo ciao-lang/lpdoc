@@ -157,6 +157,11 @@
    marked as the page scrolls. A list too long for the sidebar shows
    the subsections of that section only, and a mark before the other
    entries opens or closes theirs.
+ - html: the menu button, now at the start of the navigation bar at
+   any width, hides the sidebar to the side, and the text takes the
+   whole width (runnable cells too). The choice is kept across pages
+   and visits. On narrow screens the sidebar is still closed on each
+   page, and now opens below the button, over the text.
 
 ### Changed
 

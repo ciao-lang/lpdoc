@@ -292,6 +292,37 @@ function new_theme_button(base_el) {
 }
 
 /* =========================================================================== */
+/* UI - Sidebar hidden on wide screens (see setup_sidebar) */
+
+/* Narrow screens, where the sidebar is closed on each page (as in lpdoc.css) */
+const sidebar_narrow = window.matchMedia('(max-width: 700px)');
+
+function sidebar_get_hidden() {
+  try {
+    return window.localStorage.getItem('lpdoc-sidebar') === 'hidden';
+  } catch (e) {
+    return false;
+  }
+}
+
+function sidebar_set_hidden(hidden) {
+  try {
+    if (hidden) {
+      window.localStorage.setItem('lpdoc-sidebar', 'hidden');
+    } else {
+      window.localStorage.removeItem('lpdoc-sidebar');
+    }
+  } catch (e) {
+    return;
+  }
+}
+
+/* Now, before the page is drawn, so that the sidebar does not flash */
+if (sidebar_get_hidden()) {
+  document.documentElement.classList.add('lpdoc-sidebar-hidden');
+}
+
+/* =========================================================================== */
 /* (LPdoc specific) */
 
 // TODO: Generate better HTML, avoid patching
@@ -316,7 +347,7 @@ function new_theme_button(base_el) {
       toggle_class = 'sidebar-toggled';
       /* find nav */
       var nav_el = document.getElementsByClassName('lpdoc-nav')[0];
-      if (nav_el !== null) {
+      if (nav_el !== undefined) {
         /* ensure that it appears in the main div */
         if (nav_el.parentNode === toggle_el) {
           /* move nav to main */
@@ -334,6 +365,9 @@ function new_theme_button(base_el) {
         let dummy = document.createElement('div');
         let thm_btn_el = new_theme_button(dummy);
         nav_el.prepend(dummy.firstChild);
+        /* The toggle button goes first, and is shown at any width */
+        nav_el.prepend(trigger);
+        toggle_sidebar = setup_sidebar(trigger, toggle_el, nav_el);
       }
     } else {
       /* Horiz menu (e.g., website layout)? */
@@ -351,13 +385,83 @@ function new_theme_button(base_el) {
     }
     trigger.addEventListener('click', function(e) {
       e.preventDefault();
-      toggle_el.classList.toggle(toggle_class); 
+      if (toggle_sidebar !== null) {
+        toggle_sidebar();
+      } else {
+        toggle_el.classList.toggle(toggle_class);
+      }
       return false;
     });
     /* Patch search button */
     function patch_search(e) { if (e.innerHTML === "🔍") { e.innerHTML = ""; e.appendChild(search_svg.cloneNode(true)); } }
     for (const e of document.getElementsByClassName('lpdoc-navbutton')) { patch_search(e); }
     for (const e of document.getElementsByClassName('lpdoc-searchmenu')) { patch_search(e); }
+  }
+  var toggle_sidebar = null;
+
+  /* Hide or show the sidebar. On wide screens the choice is kept (see
+     sidebar_get_hidden), and the sidebar slides to the side. On narrow
+     ones it is closed on each page, and opens below the navigation
+     bar, over the text. Returns the action of the toggle button. */
+  function setup_sidebar(trigger, sidebar_el, nav_el) {
+    const root = document.documentElement;
+    const main_el = document.getElementsByClassName('lpdoc-main')[0];
+    function shown() {
+      if (sidebar_narrow.matches) {
+        return sidebar_el.classList.contains('sidebar-toggled');
+      } else {
+        return !root.classList.contains('lpdoc-sidebar-hidden');
+      }
+    }
+    function update_button() {
+      const s = shown();
+      trigger.setAttribute('aria-expanded', s ? 'true' : 'false');
+      trigger.title = s ? 'Hide the sidebar' : 'Show the sidebar';
+    }
+    function close_narrow() {
+      sidebar_el.classList.remove('sidebar-toggled');
+      update_button();
+    }
+    trigger.setAttribute('role', 'button');
+    trigger.setAttribute('aria-controls', 'sidebar');
+    update_button();
+    sidebar_narrow.addEventListener('change', close_narrow);
+    /* (a link followed from the open sidebar closes it) */
+    sidebar_el.addEventListener('click', (e) => {
+      if (sidebar_narrow.matches && e.target.closest('a') !== null) close_narrow();
+    });
+    return () => {
+      if (sidebar_narrow.matches) {
+        if (sidebar_el.classList.toggle('sidebar-toggled')) {
+          const top = nav_el.getBoundingClientRect().bottom -
+                      sidebar_el.parentNode.getBoundingClientRect().top;
+          sidebar_el.style.setProperty('--lpdoc-sidebar-top', top + 'px');
+          localtoc_refit();
+        }
+      } else {
+        root.classList.add('lpdoc-sidebar-anim');
+        sidebar_set_hidden(root.classList.toggle('lpdoc-sidebar-hidden'));
+        /* (runnable cells take the new width) */
+        after_transition(main_el, () => {
+          root.classList.remove('lpdoc-sidebar-anim');
+          if (window.main_doc) window.main_doc.update_dimensions();
+        });
+      }
+      update_button();
+    };
+  }
+
+  /* Call f once the transition that el has just started is over */
+  function after_transition(el, f) {
+    let done = false;
+    const run = () => { if (!done) { done = true; f(); } };
+    const ms = parseFloat(getComputedStyle(el).transitionDuration) * 1000;
+    if (!(ms > 0)) {
+      run();
+    } else {
+      el.addEventListener('transitionend', run, { once: true });
+      setTimeout(run, ms + 100); /* (in case it does not end) */
+    }
   }
 
   /* --------------------------------------------------------------------------- */
@@ -367,6 +471,7 @@ function new_theme_button(base_el) {
      scrolls. A list too long for the sidebar shows only the
      subsections of the section being read, and a mark before each
      other entry with subsections opens or closes them. */
+  var localtoc_refit = () => {};
   function setup_localtoc() {
     const sidebar_el = document.getElementById('sidebar');
     if (sidebar_el === null) return;
@@ -484,6 +589,7 @@ function new_theme_button(base_el) {
     reveal(current);
     window.addEventListener('scroll', track, { passive: true });
     window.addEventListener('resize', () => { refit(); track(); });
+    localtoc_refit = () => { refit(); show(); reveal(current); };
   }
 
   /* The element that the link a points to in this page, if any */
