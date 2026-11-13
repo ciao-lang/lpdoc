@@ -119,27 +119,31 @@ get_secttree(DocSt, SectTree) :-
     findall(sect(Props, link_to(Base,SectLabel), T),
             docst_gdata_query(DocSt, Base, sect(Props, SectLabel, T)),
             Sects),
-    get_secttree_(Sects, _, -1, '__root__', SectTree).
+    get_secttree_(Sects, _, -1, '__root__', '__root__', SectTree).
 
-% get_secttree_(+Xs, ?Ys, +BaseLevel, +BaseName, -Nodes):
+% get_secttree_(+Xs, ?Ys, +BaseLevel, +BaseName, +Page, -Nodes):
 %
 %   Rebuild a tree from a flat representation @var{Xs} of sections.
 %   Sections are either level or parent-annotated. @var{Ys} contain
-%   the list of pending sections that are not descendants.
-get_secttree_([], [], _BaseLevel, _BaseName, []).
-get_secttree_([sect(Props,Link,T)|Ss], Ss0, BaseLevel, BaseName, Rs) :-
+%   the list of pending sections that are not descendants. @var{Page}
+%   is the page of the parent section: a local section goes only
+%   below one of its own page (the sections of the cover come after
+%   the page of the table of contents).
+get_secttree_([], [], _BaseLevel, _BaseName, _Page, []).
+get_secttree_([sect(Props,Link,T)|Ss], Ss0, BaseLevel, BaseName, Page, Rs) :-
     Link = link_to(N, _),
     % Determine if it is a subsection based on level or parent relationship
     section_prop(level(L), Props),
     % \+ section_prop(is_special(search), Props), % TODO: ad-hoc, better way?
     ( \+ doclink_is_local(Link), docstr_node(N, _, Parent, Mode) ->
         Parent = BaseName, NextN = N
-    ; L > BaseLevel, NextN = '__local__', Mode = normal
+    ; L > BaseLevel, NextN = '__local__', Mode = normal,
+      ( doclink_is_local(Link) -> N == Page ; true )
     ),
     !,
     % Get the subsections
 %       display(user_error, foundsub(L, N, Parent, BaseName)), nl(user_error),
-    get_secttree_(Ss, Ss1, L, NextN, SubRs),
+    get_secttree_(Ss, Ss1, L, NextN, N, SubRs),
     ( Mode = normal -> Link2 = Link 
     ; Mode = phony_link(PhonyBase) -> Link2 = link_to(PhonyBase, no_label)
     ; % Mode = phony
@@ -148,8 +152,8 @@ get_secttree_([sect(Props,Link,T)|Ss], Ss0, BaseLevel, BaseName, Rs) :-
     R = toc_node(Link2,T,Props,SubRs),
     Rs = [R|Rs1],
     % Continue with the sibling sections
-    get_secttree_(Ss1, Ss0, BaseLevel, BaseName, Rs1).
-get_secttree_(Ss, Ss, _BaseLevel, _BaseName, []).
+    get_secttree_(Ss1, Ss0, BaseLevel, BaseName, Page, Rs1).
+get_secttree_(Ss, Ss, _BaseLevel, _BaseName, _Page, []).
 
 :- use_module(lpdoc(autodoc_structure), [docstr_node/4]).
 

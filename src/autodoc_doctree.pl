@@ -821,6 +821,8 @@ projected_prop(is_special(_)).
 % index of labels a manual offers to the others can leave them out, to
 % avoid creating too many clashes.
 projected_prop(autogen).
+% The summary of the cover, which has no heading in html.
+projected_prop(summary_section).
 
 doctree_scan_refs_args([], [], _DocSt).
 doctree_scan_refs_args([T|Ts], [X|Xs], DocSt) :-
@@ -2561,28 +2563,35 @@ fmt_navmenu([toc_node(Link,T,Props,Subs)|Ss], Name, Depth, MenuStyle) := Rs :-
 % ---------------------------------------------------------------------------
 % Local sections (on this page)
 
+% (also in the cover, which is all there is of a one-page document,
+% where they need no title)
 fmt_localsect(DocSt) := Rl :-
-    ( docst_currmod_is_main(DocSt) -> % Not in cover
-        Rl = []
-    ; RlItems = ~fmt_toc_tree(local, DocSt),
-      ( doctree_is_empty(RlItems) -> Rl = []
-      ; Rl = [htmlenv(hr, []),
-              em(string_esc("ON THIS PAGE")),
-              itemize_env(bullet, RlItems)]
-      )
+    RlItems = ~fmt_toc_tree(local, DocSt),
+    ( doctree_is_empty(RlItems) -> Rl = []
+    ; ( one_page_doc(DocSt) -> TitleR = []
+      ; TitleR = em(string_esc("ON THIS PAGE"))
+      ),
+      Rl = [htmlenv(hr, []),
+            TitleR,
+            itemize_env(bullet, RlItems)]
     ).
+
+% The cover of a document with no other pages (except the special ones)
+one_page_doc(DocSt) :-
+    docst_currmod_is_main(DocSt),
+    doctree_is_empty(~fmt_toc_tree(global, DocSt)).
 
 % ---------------------------------------------------------------------------
 % Special sections
 
 fmt_customsect(DocSt) := Rc :-
-    ( docst_currmod_is_main(DocSt) -> % Only in cover
-      Rc = [htmlenv(hr, []),
-            itemize_env(bullet,
-                        ~fmt_toc_custom([changelog,
-                                         bugs,
-                                         references,
-                                         copyright], DocSt))]
+    ( docst_currmod_is_main(DocSt), % Only in cover
+      Items = ~fmt_toc_custom([changelog,
+                               bugs,
+                               references,
+                               copyright], DocSt),
+      Items = [_|_] ->
+        Rc = [htmlenv(hr, []), itemize_env(bullet, Items)]
     ; Rc = []
     ).
 
@@ -2633,8 +2642,9 @@ toc_link_filter(global, Props, Link, no) :-
 %toc_title(local, _, string_esc("Sections")) :- !.
 toc_title(local, _, string_esc("ON THIS PAGE")) :- !.
 toc_source(local, curr_toc_tree).
-toc_link_filter(local, _Props, Link, yes) :-
-    doclink_is_local(Link). 
+toc_link_filter(local, Props, Link, yes) :-
+    doclink_is_local(Link),
+    \+ section_prop(summary_section, Props).
 
 % TOC for indices
 toc_title(indices, _, string_esc("Indices")).

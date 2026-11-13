@@ -149,6 +149,10 @@
    (`@@codeblock`, `@@includecode`).
  - Printed slides keep their colors, also when printed from the
    presentation mode of the playground.
+ - html: the sidebar of the cover lists its sections, as that of the
+   other pages does. A document of one page, such as a `.md` file or
+   the manual of one module, listed only its title; it now lists its
+   sections without the "ON THIS PAGE" title, which says nothing there.
 
 ### Changed
 
@@ -228,6 +232,9 @@
    plain).
  - pdf, info and man: a runnable code block in the deprecated
    `ciao_runnable` language made lpdoc run without end.
+ - html: the sidebar of the table of contents page listed the sections
+   of the cover, and that of a cover with no changelog, references,
+   etc., ended with an empty list.
 
 ## [4.0.0] - 2025-6-21
 

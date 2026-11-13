@@ -223,6 +223,102 @@ lines_text([L|Ls], Text) :-
    + not_fails
    # "An alternative.".
 
+% ---------------------------------------------------------------------------
+:- doc(section, "The sections listed in the sidebar").
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "", "# One", "", "a.", "", "## Two", "", "b.", "",
+               "# Three", "", "c."],
+      Str = "</ul><hr></hr><ul><li><a href=\"#One\">One</a></li><ul><li><a href=\"#Two\">Two</a></li></ul><li><a href=\"#Three\">Three</a></li></ul></div>")
+   + not_fails
+   # "The cover lists its own sections, which in a one-page document are
+      all there is, and with no title, which would say
+      nothing there.".
+
+:- test html_page_has(Src, Page, Lines, Str)
+   : (Src = 'doc.md', Page = 'docfulltoc.html',
+      Lines = ["\\title T", "", "# One", "", "a."], Str = "ON THIS PAGE")
+   + fails
+   # "The page of the table of contents does not list the sections of the
+      cover, which come after it in the list of sections (it did).".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "", "Text."], Str = "<hr></hr><ul></ul>")
+   + fails
+   # "A cover with no sections, nor changelog, references, etc., ends its
+      sidebar with no empty list.".
+
+:- test html_page_has(Src, Page, Lines, Str)
+   : (Src = 'm.pl', Page = 'm.html', summary_module(Lines),
+      Str = "<hr></hr><ul><li><a href=\"#Usage and interface\">")
+   + not_fails
+   # "The cover of a module lists the sections lpdoc writes in it.".
+
+:- test html_page_has(Src, Page, Lines, Str)
+   : (Src = 'm.pl', Page = 'm.html', summary_module(Lines), Str = "#Summary")
+   + fails
+   # "But not its summary, which is shown under the title, with no
+      heading.".
+
+:- pred summary_module(Lines) # "@var{Lines} are those of a module with
+   a summary.".
+
+summary_module([
+    ":- module(m, [p/0], [assertions]).",
+    ":- doc(title, \"M\").",
+    ":- doc(summary, \"A summary.\").",
+    ":- doc(module, \"Text.\").",
+    ":- pred p # \"P.\".",
+    "p."]).
+
+:- test manual_page_has(Page, Str)
+   : (Page = 'main.html',
+      Str = "<em>ON THIS PAGE</em><ul><li><a href=\"#One\">One</a></li></ul>")
+   + not_fails
+   # "A cover that lists other pages too gives its own sections a title.".
+
+:- pred manual_page_has(Page, Str) # "The page @var{Page} of the HTML
+   of a manual of two pages, a @tt{.md} cover with a section and a
+   module, contains @var{Str}.".
+
+manual_page_has(Page, Str) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(manual_in(Dir, Page, HTML), Port),
+    rmtempdir(Dir),
+    port_call(Port),
+    append(_, Rest, HTML),
+    append(Str, _, Rest),
+    !.
+
+manual_in(Dir, Page, HTML) :-
+    atom_codes(Dir, DirCs),
+    append("filepath := '", DirCs, Filepath0),
+    append(Filepath0, "'.", Filepath),
+    write_lines(Dir, 'SETTINGS.pl',
+                [":- module(_, [], [doccfg]).",
+                 "output_name := 'man'.",
+                 Filepath,
+                 "doc_structure := 'main'-['comp']."]),
+    write_lines(Dir, 'main.md', ["\\title T", "", "# One", "", "a."]),
+    write_lines(Dir, 'comp.pl',
+                [":- module(comp, [p/0], [assertions]).",
+                 ":- doc(title, \"Comp\").",
+                 ":- pred p # \"P.\".",
+                 "p."]),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    process_call(Lpdoc, ['-t', 'html', 'SETTINGS.pl'],
+                 [cwd(Dir), stdout(null), stderr(null), status(0)]),
+    path_concat(Dir, 'man.html', OutPath),
+    path_concat(OutPath, Page, HTMLFile),
+    file_to_string(HTMLFile, HTML).
+
+write_lines(Dir, Name, Lines) :-
+    lines_text(Lines, Text),
+    path_concat(Dir, Name, File),
+    string_to_file(Text, File).
+
+% ---------------------------------------------------------------------------
+
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".
 
@@ -231,8 +327,18 @@ html_has(Lines, Str) :-
 
 % (the same, giving lpdoc the options Opts, e.g., ['--mathjax_font=newcm'])
 html_has_opts(Opts, Lines, Str) :-
+    html_has_(Opts, 'doc.md', 'doc.html', Lines, Str).
+
+:- pred html_page_has(Src, Page, Lines, Str) # "The page @var{Page} of
+   the HTML that @tt{lpdoc} generates for the file @var{Src} with the
+   lines @var{Lines} contains @var{Str}.".
+
+html_page_has(Src, Page, Lines, Str) :-
+    html_has_([], Src, Page, Lines, Str).
+
+html_has_(Opts, Src, Page, Lines, Str) :-
     mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
-    once_port_reify(html_in(Dir, Opts, Lines, HTML), Port),
+    once_port_reify(html_in(Dir, Opts, Src, Page, Lines, HTML), Port),
     rmtempdir(Dir),
     port_call(Port),
     append(_, Rest, HTML),
@@ -240,16 +346,19 @@ html_has_opts(Opts, Lines, Str) :-
     !.
 
 % (with an image, logo.png, beside the document)
-html_in(Dir, Opts, Lines, HTML) :-
+html_in(Dir, Opts, Src, Page, Lines, HTML) :-
     lines_text(Lines, Text),
-    path_concat(Dir, 'doc.md', File),
+    path_concat(Dir, Src, File),
     string_to_file(Text, File),
     bundle_path(lpdoc, 'src/lpdoc-logo-128.png', Logo),
     path_concat(Dir, 'logo.png', LogoCopy),
     copy_file(Logo, LogoCopy),
     bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
-    append(Opts, ['-t', 'html', 'doc.md'], Args),
+    append(Opts, ['-t', 'html', Src], Args),
     process_call(Lpdoc, Args,
                  [cwd(Dir), stdout(null), stderr(null), status(0)]),
-    path_concat(Dir, 'doc.html/doc.html', HTMLFile),
+    ( atom_concat(Base, '.md', Src) -> true ; atom_concat(Base, '.pl', Src) ),
+    atom_concat(Base, '.html', OutDir),
+    path_concat(Dir, OutDir, OutPath),
+    path_concat(OutPath, Page, HTMLFile),
     file_to_string(HTMLFile, HTML).
