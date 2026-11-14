@@ -318,6 +318,33 @@ write_lines(Dir, Name, Lines) :-
     string_to_file(Text, File).
 
 % ---------------------------------------------------------------------------
+:- doc(section, "The page of the table of contents").
+
+:- test html_page_has(Src, Page, Lines, Str)
+   : (Src = 'doc.md', Page = 'docfulltoc.html',
+      Lines = ["\\title T", "", "# One", "", "a.", "", "## Two", "", "b.", "",
+               "# Three", "", "c."],
+      Str = "<h1>Table of Contents</h1><ul><li><a href=\"doc.html#One\">One</a></li><ul><li><a href=\"doc.html#Two\">Two</a></li></ul><li><a href=\"doc.html#Three\">Three</a></li></ul>")
+   + not_fails
+   # "In a document of one page, it lists the sections of that page (it
+      was empty).".
+
+:- test html_page_has(Src, Page, Lines, Str)
+   : (Src = 'm.pl', Page = 'mfulltoc.html', summary_module(Lines), Str = "#Summary")
+   + fails
+   # "But not the summary of a module, which has no heading.".
+
+:- test manual_page_has(Page, Str)
+   : (Page = 'mainfulltoc.html', Str = "<ul><li><a href=\"comp.html\">Comp</a></li></ul>")
+   + not_fails
+   # "That of a manual lists its pages ...".
+
+:- test manual_page_has(Page, Str)
+   : (Page = 'mainfulltoc.html', Str = "#One")
+   + fails
+   # "... and not the sections of the cover.".
+
+% ---------------------------------------------------------------------------
 :- doc(section, "The navigation bar").
 
 :- test html_has(Lines, Str)

@@ -173,6 +173,9 @@
    nor in print.
  - html: the buttons of the navigation bar have tooltips, and those of
    the arrows name the page they lead to (e.g., "Next: References").
+ - html: the page of the table of contents of a document of one page,
+   such as a `.md` file, lists the sections of that page. It was empty,
+   since it lists only the pages of a manual.
  - html: while a page with runnable code loads the playground, a faint
    box at the bottom left says "Loading page components …" if it takes
    a while (the playground then goes on to say what else it loads),

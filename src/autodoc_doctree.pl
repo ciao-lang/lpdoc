@@ -2249,6 +2249,7 @@ toc_kind := subparts      % First level of TOC subtree
       | sidebar       % Sidebar navigation
       | single(_)     % Special, single section (e.g. toc, copyright, etc.)
       | full          % Global (all except local contents)
+      | onepage       % The sections of the only page of a document
       | navmenu(_)    % Navigation menu (for web pages)
       | global        % Global (all except local contents, hide children)
       | local         % Local contents (current page)
@@ -2324,6 +2325,13 @@ fmt_toc(global_and_indices, DocSt, R) :- !,
         R = [infoenv("menu", R0)]
     ; R = []
     ).
+fmt_toc(full, DocSt, R) :- !,
+    R0 = ~fmt_toc_tree(full, DocSt),
+    ( doctree_is_empty(R0) -> % (no other pages)
+        R1 = ~fmt_toc_tree(onepage, DocSt)
+    ; R1 = R0
+    ),
+    R = ~fmt_toc_env(R1, DocSt, full).
 fmt_toc(TOCKind, DocSt, R) :-
     R0 = ~fmt_toc_tree(TOCKind, DocSt),
     R = ~fmt_toc_env(R0, DocSt, TOCKind).
@@ -2653,6 +2661,13 @@ toc_source(full, full_toc_tree).
 toc_link_filter(full, Props, Link, yes) :-
     \+ doclink_is_local(Link),
     \+ section_prop(is_special(_), Props).
+
+% The sections of the cover, for the full TOC of a document of one page
+toc_title(onepage, _, []).
+toc_source(onepage, full_toc_tree).
+toc_link_filter(onepage, Props, _Link, yes) :-
+    \+ section_prop(is_special(_), Props),
+    \+ section_prop(summary_section, Props).
 
 % TOC for global links (to other pages)
 % TODO: use different names depending on filetype
