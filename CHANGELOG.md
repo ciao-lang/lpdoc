@@ -171,6 +171,8 @@
    out, and comes back with the pointer near the top of the window,
    with the keyboard, or scrolling up (on phones). Not in slide mode,
    nor in print.
+ - html: the buttons of the navigation bar have tooltips, and those of
+   the arrows name the page they lead to (e.g., "Next: References").
  - html: while a page with runnable code loads the playground, a faint
    box at the bottom left says "Loading page components …" if it takes
    a while (the playground then goes on to say what else it loads),

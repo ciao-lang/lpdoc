@@ -1087,6 +1087,7 @@ class SlideShow {
 
     let li = document.createElement('a');
     li.href = '';
+    li.title = 'View as slides';
     li.innerHTML = ""; li.appendChild(slide_svg.cloneNode(true));
     li.onclick = () => {
       this.set_slide_mode(true);

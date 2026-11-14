@@ -410,6 +410,9 @@ icmd_type(backend_printindex(t)).
 icmd_type(show_toc(t)). % show the table of contents (or part of it)
 icmd_type(show_biblio).
 icmd_type(simple_link(t,t,t,s)).
+% A link with a tooltip, for the buttons of the navigation bar (html):
+% style, link, tooltip, text
+icmd_type(tip_link(t,t,s,s)).
 icmd_type(menu_link(t,s)). % (for texinfo)
 icmd_type(ref_link(t,s)).
 % A reference resolved in *another* manual: manual's name, the link
@@ -2448,7 +2451,8 @@ search_link(R) :-
 
 fmt_sectnav(DocSt) := R :-
     % TOC and navigation arrows
-    Rt = simple_link(default, no_label, ~fulltoc_link, string_esc("TOC")),
+    Rt = tip_link(default, ~fulltoc_link, string_esc("Table of contents"),
+                  string_esc("TOC")),
     UpPrevNextR = ~fmt_navlinks(DocSt),
     % Children items
     RnItems = ~fmt_toc_tree(global, DocSt), % TODO: rename 'global' by children?
@@ -2516,27 +2520,54 @@ fmt_navlinks(DocSt) := UpPrevNextR :-
     %
     % Magnifying glass (for search)
     MagUnicode = raw("&#x1F50D;"), % TODO: replace by a proper search input box?
-    navlink(~search_link, MagUnicode, SearchR),
+    navlink(~search_link, string_esc("Search"), MagUnicode, SearchR),
     % Arrows (it looks nicer in most devices)
     LeftUnicode = raw("&#x2190;"),
     RightUnicode = raw("&#x2192;"),
     ( Up = no_link ->
         UpUnicode = raw("&#x2302;"), % home unicode
-        Up2 = link_to(url('/'), no_label) % Link to dir % TODO: make it optional?
+        Up2 = link_to(url('/'), no_label), % Link to dir % TODO: make it optional?
+        UpTip = string_esc("Home")
     ; UpUnicode = raw("&#x2191;"),
-      Up2 = Up
+      Up2 = Up,
+      UpTip = ~nav_tip("Up", Up, DocSt)
     ),
-    navlink(Up2, UpUnicode, UpR),
-    navlink(Prev, LeftUnicode, PrevR),
-    navlink(Next, RightUnicode, NextR),
+    navlink(Up2, UpTip, UpUnicode, UpR),
+    navlink(Prev, ~nav_tip("Previous", Prev, DocSt), LeftUnicode, PrevR),
+    navlink(Next, ~nav_tip("Next", Next, DocSt), RightUnicode, NextR),
     UpPrevNextR = [UpR, PrevR, NextR, SearchR].
 
-navlink(Link, Text, R) :-
-    Style = ~navlink_style(Link),
-    R = simple_link(Style, no_label, Link, Text).
+:- pred navlink(+(doclink, Link), +(doctree, Tip), +(doctree, Text), -(doctree, R))
+   # "@var{R} is the button of the navigation bar that leads to
+      @var{Link}, shows @var{Text}, and has the tooltip @var{Tip}
+      (disabled, with no tooltip, if @var{Link} is @tt{no_link}).".
 
-navlink_style(no_link) := Style :- !, Style = 'lpdoc-navbutton-disabled'. % deactivated link
-navlink_style(_) := 'lpdoc-navbutton'.
+navlink(no_link, _Tip, Text, R) :- !,
+    R = simple_link('lpdoc-navbutton-disabled', no_label, no_link, Text).
+navlink(Link, Tip, Text, R) :-
+    R = tip_link('lpdoc-navbutton', Link, Tip, Text).
+
+:- pred nav_tip(+(string, What), +(doclink, Link), +(docstate, DocSt), -(doctree, Tip))
+   # "@var{Tip} is the tooltip of the button @var{What} of the
+      navigation bar, which leads to @var{Link}: e.g., @tt{Next: } and
+      the title of that page.".
+
+nav_tip(What, Link, DocSt) := Tip :-
+    ( docst_mvar_get(DocSt, full_toc_tree, Tree),
+      toc_link_title(Tree, Link, Title) ->
+        Tip = [string_esc(What), string_esc(": "), Title]
+    ; Tip = string_esc(What)
+    ).
+
+:- pred toc_link_title(+(list, Tree), +(doclink, Link), -(doctree, Title))
+   # "@var{Title} is the title of the node of the table of contents
+      @var{Tree} that leads to @var{Link}.".
+
+toc_link_title([toc_node(L, T, _, Subs)|Ns], Link, Title) :-
+    ( L == Link -> Title = T
+    ; toc_link_title(Subs, Link, Title) -> true
+    ; toc_link_title(Ns, Link, Title)
+    ).
 
 % ---------------------------------------------------------------------------
 % Format the node tree as a navigation menu (for web pages, only HTML)

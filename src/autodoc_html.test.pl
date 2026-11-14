@@ -318,6 +318,27 @@ write_lines(Dir, Name, Lines) :-
     string_to_file(Text, File).
 
 % ---------------------------------------------------------------------------
+:- doc(section, "The navigation bar").
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "", "Text."],
+      Str = "<a title=\"Search\" class=\"lpdoc-navbutton\" href=\"docsearch.html\">")
+   + not_fails
+   # "The buttons of the navigation bar have tooltips.".
+
+:- test manual_page_has(Page, Str)
+   : (Page = 'comp.html',
+      Str = "<a title=\"Up: T\" class=\"lpdoc-navbutton\" href=\"main.html\">&#x2191;</a>")
+   + not_fails
+   # "Those of the arrows name the page they lead to.".
+
+:- test html_page_has(Src, Page, Lines, Str)
+   : (Src = 'doc.md', Page = 'docfulltoc.html',
+      Lines = ["\\title A @br \\tt{B}", "", "Text."], Str = "title=\"Up: A B\"")
+   + not_fails
+   # "As text on one line, with single blanks.".
+
+% ---------------------------------------------------------------------------
 
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for
    a @tt{.md} document with the lines @var{Lines} contains @var{Str}.".

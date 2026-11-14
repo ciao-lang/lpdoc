@@ -445,6 +445,10 @@ rw_command(assrtprops(DPR, CPR, APR, NGPR), _DocSt, R) :- !,
 %
 rw_command(simple_link(Style, Label, Link, Title), DocSt, R) :- !,
     fmt_link(Style, Label, Link, DocSt, Title, R).
+rw_command(tip_link(Style, Link, Tip, Text), DocSt, R) :- !,
+    fmt_link(Style, no_label, Link, DocSt, Text, R0),
+    R0 = htmlenv(Tag, Props, Body),
+    R = htmlenv(Tag, [title = ~tooltip_text(Tip, DocSt)|Props], Body).
 rw_command(X, _DocSt, R) :- unrendered_cmd(X, html), !,
     R = [].
 rw_command(X, DocSt, _R) :- !,
@@ -511,6 +515,49 @@ fmt_link(Style, IdLabel, Link, DocSt, Text, R) :-
       Props1 = [href=HRef],
       R = htmlenv(a, Props, Text)
     ).
+
+:- pred tooltip_text(Tip, DocSt, S) :: doctree * docstate * string
+   # "@var{S} is the text of @var{Tip} for a @tt{title} attribute:
+      escaped, and on one line with single blanks (e.g., the @@br of a
+      title).".
+
+tooltip_text(Tip, DocSt) := S :-
+    doctree_to_rawtext(Tip, DocSt, S0),
+    single_blanks(S0, S).
+
+:- pred single_blanks(S0, S) :: string * string
+   # "@var{S} is @var{S0} with each run of blanks made a single space,
+      and none at the start or the end.".
+
+single_blanks(S0, S) :-
+    skip_blanks(S0, S1),
+    single_blanks_(S1, S).
+
+:- pred single_blanks_(S0, S) :: string * string
+   # "@var{S} is @var{S0}, which starts with no blank, with each run of
+      blanks made a single space, and none at the end.".
+
+single_blanks_([], []).
+single_blanks_([C|Cs], S) :-
+    ( blank_code(C) ->
+        skip_blanks(Cs, Cs1),
+        ( Cs1 = [] -> S = [] ; S = [0' |S1], single_blanks_(Cs1, S1) )
+    ; S = [C|S1],
+      single_blanks_(Cs, S1)
+    ).
+
+:- pred skip_blanks(S0, S) :: string * string
+   # "@var{S} is @var{S0} without the blanks it starts with.".
+
+skip_blanks([C|Cs], S) :- blank_code(C), !, skip_blanks(Cs, S).
+skip_blanks(S, S).
+
+:- prop blank_code(C) :: int # "@var{C} is a blank: a space, a newline,
+   or a tab.".
+
+blank_code(0' ).
+blank_code(0'\n).
+blank_code(0'\t).
 
 sep_nl([],     []).
 sep_nl([R|Rs], [R2|Rs2]) :-

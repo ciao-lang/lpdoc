@@ -549,6 +549,7 @@ rw_command(if(Cond, X), _DocSt, R) :- !,
 rw_command(end_document, _DocSt, R) :- !,
     R = infocmd("bye").
 rw_command(simple_link(_,_,_,_), _, nop) :- !.
+rw_command(tip_link(_,_,_,_), _, nop) :- !.
 rw_command(menu_link(Link,_), _, R) :- !,
     Link = link_to(_, Label),
     get_nodename(Label, Label2),
