@@ -367,6 +367,7 @@ if (sidebar_get_hidden()) {
         nav_el.prepend(dummy.firstChild);
         /* The toggle button goes first, and is shown at any width */
         nav_el.prepend(trigger);
+        setup_pinned_nav(nav_el, toggle_el);
         toggle_sidebar = setup_sidebar(trigger, toggle_el, nav_el);
       }
     } else {
@@ -449,6 +450,49 @@ if (sidebar_get_hidden()) {
       }
       update_button();
     };
+  }
+
+  /* The navigation bar stays at the top of the window, and fades out
+     when the page is not near its top, unless it is in use: the pointer
+     near the top of the window or over it, one of its buttons with the
+     keyboard focus, the sidebar open below it (narrow screens), or the
+     page being scrolled up (the way back on phones); it stays a moment
+     after that. Not in slide mode, nor in print (see lpdoc-nav-pinned
+     in lpdoc.css). */
+  function setup_pinned_nav(nav_el, sidebar_el) {
+    const near_top = 100; /* (px) of the page where it is always shown */
+    const linger = 1500; /* (ms) it stays after it was last in use */
+    let used_until = 0;
+    let last_y = window.scrollY;
+    let timer;
+    nav_el.classList.add('lpdoc-nav-pinned');
+    function update() {
+      const y = window.scrollY;
+      const away = y > near_top && performance.now() >= used_until &&
+                   !nav_el.matches(':hover') && nav_el.querySelector(':focus-visible') === null &&
+                   !sidebar_el.classList.contains('sidebar-toggled');
+      nav_el.classList.toggle('lpdoc-nav-away', away);
+      nav_el.classList.toggle('lpdoc-nav-stuck', y > 0);
+    }
+    function used() {
+      used_until = performance.now() + linger;
+      update();
+      clearTimeout(timer);
+      timer = setTimeout(update, linger + 50);
+    }
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      if (y < last_y) used();
+      else update();
+      last_y = y;
+    }, { passive: true });
+    document.addEventListener('pointermove', (e) => {
+      if (e.clientY < nav_el.offsetHeight + 20) used();
+    }, { passive: true });
+    nav_el.addEventListener('pointerleave', used);
+    nav_el.addEventListener('focusin', update);
+    nav_el.addEventListener('focusout', used);
+    update();
   }
 
   /* Call f once the transition that el has just started is over */

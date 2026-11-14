@@ -165,6 +165,12 @@
    whole width (runnable cells too). The choice is kept across pages
    and visits. On narrow screens the sidebar is still closed on each
    page, and now opens below the button, over the text.
+ - html: the navigation bar (the menu button, the theme, slides, and
+   the buttons to move through the manual) stays at the top of the
+   window as the page scrolls. Away from the top of the page it fades
+   out, and comes back with the pointer near the top of the window,
+   with the keyboard, or scrolling up (on phones). Not in slide mode,
+   nor in print.
  - html: while a page with runnable code loads the playground, a faint
    box at the bottom left says "Loading page components …" if it takes
    a while (the playground then goes on to say what else it loads),

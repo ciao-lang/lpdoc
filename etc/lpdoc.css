@@ -499,6 +499,36 @@ div.lpdoc-nav .header-icon-img {
   margin-right: 10px;
 }
 
+/* The navigation bar of a page stays at the top of the window, over the
+   text and its cells, and fades out when not in use (see
+   setup_pinned_nav in lpdoc.js) */
+div.lpdoc-nav.lpdoc-nav-pinned {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    transition: opacity 0.3s;
+}
+div.lpdoc-nav.lpdoc-nav-stuck {
+    box-shadow: 0 1px 0 var(--border);
+}
+div.lpdoc-nav.lpdoc-nav-away {
+    opacity: 0;
+    pointer-events: none;
+}
+.lpdoc-slide-mode div.lpdoc-nav.lpdoc-nav-pinned {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+    box-shadow: none;
+}
+@media print {
+    div.lpdoc-nav.lpdoc-nav-pinned {
+        position: static;
+        opacity: 1;
+        box-shadow: none;
+    }
+}
+
 div.lpdoc-main {
     color: var(--fg);
     background-color: var(--bg);
