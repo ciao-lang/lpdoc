@@ -147,6 +147,9 @@
  - Manual documents all these recent improvements, as well as the exit
    status and how to write runnable code blocks in lpdoc markup
    (`@@codeblock`, `@@includecode`).
+ - Manual: mini playgrounds (`%! \\begin@{miniplayground@}`), which it
+   left out, are documented, with the words that add the debug button
+   and the menu of examples (`ciao @{runnable debug@}`).
  - Printed slides keep their colors, also when printed from the
    presentation mode of the playground.
  - html: the sidebar of the cover lists its sections, as that of the

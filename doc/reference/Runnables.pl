@@ -181,7 +181,8 @@ partition([X|L],Y,L1,[X|L2]) :-
 ?- qsort([1,5,4,2,3],X).
 ```
 
-  There is essentially one toplevel per page; all programs in a given
+  There is essentially one toplevel per page (only mini playgrounds,
+  described below, have their own); all programs in a given
   @apl{ALD} page are loaded into this toplevel and all queries in the
   page are executed in that toplevel, against all the code (possibly
   separate modules) that has been loaded into the toplevel at that
@@ -231,6 +232,57 @@ Solution
 %! \\end{solution}
 ```
 ~~~
+
+@item @bf{Mini playgrounds}: The @tt{%! \\\\begin\\{miniplayground\\}}
+  and @tt{%! \\\\end\\{miniplayground\\}} directives make the cell a
+  small playground: an editor and a toplevel side by side, where the
+  code is loaded again as it is edited and queries are typed in the
+  toplevel. Unlike the other cells, each mini playground has a
+  toplevel of its own: the queries of the page do not see its code,
+  its queries do not see the code of the page, and debugging it or
+  aborting one of its queries does not affect the other cells. As
+  with focus, the code before and after the directives is loaded but
+  not shown.
+
+  A toplevel takes memory and time to start, so a mini playground
+  starts its toplevel when the page loads only if it is in view, and
+  otherwise when it is first used. At most three run at once in a
+  page: when another one starts, the toplevel of the one used least
+  recently is stopped (unless it is running a query, showing
+  solutions, or debugging), and it starts again when that one is
+  used.
+
+  Two words after @tt{runnable} add buttons of the playground above
+  the editor. @tt{debug} adds the debug button, which turns source
+  debugging of the code on and off: the goal being run is then marked
+  in the editor, and the toplevel has buttons to creep, leap, skip,
+  retry or fail. @tt{examples} adds the menu of examples, which
+  replace the code. For example:
+~~~
+```ciao {runnable debug}
+:- module(_, [len/2], []).
+%! \\begin{miniplayground}
+len([], 0).
+len([_|Xs], N) :-
+    len(Xs, N0),
+    N is N0+1.
+%! \\end{miniplayground}
+```
+~~~
+
+  Which produces the cell below. Press the debug button and type a
+  query such as `len([a,b], N).` in the toplevel to follow it step by
+  step:
+
+```ciao {runnable debug}
+:- module(_, [len/2], []).
+%! \\begin{miniplayground}
+len([], 0).
+len([_|Xs], N) :-
+    len(Xs, N0),
+    N is N0+1.
+%! \\end{miniplayground}
+```
 
 @end{itemize}
 
@@ -306,11 +358,6 @@ is loaded anymore: the marks of the code cells are reset, and what the
 page loads and runs by itself (@tt{autoload} and @tt{autorun}) is
 done again, except the aborted cell, until it is edited or run to the
 end (so that it cannot abort the page in a loop).
-
-@comment{@item (experimental) @bf{miniplayground}: A miniplayground can be
-  displayed, offering a simplified version of the playground. It
-  retains the structure of the playground but includes only the
-  debugger feature, omitting other functionalities.}
 
 @section{Other Dynamic Blocks}
 
