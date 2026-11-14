@@ -750,6 +750,73 @@ function res_URL(url) {
   return urlPREFIX+url+urlVERS;
 }
 
+/* While the code of the playground loads, a faint box at the bottom left
+   of the page says that it loads its components, if it takes a while.
+   The playground takes the box over as it starts,
+   to say what else it loads (see PageStatus in ciao_playground.js). */
+
+/* The style of the box: a copy of page_status_css in ciao_playground.js
+   (keep them alike), which brings its own, as this file may be older */
+var lpdoc_page_status_css = `
+.pg-page-status {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 900;
+  max-width: 60%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 12px;
+  font-family: -apple-system,Helvetica,Arial,sans-serif;
+  line-height: normal;
+}
+.pg-page-status-msg {
+  padding: 2px 8px;
+  color: var(--fgdim, #888);
+  background: var(--button-bg, #efefef);
+  border: 1px solid var(--button-border, lightgray);
+  border-width: 1px 1px 0 0;
+  border-top-right-radius: 4px;
+  opacity: 0.9;
+  animation: pg-page-status-in 0.5s ease-in;
+}
+@keyframes pg-page-status-in {
+  from { opacity: 0; }
+}
+.pg-page-status-error { /* (until clicked) */
+  color: var(--fg, #000);
+  background: var(--alert-bg, #fffafa);
+  border: 1px solid var(--alert-border, #f9ebed);
+  border-left: 3px solid var(--alert-accent, #ff8282);
+  margin-bottom: 2px;
+  opacity: 1;
+  cursor: pointer;
+}
+`;
+
+var lpdoc_page_status_el = null; /* the box, once made */
+
+/* Say `text` in the box (as an error, until clicked, if `is_error`) */
+function lpdoc_page_status(text, is_error = false) {
+  if (lpdoc_page_status_el === null) {
+    if (document.querySelector('.pg-page-status') !== null) return; /* (the playground has its own) */
+    const style = elem_cn('style', '');
+    style.textContent = lpdoc_page_status_css;
+    document.head.appendChild(style);
+    lpdoc_page_status_el = elem_cn('div', 'pg-page-status');
+    lpdoc_page_status_el.appendChild(elem_cn('div', 'pg-page-status-msg'));
+    document.body.appendChild(lpdoc_page_status_el);
+  }
+  const line = lpdoc_page_status_el.firstChild;
+  line.textContent = text;
+  if (is_error) {
+    line.classList.add('pg-page-status-error');
+    line.title = 'Click to close';
+    line.addEventListener('click', () => { lpdoc_page_status_el.remove(); });
+  }
+}
+
 function load_playground() {
   (async() => {
     const pg = '/playground/js/ciao_playground.js';
@@ -766,14 +833,23 @@ function load_playground() {
     }
     // ciao-lang site
     prefixes.push('https://ciao-lang.org'); // TODO: missing version // TODO: add some CDN
+    const timer = setTimeout(() => { lpdoc_page_status('Loading page components …'); }, 500);
+    let loaded = false;
     for (const p of prefixes) {
       urlPREFIX = p;
       try {
         await tryImportScript(res_URL(pg));
         console.log(`{loaded playground from '${res_URL(pg)}'}`);
+        loaded = true;
         break;
       } catch(e) {
       }
+    }
+    clearTimeout(timer);
+    if (!loaded) {
+      lpdoc_page_status('Could not load the playground: the code of this page cannot be run', true);
+    } else if (globalThis.page_status === undefined && lpdoc_page_status_el !== null) {
+      lpdoc_page_status_el.remove(); /* (an older playground, which does not take the box over) */
     }
   })();
 }

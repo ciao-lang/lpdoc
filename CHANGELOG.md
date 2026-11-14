@@ -165,6 +165,10 @@
    whole width (runnable cells too). The choice is kept across pages
    and visits. On narrow screens the sidebar is still closed on each
    page, and now opens below the button, over the text.
+ - html: while a page with runnable code loads the playground, a faint
+   box at the bottom left says "Loading page components …" if it takes
+   a while (the playground then goes on to say what else it loads),
+   and it says so if the playground cannot be loaded.
 
 ### Changed
 
