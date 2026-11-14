@@ -797,6 +797,10 @@ var lpdoc_page_status_css = `
 
 var lpdoc_page_status_el = null; /* the box, once made */
 
+/* What a load shown for a while adds: a copy of page_status_slow_note
+   in ciao_playground.js (keep them alike) */
+var lpdoc_page_status_slow_note = ' (this can take a while on slow connections)';
+
 /* Say `text` in the box (as an error, until clicked, if `is_error`) */
 function lpdoc_page_status(text, is_error = false) {
   if (lpdoc_page_status_el === null) {
@@ -805,7 +809,9 @@ function lpdoc_page_status(text, is_error = false) {
     style.textContent = lpdoc_page_status_css;
     document.head.appendChild(style);
     lpdoc_page_status_el = elem_cn('div', 'pg-page-status');
-    lpdoc_page_status_el.appendChild(elem_cn('div', 'pg-page-status-msg'));
+    const line = elem_cn('div', 'pg-page-status-msg');
+    line.dataset.since = performance.now(); /* (for the playground, which takes the box over) */
+    lpdoc_page_status_el.appendChild(line);
     document.body.appendChild(lpdoc_page_status_el);
   }
   const line = lpdoc_page_status_el.firstChild;
@@ -833,7 +839,12 @@ function load_playground() {
     }
     // ciao-lang site
     prefixes.push('https://ciao-lang.org'); // TODO: missing version // TODO: add some CDN
-    const timer = setTimeout(() => { lpdoc_page_status('Loading page components …'); }, 500);
+    const msg = 'Loading page components …';
+    let slow;
+    const timer = setTimeout(() => {
+      lpdoc_page_status(msg);
+      slow = setTimeout(() => { lpdoc_page_status(msg + lpdoc_page_status_slow_note); }, 5000);
+    }, 500);
     let loaded = false;
     for (const p of prefixes) {
       urlPREFIX = p;
@@ -846,6 +857,7 @@ function load_playground() {
       }
     }
     clearTimeout(timer);
+    clearTimeout(slow);
     if (!loaded) {
       lpdoc_page_status('Could not load the playground: the code of this page cannot be run', true);
     } else if (globalThis.page_status === undefined && lpdoc_page_status_el !== null) {

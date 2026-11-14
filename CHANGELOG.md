@@ -168,7 +168,8 @@
  - html: while a page with runnable code loads the playground, a faint
    box at the bottom left says "Loading page components …" if it takes
    a while (the playground then goes on to say what else it loads),
-   and it says so if the playground cannot be loaded.
+   and it says so if the playground cannot be loaded. After 5 s it
+   adds that this can take a while on slow connections.
 
 ### Changed
 
