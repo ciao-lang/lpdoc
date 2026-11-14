@@ -495,6 +495,98 @@ if (sidebar_get_hidden()) {
     update();
   }
 
+  /* In a document of one page, the arrows of the navigation bar (that
+     lpdoc marks with lpdoc-nav-sections) move through the sections of
+     the page, those at the top level of its list in the sidebar: to
+     the start of the next one, or of the previous one (of the page,
+     before the first one). The section being read is the last one that
+     starts above the bottom of the bar, or, at the end of the page,
+     the last one that can be seen; there is then no next one. */
+  function setup_section_arrows() {
+    const marked = document.querySelectorAll('.lpdoc-nav .lpdoc-nav-sections');
+    if (marked.length !== 2) return;
+    const nav_el = marked[0].closest('.lpdoc-nav');
+    const sects = [];
+    const list_el = document.querySelector('#sidebar ul.lpdoc-itemize-localtoc');
+    if (list_el !== null) {
+      for (const li of list_el.children) {
+        const a = li.tagName === 'LI' ? li.querySelector(':scope > a') : null;
+        const el = a === null ? null : link_target(a);
+        if (el !== null) sects.push({ el: el, href: a.getAttribute('href'), title: one_line(a.textContent) });
+      }
+    }
+    const h1 = document.querySelector('.lpdoc-cover-h1');
+    const start = { el: null, href: '#',
+                    title: h1 === null ? 'Top of the page' : one_line(h1.innerText || h1.textContent) };
+    function one_line(s) { return s.replace(/\s+/g, ' ').trim(); }
+    function offset() { return nav_el.offsetHeight + 4; }
+    function arrow(old, what) {
+      const on = document.createElement('a');
+      on.className = 'lpdoc-navbutton';
+      on.innerHTML = old.innerHTML;
+      const off = document.createElement('span');
+      off.className = 'lpdoc-navbutton-disabled';
+      off.innerHTML = old.innerHTML;
+      old.replaceWith(off);
+      let shown = off;
+      let target = null;
+      on.addEventListener('click', (e) => {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        update();
+        if (target !== null) go(target);
+      });
+      return (t) => {
+        target = t;
+        const el = t === null ? off : on;
+        if (t !== null) {
+          on.href = t.href;
+          on.title = what + ': ' + t.title;
+        }
+        if (el !== shown) { shown.replaceWith(el); shown = el; }
+      };
+    }
+    const set_prev = arrow(marked[0], 'Previous');
+    const set_next = arrow(marked[1], 'Next');
+    function at_end() {
+      return window.innerHeight + window.scrollY >=
+             document.documentElement.scrollHeight - 2;
+    }
+    function current() {
+      const y = at_end() ? window.innerHeight : offset() + 2;
+      let c = -1;
+      for (let i = 0; i < sects.length; i++) {
+        const r = sects[i].el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue; /* (not shown) */
+        if (r.top > y) break;
+        c = i;
+      }
+      return c;
+    }
+    function update() {
+      const c = current();
+      set_prev(c < 0 ? null : c === 0 ? start : sects[c - 1]);
+      set_next(at_end() || c + 1 >= sects.length ? null : sects[c + 1]);
+    }
+    function go(t) {
+      const y = t.el === null ? 0 :
+                t.el.getBoundingClientRect().top + window.scrollY - offset();
+      history.pushState(null, '', t.el === null ? location.pathname + location.search : t.href);
+      window.scrollTo(0, Math.max(0, y));
+      update();
+    }
+    let pending = false;
+    function track() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; update(); });
+    }
+    window.addEventListener('scroll', track, { passive: true });
+    window.addEventListener('resize', track);
+    nav_el.addEventListener('pointerenter', update);
+    update();
+  }
+
   /* Call f once the transition that el has just started is over */
   function after_transition(el, f) {
     let done = false;
@@ -651,6 +743,7 @@ if (sidebar_get_hidden()) {
   window.addEventListener('DOMContentLoaded', function(){
     setup_nav();
     setup_localtoc();
+    setup_section_arrows();
   });
 })();
 

@@ -365,6 +365,26 @@ write_lines(Dir, Name, Lines) :-
    + not_fails
    # "As text on one line, with single blanks.".
 
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "", "# One", "", "a.", "", "# Two", "", "b."],
+      Str = "<span class=\"lpdoc-navbutton-disabled lpdoc-nav-sections\">&#x2190;</span><a title=\"Next: One\" class=\"lpdoc-navbutton lpdoc-nav-sections\" href=\"#One\">&#x2192;</a>")
+   + not_fails
+   # "In a document of one page, the arrows of the cover lead to its
+      sections, and are
+      marked for @tt{lpdoc.js}, which moves them as the page scrolls
+      ...".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "", "Text."],
+      Str = "<span class=\"lpdoc-navbutton-disabled lpdoc-nav-sections\">&#x2192;</span>")
+   + not_fails
+   # "... (with no sections, there is no next one) ...".
+
+:- test manual_page_has(Page, Str)
+   : (Page = 'main.html', Str = "lpdoc-nav-sections")
+   + fails
+   # "... but not in a manual, where they lead to its pages.".
+
 % ---------------------------------------------------------------------------
 
 :- pred html_has(Lines, Str) # "The HTML that @tt{lpdoc} generates for

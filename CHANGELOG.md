@@ -176,6 +176,10 @@
  - html: the page of the table of contents of a document of one page,
    such as a `.md` file, lists the sections of that page. It was empty,
    since it lists only the pages of a manual.
+ - html: in a document of one page, the arrows of the navigation bar
+   move through the sections of the page (to the start of the next
+   one, or of the previous one), and their tooltips name them. They led
+   to the page of the table of contents.
  - html: while a page with runnable code loads the playground, a faint
    box at the bottom left says "Loading page components …" if it takes
    a while (the playground then goes on to say what else it loads),

@@ -2520,7 +2520,16 @@ fmt_navlinks(DocSt) := UpPrevNextR :-
         true
     ; throw(error(no_navigation, fmt_nav/3))
     ),
-    Nav = nav(_Path, _Top, Up, Prev, Next),
+    Nav = nav(_Path, _Top, Up, Prev0, Next0),
+    ( one_page_doc(DocSt) ->
+        % (lpdoc.js makes them move through the sections of the page)
+        Prev = no_link,
+        Next = ~first_section_link(DocSt),
+        Arrows = sections
+    ; Prev = Prev0,
+      Next = Next0,
+      Arrows = pages
+    ),
     % % Triangles as arrows (it does not look nice in some devices)
     % UpUnicode = raw("&#x25B2;"),
     % LeftUnicode = raw("&#x25C4;"),
@@ -2528,7 +2537,7 @@ fmt_navlinks(DocSt) := UpPrevNextR :-
     %
     % Magnifying glass (for search)
     MagUnicode = raw("&#x1F50D;"), % TODO: replace by a proper search input box?
-    navlink(~search_link, string_esc("Search"), MagUnicode, SearchR),
+    navlink(~search_link, string_esc("Search"), MagUnicode, pages, SearchR),
     % Arrows (it looks nicer in most devices)
     LeftUnicode = raw("&#x2190;"),
     RightUnicode = raw("&#x2192;"),
@@ -2540,20 +2549,45 @@ fmt_navlinks(DocSt) := UpPrevNextR :-
       Up2 = Up,
       UpTip = ~nav_tip("Up", Up, DocSt)
     ),
-    navlink(Up2, UpTip, UpUnicode, UpR),
-    navlink(Prev, ~nav_tip("Previous", Prev, DocSt), LeftUnicode, PrevR),
-    navlink(Next, ~nav_tip("Next", Next, DocSt), RightUnicode, NextR),
+    navlink(Up2, UpTip, UpUnicode, pages, UpR),
+    navlink(Prev, ~nav_tip("Previous", Prev, DocSt), LeftUnicode, Arrows, PrevR),
+    navlink(Next, ~nav_tip("Next", Next, DocSt), RightUnicode, Arrows, NextR),
     UpPrevNextR = [UpR, PrevR, NextR, SearchR].
 
-:- pred navlink(+(doclink, Link), +(doctree, Tip), +(doctree, Text), -(doctree, R))
+:- pred navlink(+(doclink, Link), +(doctree, Tip), +(doctree, Text), +(atm, Moves), -(doctree, R))
    # "@var{R} is the button of the navigation bar that leads to
       @var{Link}, shows @var{Text}, and has the tooltip @var{Tip}
-      (disabled, with no tooltip, if @var{Link} is @tt{no_link}).".
+      (disabled, with no tooltip, if @var{Link} is @tt{no_link}).
+      @var{Moves} is @tt{sections} for an arrow that @tt{lpdoc.js}
+      moves through the sections of the page, and @tt{pages}
+      otherwise.".
 
-navlink(no_link, _Tip, Text, R) :- !,
-    R = simple_link('lpdoc-navbutton-disabled', no_label, no_link, Text).
-navlink(Link, Tip, Text, R) :-
-    R = tip_link('lpdoc-navbutton', Link, Tip, Text).
+navlink(no_link, _Tip, Text, Moves, R) :- !,
+    R = simple_link(~navlink_style(Moves, off), no_label, no_link, Text).
+navlink(Link, Tip, Text, Moves, R) :-
+    R = tip_link(~navlink_style(Moves, on), Link, Tip, Text).
+
+:- pred navlink_style(+(atm, Moves), +(atm, State), -(atm, Style))
+   # "@var{Style} is the class of a button of the navigation bar that
+      moves through @var{Moves} and is @var{State} (@tt{on} or
+      @tt{off}, disabled).".
+
+navlink_style(pages, on) := 'lpdoc-navbutton'.
+navlink_style(pages, off) := 'lpdoc-navbutton-disabled'.
+navlink_style(sections, on) := 'lpdoc-navbutton lpdoc-nav-sections'.
+navlink_style(sections, off) := 'lpdoc-navbutton-disabled lpdoc-nav-sections'.
+
+:- pred first_section_link(+(docstate, DocSt), -(doclink, Link))
+   # "@var{Link} leads to the first section of the current page, or is
+      @tt{no_link} if it has none.".
+
+first_section_link(DocSt) := Link :-
+    ( get_toc_tree(local, DocSt, Tree),
+      member(toc_node(Link0, _, Props, _), Tree),
+      toc_link_filter(local, Props, Link0, _) ->
+        Link = Link0
+    ; Link = no_link
+    ).
 
 :- pred nav_tip(+(string, What), +(doclink, Link), +(docstate, DocSt), -(doctree, Tip))
    # "@var{Tip} is the tooltip of the button @var{What} of the
