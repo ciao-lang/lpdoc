@@ -1723,6 +1723,12 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
   position: relative;
   padding: 0px;
   /* zoom: ... */ /* calculated dynamically */
+  /* The line height again, on the zoomed element. The one of body is
+     inherited as a fixed length (1.3em of 16px, 20.8px), and Safari
+     does not zoom a length inherited from outside the zoomed element
+     (Chrome and Firefox do): there the type grew with the window and
+     the lines stayed 20.8px apart, one over the other. */
+  line-height: 1.3em;
 }
 
 /* Scrollbar for slideshows (see lpdoc.js for details) */
