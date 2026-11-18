@@ -905,7 +905,7 @@ var lpdoc_page_status_css = `
   flex-direction: column;
   align-items: flex-start;
   font-size: 12px;
-  font-family: -apple-system,Helvetica,Arial,sans-serif;
+  font-family: var(--lpdoc-font-family, Helvetica,Arial,sans-serif);
   line-height: normal;
 }
 .pg-page-status-msg {

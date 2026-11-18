@@ -87,10 +87,23 @@ html {
     scrollbar-color: var(--scrollbar-thumb) var(--bg);
 }
 
+/* --------------------------------------------------------------------------- */
+/* Font */
+
+/* The font of the text, and of what names its font again below (headings,
+   keys, menus, buttons): the same in every browser, so that lines break
+   at the same words in all of them (a system font such as -apple-system
+   is known only to some browsers, and the others show the next font of
+   the list, with other widths). A document that wants another one gives it in its
+   own stylesheet:  html { --lpdoc-font-family: Georgia,serif; }  */
+html {
+    --lpdoc-font-family: Helvetica,Arial,sans-serif;
+}
+
 body, html {
     margin:0;
     padding:0;
-    font-family: -apple-system,Helvetica,Arial,sans-serif;
+    font-family: var(--lpdoc-font-family);
     font-size: 16px;
     line-height: 1.3em;
     color: var(--fg);
@@ -135,7 +148,7 @@ body, html {
 /*    border-top: 1px solid #888;*/
     background-color: #444;
     font-size: 14px;
-    font-family: -apple-system,Helvetica,Arial,sans-serif;
+    font-family: var(--lpdoc-font-family);
     font-weight: normal;
     color: #ffffff;
     text-shadow: 0px 0px 2px #000000;
@@ -571,7 +584,7 @@ div.lpdoc-footer a {
 }
 
 h1, h2, h3, h4, h5, h6 {
-    font-family: -apple-system,Helvetica,Arial,sans-serif;
+    font-family: var(--lpdoc-font-family);
     line-height: 1.3em;
     font-weight: 600;
     color: var(--header);
@@ -1193,7 +1206,7 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
 }
 .comint-echo {
     font-size: 14px;
-    font-family: -apple-system,Helvetica,Arial,sans-serif;
+    font-family: var(--lpdoc-font-family);
     font-weight: bold;
     line-height: normal;
     right: 5px;
@@ -1293,7 +1306,7 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
 
 /* dropdown buttons */
 .dropdown-btn {
-  font-family: -apple-system,Helvetica,Arial,sans-serif;
+  font-family: var(--lpdoc-font-family);
   font-size: 17px;
   font-weight: 500;
   color: var(--sidebar-link);
@@ -1325,7 +1338,7 @@ span.sh-quoted-exec a { color: #ff00ff; font-weight: 500; text-decoration: under
 }
 
 div.dropdown-content a {
-  font-family: -apple-system,Helvetica,Arial,sans-serif;
+  font-family: var(--lpdoc-font-family);
   font-size: 15px;
   color: var(--fg);
   padding: 5px 10px;
@@ -1373,7 +1386,7 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
 /* Top left menu */
 .main-menu {
   flex: 0 1 auto;
-  font-family: -apple-system,Helvetica,Arial,sans-serif;
+  font-family: var(--lpdoc-font-family);
   font-size: 15px;
   width: 100%;
   padding-left: 0px;
@@ -1414,7 +1427,7 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
 }
 
 .menu-button {
-  font-family: -apple-system,Helvetica,Arial,sans-serif;
+  font-family: var(--lpdoc-font-family);
   font-size: 15px;
   color: var(--button-color);
   border: 1px solid var(--button-border);
@@ -1485,7 +1498,7 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
 */
 
 .comint-button {
-  font-family: -apple-system,Helvetica,Arial,sans-serif;
+  font-family: var(--lpdoc-font-family);
   font-size: 14px;
   color: var(--button-color);
   border: 1px solid var(--button-border);
