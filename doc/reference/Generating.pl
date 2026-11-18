@@ -195,6 +195,16 @@ then used by some of the tools that complete names or show help, such
 as the @apl{playground} (others like, e.g., Emacs use the info
 indices). 
 
+The theme button of the navigation bar of an @tt{html} page chooses a
+light or a dark theme, or that of the system (the default), and the
+choice is kept for the next pages and visits. A link can also give the
+theme of the page it opens, adding @tt{?theme=light}, @tt{dark} or
+@tt{system} to its address (before any @tt{#}), as in
+@tt{file.html?theme=dark}: it is then used for that page and the next
+ones opened in the same tab of the browser, until another one is
+chosen with the button, without changing the theme the reader chose
+with it. The same works for the @apl{playground}.
+
 @subsection{Accessing info manuals} 
 
 Generated @tt{.info} files are meant to be viewed by the @apl{Emacs}

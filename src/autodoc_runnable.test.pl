@@ -73,6 +73,10 @@ runnable_block(Text, Opts, Shown, Load) :-
    => (O = [presentation("no"), slides("yes"), page("2")]) + not_fails
    # "Other options are left out.".
 
+:- test runnable_url_opts(A, O) : (A = "runnable theme=dark layout=E")
+   => (O = [layout("E"), theme("dark")]) + not_fails
+   # "And the theme, last.".
+
 :- test runnable_include_attr(L, A0, F, A)
    : (L = "ciao", A0 = "runnable", F = "ex/app.pl")
    => (A = "runnable filename=ex/app.pl") + not_fails

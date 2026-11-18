@@ -185,6 +185,13 @@
    a while (the playground then goes on to say what else it loads),
    and it says so if the playground cannot be loaded. After 5 s it
    adds that this can take a while on slow connections.
+ - html: a link can give the theme of the page it opens, as in
+   `file.html?theme=dark` (or `light`, `system`). It holds for that
+   page and the next ones of the same tab, until another one is chosen
+   with the theme button, and the one chosen with that button is left
+   as it is. A runnable code block can give it for the playground its
+   link opens (`theme=dark`), and otherwise its button opens the
+   playground in the theme chosen for the document, if any.
 
 ### Changed
 

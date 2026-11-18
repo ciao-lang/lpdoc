@@ -226,10 +226,25 @@ window.addEventListener('DOMContentLoaded', (event) => {
   update_theme_hook(); // TODO: this happens too late and causes flickering with ciao_playground.js
 });
 
-/* Get theme from local storage */
-function theme_get_value() {
+/* A theme given in the URL (?theme=light|dark|system) is not saved: it
+   holds for this page and, through sessionStorage, the next ones of
+   this tab, until one is chosen with the theme button */
+var theme_from_url = (function() {
   try {
-    var v = window.localStorage.getItem('theme');
+    const v = new URLSearchParams(window.location.search).get('theme');
+    if (!theme_list.some((t) => t.k === v)) return null;
+    try { window.sessionStorage.setItem('theme', v); } catch (e) { /* (this page only) */ }
+    return v;
+  } catch (e) {
+    return null;
+  }
+})();
+
+/* Get theme: that of the URL (see theme_from_url), else the saved one */
+function theme_get_value() {
+  if (theme_from_url !== null) return theme_from_url;
+  try {
+    var v = window.sessionStorage.getItem('theme') ?? window.localStorage.getItem('theme');
     if (v === null) return 'system';
     return v;
   } catch (e) {
@@ -237,9 +252,20 @@ function theme_get_value() {
   }
 }
 
-/* Update theme in local storage */
+/* Update theme in local storage. It replaces that of the URL, which is
+   removed from the address of the page, so that a reload keeps it */
 function theme_set_value(value) {
+  if (theme_from_url !== null) {
+    theme_from_url = null;
+    try {
+      const q = window.location.search.substring(1).split('&')
+            .filter((f) => !f.startsWith('theme=')).join('&');
+      history.replaceState(history.state, '',
+                           window.location.pathname + (q === '' ? '' : '?' + q) + window.location.hash);
+    } catch (e) { /* (not allowed for a file: URL by some browsers) */ }
+  }
   try {
+    window.sessionStorage.removeItem('theme');
     if (value === 'system') {
       window.localStorage.removeItem('theme');
     } else {

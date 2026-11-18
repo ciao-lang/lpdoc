@@ -22,7 +22,7 @@
    same names do in @tt{prologrun.sty}. They can also say how the
    playground that its link opens is shown, using the fields of the same
    names of its URL: @tt{layout=}, @tt{presentation=}, @tt{menus=},
-   @tt{slides=} and @tt{page=} (see @pred{pg_code_url/4}).").
+   @tt{slides=}, @tt{page=} and @tt{theme=} (see @pred{pg_code_url/4}).").
 
 :- use_module(library(lists), [member/2, append/3, reverse/2]).
 
@@ -54,7 +54,7 @@ runnable_url_opts(Attr, Opts) :-
     ; name_ext(Name, Ext) -> Opts0 = [ext(Ext)|Opts1]
     ; Opts0 = Opts1
     ),
-    view_opts([layout, presentation, menus, slides, page], Ws, Opts1).
+    view_opts([layout, presentation, menus, slides, page, theme], Ws, Opts1).
 
 % How the playground is shown
 view_opts([], _, []).

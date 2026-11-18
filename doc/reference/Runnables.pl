@@ -319,9 +319,13 @@ keys of its layout menu (@tt{E} for the editor, @tt{T} for the
 toplevel, and @tt{P}, @tt{Pt} or @tt{Pw} for the preview, normal, tall
 or wide), @tt{presentation=yes} or @tt{no} says whether it opens in
 presentation mode (done by default for a document), @tt{menus=hidden}
-hides the header and the menus above the editor, and @tt{slides=yes}
+hides the header and the menus above the editor, @tt{slides=yes}
 with @tt{page=}@em{N} opens the preview of a document in slide mode,
-at slide @em{N}. For example, the playground opened from `ciao
+at slide @em{N}, and @tt{theme=light}, @tt{dark} or @tt{system} gives
+the theme it is shown in. Without @tt{theme=}, the button in
+@tt{html} opens the playground in the theme chosen for the document
+by the reader, if any (see the theme button and @tt{?theme=} in
+@ref{Accessing manuals}). For example, the playground opened from `ciao
 @{runnable layout=E,T menus=hidden@}` shows only the editor and the
 toplevel.
 
