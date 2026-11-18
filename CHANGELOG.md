@@ -198,6 +198,9 @@
    bottom corner. A slide taller than the window scrolls with its
    title at the top and its number at the bottom, the text passing
    under them. Also in the preview of the playground.
+ - Slides in html: `@@slides@{4:3@}` gives the shape of the slides
+   (any ratio of width to height, e.g., `16:9`; without it, as
+   before, 16:10), on screen and on the page they are printed on.
 
 ### Changed
 

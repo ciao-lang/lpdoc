@@ -305,7 +305,9 @@ or its toplevel) they go to the cell: click on the slide, outside the
 cells, to use them for the slides again.
 
 Each slide is scaled to fit the window, as a page in a PDF viewer,
-and centered in it on black. A slide with more than fits in it can be
+and centered in it on black. Slides are 16:10 (width to height),
+unless the document gives them another shape, as in
+@tt{@@slides@{4:3@}}. A slide with more than fits in it can be
 scrolled: its title stays at the top and the bottom of the slide at
 the bottom, and the rest passes under them.
 

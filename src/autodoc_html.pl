@@ -217,9 +217,22 @@ rw_command(alt(Spec, X, Y),       _, R) :- !,
 % Ask lpdoc.js to start the document in slide mode. Runs while the
 % body is being parsed, so the flag is set before the DOMContentLoaded
 % handler that builds main_doc reads it. Same lpdocCfg object the
-% playground mode flag uses.
-rw_command(slides(_),             _, R) :- !,
-    R = raw("<script>window.lpdocCfg = Object.assign({}, window.lpdocCfg, {slides:true});</script>").
+% playground mode flag uses. A ratio (@slides{4:3}) gives the shape of
+% the slides: that of their box in lpdoc.css, and of the page they are
+% printed on, A4 wide.
+rw_command(slides(Spec),          _, R) :- !,
+    Start = raw("<script>window.lpdocCfg = Object.assign({}, window.lpdocCfg, {slides:true});</script>"),
+    ( Spec = "" ->
+        R = Start
+    ; slide_ratio(Spec, W, H) ->
+        PageH is 297.0 * H / W,
+        format_to_string("<style>:root{--lpdoc-slide-ratio:~w/~w}"||
+                         "@page landscape-page{size:297mm ~2fmm}</style>",
+                         [W, H, PageH], Style),
+        R = [Start, raw(Style)]
+    ; slide_ratio_warning(Spec),
+      R = Start
+    ).
 rw_command(br(_),                 _, raw("<br/>")) :- !.
 rw_command('`'([X]),              _, raw("&"||([X|"grave;"]))) :- !.
 rw_command(''''([X]),             _, raw("&"||([X|"acute;"]))) :- !.

@@ -14,7 +14,7 @@
 
 :- use_module(lpdoc(autodoc_doctree),
     [doctree_to_rawtext/3, doctree_no_font_sizes/2, overlay_steps/2,
-     doctree_translate_and_write/3]).
+     slide_ratio/3, doctree_translate_and_write/3]).
 :- use_module(lpdoc(autodoc_state), [docst_new_no_src/4]).
 :- use_module(engine(stream_basic), [open_buf_write/1, buf_stream_contents/2, close/1]).
 :- use_module(library(lists), [append/3]).
@@ -149,6 +149,32 @@ steps(Spec, Ranges) :- overlay_steps(Spec, Ranges).
 
 :- test steps(S, R) : (S = "x2") + fails
    # "Not a specification.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "Slide ratios").
+
+:- pred ratio(Spec, W, H) # "@var{W}:@var{H} is the slide ratio
+   @var{Spec}.".
+
+ratio(Spec, W, H) :- slide_ratio(Spec, W, H).
+
+:- test ratio(S, W, H) : (S = "4:3") => (W = 4, H = 3) + not_fails
+   # "A ratio.".
+
+:- test ratio(S, W, H) : (S = " 16 : 9 ") => (W = 16, H = 9) + not_fails
+   # "With blanks.".
+
+:- test ratio(S, W, H) : (S = "1.85:1") => (W = 1.85, H = 1) + not_fails
+   # "With decimals.".
+
+:- test ratio(S, W, H) : (S = "4/3") + fails
+   # "Not written with a colon.".
+
+:- test ratio(S, W, H) : (S = "4:0") + fails
+   # "A height of zero.".
+
+:- test ratio(S, W, H) : (S = "xga") + fails
+   # "Not a ratio.".
 
 % ---------------------------------------------------------------------------
 :- doc(section, "Runnable code blocks").

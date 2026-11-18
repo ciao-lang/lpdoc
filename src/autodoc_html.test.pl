@@ -149,6 +149,23 @@ lines_text([L|Ls], Text) :-
       fills its line.".
 
 :- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "\\slides{4:3}", "", "Text."],
+      Str = "<style>:root{--lpdoc-slide-ratio:4/3}@page landscape-page{size:297mm 222.75mm}</style>")
+   + not_fails
+   # "@@slides with a ratio gives the shape of the slides, to
+      @tt{lpdoc.css} and to the page they are printed on, ...".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "\\slides{4:3}", "", "Text."], Str = "{slides:true}")
+   + not_fails
+   # "... and the document still opens in slide mode, ...".
+
+:- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "\\slides", "", "Text."], Str = "--lpdoc-slide-ratio")
+   + fails
+   # "... while without one the slides keep the shape of @tt{lpdoc.css}.".
+
+:- test html_has(Lines, Str)
    : (Lines = ["A formula: @math{x^2}."],
       Str = "output: {font: 'mathjax-fira'}")
    + not_fails

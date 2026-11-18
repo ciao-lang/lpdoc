@@ -147,8 +147,9 @@ cmd_type(uncover(s,d)) :- !.
 cmd_type(alt(s,d,d)) :- !.
 % Marks the document as a slide deck: the html back-end then starts it
 % in slide mode instead of leaving the reader to press the slide button
-% (no argument; write @slides, conventionally right after the title).
-% Like @pause it means nothing outside html, and is dropped there.
+% (written @slides, conventionally right after the title, or with the
+% shape of the slides, @slides{4:3}; see slide_ratio/3). Like @pause it
+% means nothing outside html, and is dropped there.
 cmd_type(slides(s)) :- !.
 % Ends the parse at the current point: whatever follows in the file is
 % not read, as after LaTeX's \\end{document}.  Useful while a document
@@ -1874,6 +1875,34 @@ overlay_spec_warning(Spec) :-
     autodoc_message(warning,
       "Ignoring invalid overlay specification ~s (e.g., 2, 2-, -3, 2-4, or "||
       "1,3-4); the text is always shown", [Spec]).
+
+% ---------------------------------------------------------------------------
+% The shape of slides (@slides{W:H})
+
+:- export(slide_ratio/3).
+:- pred slide_ratio(Spec, W, H) # "@var{W}:@var{H} is the ratio of
+   width to height @var{Spec}, the argument of @tt{@@slides}: e.g.,
+   @tt{4:3}, @tt{16:9}, or @tt{16:10}, with numbers greater than zero,
+   which may have decimals. Fails if @var{Spec} is not one.".
+
+slide_ratio(Spec, W, H) :-
+    sr_ratio(W, H, Spec, []),
+    !.
+
+sr_ratio(W, H) -->
+    ov_blanks, sr_num(W), ov_blanks, ":", ov_blanks, sr_num(H), ov_blanks.
+
+sr_num(N) --> ov_digits(Is), { Is = [_|_] }, sr_decimals(Ds),
+    { append(Is, Ds, Cs), number_codes(N, Cs), N > 0 }.
+
+sr_decimals([0'.|Ds]) --> ".", ov_digits(Ds), { Ds = [_|_] }, !.
+sr_decimals([]) --> [].
+
+:- export(slide_ratio_warning/1).
+slide_ratio_warning(Spec) :-
+    autodoc_message(warning,
+      "Ignoring invalid slide ratio ~s (e.g., 4:3, 16:9, or 16:10); "||
+      "the slides keep their usual shape", [Spec]).
 
 % Verbatim body of an @begin{html} environment, kept unescaped.
 raw_html_body(X, R) :- ( X = [] ; X = [_|_] ), !, raw_html_body_(X, R).

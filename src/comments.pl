@@ -1252,9 +1252,12 @@ escapeseq --> "@{"
    a @index{slide} presentation, so that the html back-end opens it
    already in @index{slide mode} instead of leaving the reader to press
    the slide button (see @ref{Viewing documents as slides} for the
-   keys used there). Takes no argument, is written without braces, and
-   is conventionally placed right after the title. The other back-ends
-   ignore it.
+   keys used there). It is conventionally placed right after the
+   title. Written without braces, the slides have the usual shape,
+   16:10 (width to height); with an argument, the shape it gives, as
+   in @tt{@@slides@{4:3@}} or @tt{@@slides@{16:9@}}: that of each slide
+   on screen, and of the page on which they are printed (as wide as
+   an A4 page). The other back-ends ignore it.
 
    @item{@tt{@@pause}} @cindex{@@pause command} divides a slide into
    @index{reveal steps}, in the manner of the @apl{beamer} command of

@@ -1730,9 +1730,11 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
 
 /* this will act as slide container */
 .lpdoc-slide-mode .lpdoc-main {
-  /* 16:10 ratio */
+  /* 16:10 ratio, or the one the document gives (@slides{4:3}, which
+     sets --lpdoc-slide-ratio) */
   width: 800px;
-  min-height: 500px; /* (do not fix height, allow vertical scrollbar) */
+  /* (do not fix height, allow vertical scrollbar) */
+  min-height: calc(800px / (var(--lpdoc-slide-ratio, 16/10)));
   position: relative;
   padding: 0px;
   /* zoom: ... */ /* calculated dynamically */
@@ -1878,7 +1880,8 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
   }
   @page landscape-page {
     /* size: landscape; */
-    size: 297mm 185.625mm; /* A4 width with 16:10 ratio for slides */
+    size: 297mm 185.625mm; /* A4 width with 16:10 ratio for slides
+                              (another ratio, @slides{4:3}, replaces it) */
     /* margin: 0; */ /* hide headers and footers */
   }
   /* hide headers and footers added by the browser */
