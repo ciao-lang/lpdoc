@@ -192,6 +192,12 @@
    as it is. A runnable code block can give it for the playground its
    link opens (`theme=dark`), and otherwise its button opens the
    playground in the theme chosen for the document, if any.
+ - Slides in html: each slide is scaled to fit the window both ways,
+   as a page in a PDF viewer, and centered on black, instead of
+   filling its width. The number of the slide is in the slide's own
+   bottom corner. A slide taller than the window scrolls with its
+   title at the top and its number at the bottom, the text passing
+   under them. Also in the preview of the playground.
 
 ### Changed
 

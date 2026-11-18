@@ -1618,14 +1618,16 @@ class SlideShow {
 
   // The slide's number, in a corner, so that a slide can be located
   // in a PDF or printed version of the same deck. The count includes
-  // the cover, which is page 1.
+  // the cover, which is page 1. It is the foot of the slide box, after
+  // the slides (see .lpdoc-slideno in lpdoc.css).
   #show_slide_number(n, total) {
-    let el = this.base_el.querySelector(':scope > .lpdoc-slideno');
+    const box = this.base_el.getElementsByClassName("lpdoc-main")[0];
+    let el = box.querySelector(':scope > .lpdoc-slideno');
     if (!el) {
       el = document.createElement('div');
       el.className = 'lpdoc-slideno';
-      this.base_el.appendChild(el);
     }
+    if (el !== box.lastElementChild) box.appendChild(el);
     el.textContent = (n + 1) + ' / ' + total;
   }
 
@@ -1643,16 +1645,20 @@ class SlideShow {
          makes the scrollbar necessary, etc. We opt here for using a
          thin scrollbar (see .lpdoc-slide-scroll) and scale ignoring
          the scrollbar width. This looks aesthetically nicer than any
-         other tried solution. */
+         other tried solution.
+         The box of a slide (the width and min-height of lpdoc-main
+         in lpdoc.css) is made as large as fits in the view, both
+         ways, as a page in a PDF viewer. */
       let div = this.base_el.getElementsByClassName("lpdoc-main")[0];
-      // const w = 800; // see lpdoc-main width in lpdoc.css
       const w = div.offsetWidth;
-      // Compute scale with the whole clientWidth
+      const h = parseFloat(getComputedStyle(div).minHeight) || w * 10 / 16;
       const top = this.#scroller().scrollTop; // (lost while hidden)
-      div.style.display = 'none'; // hide to obtain clientWidth without scrollbar
-      let scaleValue = this.base_el.clientWidth / w;
+      div.style.display = 'none'; // hide to measure the view without scrollbar
+      const view_w = this.base_el.clientWidth;
+      const view_h = this.base_el === document.body ?
+            document.documentElement.clientHeight : this.base_el.clientHeight;
       div.style.removeProperty('display'); // unhide
-      div.style.zoom = `${scaleValue}`;
+      div.style.zoom = `${Math.min(view_w / w, view_h / h)}`;
       this.#scroller().scrollTop = top;
     }
   }

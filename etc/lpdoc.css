@@ -1730,7 +1730,7 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
 
 /* this will act as slide container */
 .lpdoc-slide-mode .lpdoc-main {
-  /* 16:9 ratio */
+  /* 16:10 ratio */
   width: 800px;
   min-height: 500px; /* (do not fix height, allow vertical scrollbar) */
   position: relative;
@@ -1742,6 +1742,54 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
      (Chrome and Firefox do): there the type grew with the window and
      the lines stayed 20.8px apart, one over the other. */
   line-height: 1.3em;
+}
+
+/* On screen the slide is the box above (its width and min-height),
+   scaled by lpdoc.js to fit the window both ways and centered in it on
+   black, as in a PDF viewer. A slide taller than the box makes it grow
+   and the window scroll, but its title and its foot (the number, see
+   .lpdoc-slideno) stay in view, with the text passing under them. */
+@media screen {
+  body.lpdoc-slide-mode,
+  .lpdoc-slide-mode.preview-container {
+    background: #000;
+  }
+  :root:has(> body.lpdoc-slide-mode) {
+    background-color: #000;
+    scrollbar-color: var(--scrollbar-thumb) #000;
+  }
+  .lpdoc-slide-mode > div.lpdoc-page {
+    min-height: 100vh;
+    background-color: transparent;
+  }
+  .lpdoc-slide-mode > div.lpdoc-page,
+  .lpdoc-slide-mode.preview-container,
+  .lpdoc-slide-mode .lpdoc-main {
+    display: flex;
+    flex-direction: column;
+  }
+  /* (centered by its margins, which leave its top in view when it is
+     taller than the window; more specific than the margins of the
+     sidebar, reset above. Not shrunk to the height of a container
+     that has one, as the preview of the playground) */
+  .lpdoc-slide-mode > div.lpdoc-page > div.lpdoc-main,
+  .lpdoc-slide-mode.preview-container > div.lpdoc-main {
+    margin: auto;
+    flex-shrink: 0;
+  }
+  .lpdoc-slide-mode .lpdoc-slide {
+    flex: 1 0 auto;
+  }
+  /* The title, from the top of the box: the room above it is made its
+     padding, so that it covers the text that scrolls under it */
+  .lpdoc-slide-mode .lpdoc-slide > :is(h2, h3, h4, h5, h6):first-child {
+    position: sticky;
+    top: 0;
+    z-index: 150;
+    margin-top: -16px;
+    padding-top: calc(16px + 0.83em);
+    background-color: var(--bg);
+  }
 }
 
 /* Scrollbar for slideshows (see lpdoc.js for details) */
@@ -1784,21 +1832,30 @@ div.dropdown-content a.dropdown-subitem.dropdown-subshow {
 
 
 /* The number of the slide on screen, in the bottom corner: it matches the
-   page number of the same deck in print (the cover is 1). Only in slide
-   mode, and not on paper, sinde there pages are already numbered. */
+   page number of the same deck in print (the cover is 1). It is the foot
+   of the slide, a strip over its bottom padding that stays at the bottom
+   of the window when the slide is taller. Only in slide mode, and not on
+   paper, since there pages are already numbered. */
 .lpdoc-slideno { display: none; }
-.lpdoc-slide-mode .lpdoc-slideno {
-    display: block;
-    position: fixed;
-    right: 14px;
-    bottom: 10px;
-    font-size: 13px;
-    color: var(--fgdim);
-    user-select: none;
-    pointer-events: none;
-}
-@media print {
-    .lpdoc-slide-mode .lpdoc-slideno { display: none; }
+@media screen {
+    .lpdoc-slide-mode .lpdoc-slideno {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        position: sticky;
+        bottom: 0;
+        z-index: 150;
+        box-sizing: border-box;
+        height: 16px; /* (the bottom padding of .lpdoc-slide) */
+        margin-top: -16px;
+        padding: 0 14px;
+        background-color: var(--bg);
+        font-size: 11px;
+        line-height: 1;
+        color: var(--fgdim);
+        user-select: none;
+        pointer-events: none;
+    }
 }
 /* TeX source of a formula, shown when no MathJax is available (see
    using_mathjax/1 in autodoc_html_assets.pl). Marked so that it does not

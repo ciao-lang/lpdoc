@@ -304,9 +304,14 @@ to the browser, and while the cursor is in a runnable cell (its editor
 or its toplevel) they go to the cell: click on the slide, outside the
 cells, to use them for the slides again.
 
-The number of the slide on screen and the total are shown in a
-corner, counting the cover as 1, so that a slide can be found in a PDF
-of the same deck. The URL then ends in @tt{#page=}@em{N}: a reload
+Each slide is scaled to fit the window, as a page in a PDF viewer,
+and centered in it on black. A slide with more than fits in it can be
+scrolled: its title stays at the top and the bottom of the slide at
+the bottom, and the rest passes under them.
+
+The number of the slide on screen and the total are shown in its
+bottom corner, counting the cover as 1, so that a slide can be found
+in a PDF of the same deck. The URL then ends in @tt{#page=}@em{N}: a reload
 comes back to the same slide, and a link that ends in
 @tt{#page=}@em{N} opens the document in slide mode at slide
 @em{N}. In slide mode, a link to a section shows the slide that holds
