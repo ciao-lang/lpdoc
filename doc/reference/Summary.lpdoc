@@ -28,7 +28,7 @@ style).
 
 The assertions and comments included in the source file need to be
 written using the Ciao system @em{assertion language} as well as in
-machine-readable comments with @apl{lpdoc}''s markup and/or markdown.
+machine-readable comments with @apl{lpdoc}'s markup and/or markdown.
 A simple compatibility library is available to make traditional
 (constraint) logic programming systems ignore these assertions and
 comments allowing normal treatment of programs documented in this way.

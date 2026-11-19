@@ -1058,11 +1058,22 @@ plaintext_ignore(X) :- functor(X, Size, 1), font_size(Size).
 doctree_translate_and_write(X0, DocSt, OS) :-
     % rewrite all commands until we get a tree of tokens
     % output the tree of tokens
-    rewrite_command(X0, DocSt, X2),
+    rewrite_command(X0, DocSt, X1),
+    ( docst_backend(DocSt, Backend),
+      autodoc_tokens_hook(Backend, X1, X2) -> true
+    ; X2 = X1
+    ),
     ( doctokens_write(X2, DocSt, OS) ->
         true
     ; throw(error(wrong_arg(1,X2), doctokens_write/3))
     ).
+
+:- multifile autodoc_tokens_hook/3.
+
+:- pred autodoc_tokens_hook(Backend, Tokens0, Tokens) # "The backend
+   @var{Backend} writes the tree of tokens @var{Tokens0} as
+   @var{Tokens} (e.g., to take out what the commands next to each other
+   would repeat).".
 
 % ---------------------------------------------------------------------------
 
@@ -1108,6 +1119,16 @@ rewrite_command_(env_('verbatim', Body0), DocSt, R) :-
     remove_first_nl(Body0, Body),
     !,
     rewrite_command_(env_('verbatim', Body), DocSt, R).
+% In man, each item of a list is a paragraph of its own (see
+% autodoc_man.pl), so the paragraph breaks and blanks around the items
+% are dropped, and the items of an enumeration are numbered here, as
+% man cannot do it.
+rewrite_command_(env_(Env, Body0), DocSt, R) :-
+    docst_backend(DocSt, man),
+    man_list_body(Env, Body0, DocSt, Body),
+    \+ Body == Body0,
+    !,
+    rewrite_command_(env_(Env, Body), DocSt, R).
 % TODO: Hack to switch item into item_num for enumerations, solve it
 %       by introducing context.
 rewrite_command_(env_('enumerate', Body0), DocSt, R) :-
@@ -1400,6 +1421,103 @@ item_to_item_num(item(S0), DocSt, B) :- !,
     B = item_num(S),
     doctree_to_rawtext(S0, DocSt, S).
 item_to_item_num(A, _, A).
+
+:- pred man_list_body(Env, Body0, DocSt, Body) # "@var{Body} is the
+   body @var{Body0} of the list environment @var{Env} as the man
+   backend writes it: flat, without the paragraph breaks and blanks
+   before its items, after their marks and at its end, and, in an
+   enumeration, with its items numbered.".
+
+man_list_body(enumerate, Body0, DocSt, Body) :- !,
+    man_list_items(Body0, Body1),
+    item_to_item_num(Body1, DocSt, Body2),
+    man_number_items(Body2, 1, Body).
+man_list_body(Env, Body0, _DocSt, Body) :-
+    ( Env = itemize ; Env = description ), !,
+    man_list_items(Body0, Body).
+
+:- pred man_list_items(Body0, Body) # "@var{Body} is the body of a
+   list @var{Body0}, flat and without the breaks around its items (see
+   @pred{man_drop_breaks/2}).".
+
+man_list_items(Body0, Body) :-
+    doctree_flat(Body0, Body1, []),
+    man_drop_breaks(Body1, Body).
+
+:- export(doctree_flat/3).
+:- pred doctree_flat(X, Ys, Zs) # "@var{Ys} (ending in @var{Zs}) is
+   the sequence of the doctrees in the (nested) lists @var{X}.".
+
+doctree_flat(X, Ys, Zs) :- var(X), !, Ys = [X|Zs].
+doctree_flat([], Ys, Ys) :- !.
+doctree_flat([X|Xs], Ys, Zs) :- !,
+    doctree_flat(X, Ys, Ys1),
+    doctree_flat(Xs, Ys1, Zs).
+doctree_flat(X, [X|Zs], Zs).
+
+:- pred man_drop_breaks(Xs0, Xs) # "@var{Xs} is @var{Xs0} without
+   the breaks (see @pred{man_break/1}) before an item or at its end,
+   nor the blanks after the mark of an item.".
+
+man_drop_breaks([], []).
+man_drop_breaks([X|Xs0], Ys) :-
+    man_item_mark(X), !,
+    man_drop_lead_blanks(Xs0, Xs1),
+    Ys = [X|Ys0],
+    man_drop_breaks(Xs1, Ys0).
+man_drop_breaks([X|Xs0], Ys) :-
+    man_break(X),
+    man_breaks_then_item(Xs0), !,
+    man_drop_breaks(Xs0, Ys).
+man_drop_breaks([X|Xs0], [X|Ys]) :-
+    man_drop_breaks(Xs0, Ys).
+
+:- pred man_breaks_then_item(Xs) # "@var{Xs} has only breaks before
+   its first item, or before its end.".
+
+man_breaks_then_item([]).
+man_breaks_then_item([X|Xs]) :-
+    ( man_item_mark(X) -> true
+    ; man_break(X), man_breaks_then_item(Xs)
+    ).
+
+:- pred man_item_mark(X) # "@var{X} starts an item.".
+
+man_item_mark(item(_)).
+man_item_mark(item_num(_)).
+man_item_mark(itemlabel(_)).
+
+:- pred man_break(X) # "@var{X} is a paragraph break or blank text.".
+
+man_break(X) :- X == p("").
+man_break(string_esc(Cs)) :- ( Cs = [] ; blank_codes(Cs) ), !.
+
+:- pred man_drop_lead_blanks(Xs0, Xs) # "@var{Xs} is @var{Xs0}
+   without the blanks it starts with.".
+
+man_drop_lead_blanks([string_esc(Cs0)|Xs0], Xs) :- !,
+    drop_lead_blanks(Cs0, Cs),
+    ( Cs = [] -> man_drop_lead_blanks(Xs0, Xs)
+    ; Xs = [string_esc(Cs)|Xs0]
+    ).
+man_drop_lead_blanks(Xs, Xs).
+
+:- pred drop_lead_blanks(Cs0, Cs) # "@var{Cs} is the text @var{Cs0}
+   without the blanks it starts with.".
+
+drop_lead_blanks([C|Cs0], Cs) :- C =< 0' , !, drop_lead_blanks(Cs0, Cs).
+drop_lead_blanks(Cs, Cs).
+
+:- pred man_number_items(Xs0, N, Xs) # "@var{Xs} is @var{Xs0} with
+   its items without a number numbered from @var{N}.".
+
+man_number_items([], _, []).
+man_number_items([item_num(S0)|Xs0], N, [item_num(S)|Xs]) :- !,
+    ( S0 = "" -> number_codes(N, S) ; S = S0 ),
+    N1 is N+1,
+    man_number_items(Xs0, N1, Xs).
+man_number_items([X|Xs0], N, [X|Xs]) :-
+    man_number_items(Xs0, N, Xs).
 
 % ---------------------------------------------------------------------------
 % Table row/cell grouping (see rewrite_command_/3 for env_('table', _)).

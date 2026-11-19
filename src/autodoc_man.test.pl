@@ -23,13 +23,14 @@
    # "The header names the page as its file, which is what @apl{man}
       is given, ...".
 
-:- test man_has(Str) : (Str = ".SH NAME\n.B mytool\n") + not_fails
-   # "... and so does its NAME section, ...".
+:- test man_has(Str) : (Str = ".SH NAME\nmytool \\- A tool.\n") + not_fails
+   # "... and so does its NAME section (plain, as @apl{whatis} reads
+      it), ...".
 
 :- test man_has(Str) : (Str = "The mytool reference manual") + not_fails
    # "... and the pointer to the manual at its end, ...".
 
-:- test man_has(Str) : (Str = "B main") + fails
+:- test man_has(Str) : (Str = ".TH main") + fails
    # "... rather than as the main module of the manual.".
 
 % ---------------------------------------------------------------------------
@@ -38,9 +39,29 @@
 :- test man_has(Str) : (Str = "Someone") + fails
    # "The copyright of the manual is left out (too long for a man page).".
 
-:- test man_has(Str) : (Str = "\n\n.SH") + fails
-   # "No blank line comes before a section (man already separates
-      them).".
+:- test man_has(Str) : (Str = "\n\n.") + fails
+   # "No blank line comes before a request, which either makes the
+      space before it (e.g., a section or a list item) or needs none.".
+
+:- test man_has(Str) : (Str = "(with \\fBcode\\fR).") + not_fails
+   # "A font is changed within the line, so that the text stays next
+      to the punctuation around it.".
+
+:- test man_has(Str) : (Str = ".RS 2\n.IP 1. 4\nFirst") + not_fails
+   # "The items of a list are indented paragraphs, ...".
+
+:- test man_has(Str) : (Str = ".IP 2. 4\nSecond") + not_fails
+   # "... numbered in an enumeration, ...".
+
+:- test man_has(Str) : (Str = ".(l") + fails
+   # "... with requests that man knows.".
+
+:- test man_has(Str) : (Str = "\\e+ bar") + not_fails
+   # "A backslash in the text is escaped, ...".
+
+:- test man_has(Str) : (Str = "\n\\&.dotted") + not_fails
+   # "... and so is a period at the start of a line (it would be read
+      as a request, and the line lost).".
 
 % ---------------------------------------------------------------------------
 
@@ -69,6 +90,18 @@ man_in(Dir, Man) :-
                 [":- module(main, [], [assertions]).",
                  ":- doc(title, \"A tool\").",
                  ":- doc(copyright, \"Copyright (c) Someone.\").",
+                 ":- doc(summary, \"A summary (with @tt{code}).",
+                 "",
+                 "@begin{enumerate}",
+                 "@item First.",
+                 "",
+                 "@item Second.",
+                 "@end{enumerate}",
+                 "",
+                 "@begin{verbatim}",
+                 "foo(X) :- \\\\+ bar(X).",
+                 ".dotted line",
+                 "@end{verbatim}\").",
                  ":- doc(module, \"Text.\")."]),
     bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
     process_call(Lpdoc, ['-t', 'manl', 'SETTINGS.pl'],

@@ -207,6 +207,14 @@
  - man: blank lines before the sections of a page (and around its
    stability note and between its authors), which added to the space
    that `man` already leaves.
+ - man: lines of text lost because they started with `'` or `.` (read
+   as requests), backslashes not escaped, bold and italic words on
+   lines of their own (separated from the punctuation next to them),
+   lists, quotations and verbatim blocks written with requests that
+   `man` does not know (lists are now indented paragraphs, with the
+   items of an enumeration numbered), blank lines before requests and
+   between list items, and the NAME line in bold (`whatis` expects it
+   plain).
 
 ## [4.0.0] - 2025-6-21
 
