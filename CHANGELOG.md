@@ -147,6 +147,10 @@
    builds (the `.cachedoc` directory, `.refs` and `.texi`), leaving the
    final outputs (as `--distclean` did).  `--docsclean`, `--distclean`
    and `--realclean` are gone.
+ - Cleaning a manual removes only its own files (those named after its
+   output name), not those of other manuals in the same output
+   directory; a website (custom HTML layout) still has every generated
+   file in its output directory removed.
  - lpdoc exits with status 1 when errors have been reported (e.g., for
    an unsupported `-t` format).
  - Changelog headings are no longer numbered nor included in the table

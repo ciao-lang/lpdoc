@@ -542,6 +542,12 @@ absfile_to_relfile(A, Backend, B) :-
 :- use_module(library(system_extra), [del_file_nofail/1]).
 :- use_module(library(system_extra), [warn_on_nosuccess/1]).
 
+% A manual cleans only its own files, all named after its output name
+% (Base.Ext, Base.cachedoc, Base-figs), since manuals of several bundles
+% share an output directory; a custom HTML layout (a website) owns its
+% output directory, whose pages are named after their modules, so its
+% clean removes every generated file there.
+
 :- export(clean_all/0).
 clean_all :-
     clean_intermediate,
@@ -555,31 +561,60 @@ clean_aux :-
     clean_texi.
 
 clean_temp_no_texi :-
-    doc_output_pattern(Pattern),
+    ( custom_html_layout ->
+        doc_output_pattern(Pattern)
+    ; manual_pattern(manual_output_ext, Pattern)
+    ),
     warn_on_nosuccess(remove_glob('.', Pattern)).
 
 doc_output_pattern(Pattern) :-
     pred_to_glob_pattern(doc_output_pattern_, Pattern).
 
 doc_output_pattern_(Pattern) :-
+    output_ext(Ext),
+    atom_concat('*', Ext, Pattern).
+
+output_ext(Ext) :-
     ( backend_comp_ext(_, Ext)
     ; backend_final_ext(_, Ext)
     ; alt_ext(_, Ext)
     ),
-    \+ Ext = '.texi',
-    atom_concat('*', Ext, Pattern).
+    \+ Ext = '.texi'.
+
+manual_output_ext(Ext) :-
+    ( output_ext(Ext)
+    ; Ext = '-figs' % (see info_img_dir/1)
+    ).
+
+% Pattern for the files of this manual, from the suffixes given by Pred
+:- meta_predicate manual_pattern(pred(1), ?).
+manual_pattern(Pred, Pattern) :-
+    main_output_name(texinfo, Base),
+    findall(P, (Pred(Suffix), atom_concat(Base, Suffix, P)), Ps),
+    list_to_glob_pattern(Ps, Pattern).
 
 clean_texi :-
-    warn_on_nosuccess(delete_glob('.', '*.texi')).
+    ( custom_html_layout ->
+        Pattern = '*.texi'
+    ; manual_pattern(=('.texi'), Pattern)
+    ),
+    warn_on_nosuccess(delete_glob('.', Pattern)).
 
 :- export(clean_intermediate/0). % (clean cachedoc and other compilation caches)
 clean_intermediate :-
-    % TODO: It should not delete *_autofig.png files, right? (indeed they are not generated here)
-    % TODO: Use a directory for temporary files?
-    pred_to_glob_pattern(other_pattern, Pattern),
-    warn_on_nosuccess(delete_glob('.', Pattern)),
-    PatternD = '*.cachedoc', % (see get_cache_dir0/2)
-    warn_on_nosuccess(remove_glob('.', PatternD)).
+    ( custom_html_layout ->
+        % TODO: It should not delete *_autofig.png files, right? (indeed they are not generated here)
+        % TODO: Use a directory for temporary files?
+        pred_to_glob_pattern(other_pattern, Pattern),
+        warn_on_nosuccess(delete_glob('.', Pattern)),
+        PatternD = '*.cachedoc', % (see get_cache_dir0/2)
+        warn_on_nosuccess(remove_glob('.', PatternD))
+    ; manual_pattern(manual_intermediate_ext, Pattern),
+      warn_on_nosuccess(remove_glob('.', Pattern))
+    ).
+
+manual_intermediate_ext('.cachedoc'). % (see get_cache_dir0/2)
+manual_intermediate_ext('.refs'). % (see other_pattern/1)
 
 % TODO: clean using ciao?
 other_pattern('*.itf').

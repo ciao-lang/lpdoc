@@ -160,6 +160,12 @@ and the @tt{.texi} file), and leaves the final outputs.
 
 @end{itemize}
 
+Both remove only the files of the manual, all named after its output
+name, so each of several manuals generated in the same directory can
+be cleaned separately. A website (a custom HTML layout) owns its
+output directory, whose pages are named after their modules: for it
+they remove every generated file there.
+
 @section{Accessing manuals} 
 
 Once generated, the documentation can be viewed by opening the target
