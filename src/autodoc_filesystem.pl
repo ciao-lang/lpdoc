@@ -548,13 +548,9 @@ clean_all :-
     clean_temp_no_texi,
     clean_texi.
 
-:- export(clean_docs_no_texi/0).
-clean_docs_no_texi :-
-    clean_intermediate,
-    clean_temp_no_texi.
-
-:- export(clean_all_temporary/0).
-clean_all_temporary :-
+:- export(clean_aux/0).
+% (the auxiliary files kept for incremental builds; the final outputs stay)
+clean_aux :-
     clean_intermediate,
     clean_texi.
 

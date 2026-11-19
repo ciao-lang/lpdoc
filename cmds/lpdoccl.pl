@@ -56,10 +56,8 @@ Options to view or clean the documentation output:
 
   --view                 Open documentation in selected format
 
-  --clean                Clean all except .texi and targets (E.g., .pdf)"|| /*intermediate*/ "
-  --docsclean            Clean all except .texi output"|| /* intermediate, temp_no_texi */ "
-  --distclean            Clean all except final output (e.g., .pdf)"|| /* intermediate, texi*/ "
-  --realclean            Clean all generated files"|| /* intermediate, temp_no_texi, texi*/ "
+  --clean                Clean all generated files"|| /* intermediate, temp_no_texi, texi*/ "
+  --auxclean             Clean all except the final output (e.g., .pdf)"|| /* intermediate, texi*/ "
 
 Options to control messaging during execution:
 
@@ -517,10 +515,8 @@ bad_value_error(Name, Value, Type) :-
     throw(autodoc_error("Bad value '~w' for configuration setting '~w'.~n"||
                         "Admissible values: ~s~n", [Value, Name, Alts])).
 
-clean_cmd('--clean', intermediate).
-clean_cmd('--docsclean', docs_no_texi).
-clean_cmd('--distclean', all_temporary).
-clean_cmd('--realclean', all).
+clean_cmd('--clean', all).
+clean_cmd('--auxclean', aux).
 
 % ---------------------------------------------------------------------------
 

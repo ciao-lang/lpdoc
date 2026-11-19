@@ -716,8 +716,7 @@ view(Format) :-
 % (after generating manuals)
 
 clean(intermediate) :- clean_intermediate. % leaves targets and .texi
-clean(docs_no_texi) :- clean_docs_no_texi. % leaves only .texi
-clean(all_temporary) :- clean_all_temporary. % leaves only targets
+clean(aux) :- clean_aux. % leaves only targets
 clean(all) :- clean_all. % leaves nothing
 
 % ===========================================================================

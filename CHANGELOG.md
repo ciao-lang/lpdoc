@@ -141,6 +141,12 @@
 
 ### Changed
 
+ - Cleaning options: `--clean` removes everything generated for the
+   manual (the final outputs too, as `--realclean` did), and the new
+   `--auxclean` removes only the auxiliary files kept for incremental
+   builds (the `.cachedoc` directory, `.refs` and `.texi`), leaving the
+   final outputs (as `--distclean` did).  `--docsclean`, `--distclean`
+   and `--realclean` are gone.
  - lpdoc exits with status 1 when errors have been reported (e.g., for
    an unsupported `-t` format).
  - Changelog headings are no longer numbered nor included in the table

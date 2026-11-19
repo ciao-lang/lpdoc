@@ -145,37 +145,18 @@ reference manual.
 
 @subsection{Cleaning up documentation}
 
-@apl{lpdoc} can also take care of tidying up the output of the
-documentation generation and the intermediate documenation generation
-files, using the following options:
+@apl{lpdoc} can also remove what it generated, with the following
+options:
 
 @begin{itemize}
 
-@item @tt{--clean}: deletes all intermediate files, but leaves the
-targets (i.e., the @tt{.pdf}, @tt{.ascii}, @tt{.html}, etc. files), as
-well as all the generated @tt{.texic} files.
+@item @tt{--clean}: deletes everything generated for the manual: the
+final outputs (the @tt{.pdf}, @tt{.info}, @tt{.html}, etc. files), the
+@tt{.texi} file, and the auxiliary files.
 
-@item @tt{--distclean}: deletes all intermediate files and the
-generated @tt{.texic} files, leaving only the targets (i.e., the
-@tt{.pdf}, @tt{.ascii}, @tt{.html}, etc. files). This is the option
-normally used when building software distributions in which the
-manuals come ready made in the distribution itself and will not need
-to be generated during installation.
-
-@item @tt{--docsclean}: deletes all intermediate files and the
-generated targets, but leaves the @tt{.texic} files. This option can
-be used in software distributions in which the manuals in the
-different formats will be generated during installation. This is
-generally more compact, but requires the presence of several tools,
-such as @tt{tex}, @tt{Emacs}, etc., in order to generate the manuals
-in the target formats during installation.
-
-@item @tt{--realclean}: performs a complete cleanup, deleting also 
-the .texic files, i.e., it typically leaves only the original source
-files.  This is is the most compact, but requires the presence of the
-tools mentioned above, the source files from which the manuals are
-generated and @apl{lpdoc} in order to regenerate the manuals in the
-target formats during installation.
+@item @tt{--auxclean}: deletes only the auxiliary files, those kept for
+incremental builds (the @tt{.cachedoc} directory, the @tt{.refs} index
+and the @tt{.texi} file), and leaves the final outputs.
 
 @end{itemize}
 
