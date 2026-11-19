@@ -1,0 +1,73 @@
+:- module('autodoc_man.test', _, [assertions, nativeprops]).
+
+:- doc(title, "Tests for the man backend").
+
+:- doc(module, "These tests run the @tt{lpdoc} command on a small
+   manual in a temporary directory, and check the man page that it
+   writes. The manual's output name (@tt{mytool}) differs from its main
+   module (@tt{main}), as that of lpdoc itself does (@tt{lpdoc},
+   @tt{lpdoc_ref_man}).").
+
+:- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
+:- use_module(library(process), [process_call/3]).
+:- use_module(library(pathnames), [path_concat/3]).
+:- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
+:- use_module(library(lists), [append/3]).
+:- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
+:- use_module(library(bundle/bundle_paths), [bundle_path/4]).
+
+% ---------------------------------------------------------------------------
+:- doc(section, "The name of the page").
+
+:- test man_has(Str) : (Str = ".TH mytool l ") + not_fails
+   # "The header names the page as its file, which is what @apl{man}
+      is given, ...".
+
+:- test man_has(Str) : (Str = ".SH NAME\n.B mytool\n") + not_fails
+   # "... and so does its NAME section, ...".
+
+:- test man_has(Str) : (Str = "The mytool reference manual") + not_fails
+   # "... and the pointer to the manual at its end, ...".
+
+:- test man_has(Str) : (Str = "B main") + fails
+   # "... rather than as the main module of the manual.".
+
+% ---------------------------------------------------------------------------
+
+:- pred man_has(Str) # "The man page that @tt{lpdoc} generates for the
+   manual @tt{mytool}, of main module @tt{main}, contains @var{Str}.".
+
+man_has(Str) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(man_in(Dir, Man), Port),
+    rmtempdir(Dir),
+    port_call(Port),
+    append(_, Rest, Man),
+    append(Str, _, Rest),
+    !.
+
+man_in(Dir, Man) :-
+    atom_codes(Dir, DirCs),
+    append("filepath := '", DirCs, Filepath0),
+    append(Filepath0, "'.", Filepath),
+    write_lines(Dir, 'SETTINGS.pl',
+                [":- module(_, [], [doccfg]).",
+                 "output_name := 'mytool'.",
+                 Filepath,
+                 "doc_structure := 'main'."]),
+    write_lines(Dir, 'main.md', ["\\title A tool", "", "Text."]),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    process_call(Lpdoc, ['-t', 'manl', 'SETTINGS.pl'],
+                 [cwd(Dir), stdout(null), stderr(null), status(0)]),
+    path_concat(Dir, 'mytool.manl', File),
+    file_to_string(File, Man).
+
+write_lines(Dir, Name, Lines) :-
+    lines_text(Lines, Text),
+    path_concat(Dir, Name, File),
+    string_to_file(Text, File).
+
+lines_text([], []).
+lines_text([L|Ls], Text) :-
+    append(L, [0'\n|Text0], Text),
+    lines_text(Ls, Text0).

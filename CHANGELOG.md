@@ -192,6 +192,16 @@
  - Manual: the names of the focus directives of runnable code blocks,
    and the image formats accepted by `@@image`.
  - Missing CSS for some code faces.
+ - man: pages are now named as their file (e.g., `lpdoc`), which is
+   what `man` is given, rather than as the main module of the manual
+   (e.g., `lpdoc_ref_man`). The manual now explains better how to
+   install a page so that `man` finds it (as `manl/name.l`), and the
+   man pages of Ciao are placed that way: under `share/man/manl` in
+   an installation (before they were linked directly in `share/man`,
+   where `man` did not find them in current systems), and under
+   `build/doc/manl` in a system used where it was built (before
+   `ciao-env` added `build/doc` to `MANPATH`, but `man` found nothing
+   there).
 
 ## [4.0.0] - 2025-6-21
 

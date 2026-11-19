@@ -11,6 +11,7 @@
 :- use_module(lpdoc(autodoc_state)).
 :- use_module(lpdoc(autodoc_doctree)).
 :- use_module(lpdoc(autodoc_images)).
+:- use_module(lpdoc(autodoc_filesystem), [main_output_name/2]).
 :- use_module(lpdoc(autodoc_aux), [ascii_blank_lines/2, ascii_hrule/1]).
 :- use_module(lpdoc(comments), [stringcommand/1]).
 %:- use_module(lpdoc(autodoc), 
@@ -221,7 +222,7 @@ man_sep_join([], []).
 man_sep_join([X], [X]) :- !.
 man_sep_join([X|Xs], [X, raw("  ")|Ys]) :- man_sep_join(Xs, Ys).
 
-fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, CopyrightR, DocSt, R) :-
+fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, CopyrightR, _DocSt, R) :-
     % (the date in the header is only a release date)
     ( version_date(Version, Date), Date = _/_/_ ->
         true
@@ -261,15 +262,17 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, Copy
         AddressRs2 = []
     ; sep_nl([string_esc("")|AddressRs], AddressRs2)
     ),
-    docst_modname(DocSt, ModName),
-    atom_codes(ModName, ModNameS),
-    R = [raw(".TH "), raw(ModNameS),
+    % (named as its file, which is what man is given, rather than as
+    % the main module, e.g., lpdoc_ref_man for lpdoc.manl)
+    main_output_name(man, Name),
+    atom_codes(Name, NameS),
+    R = [raw(".TH "), raw(NameS),
          raw(" l """), raw(DateStr), raw(""""), raw_nl,
          raw_nl,
          raw(".SH NAME"), raw_nl,
-         raw(".B "), raw(ModNameS), raw_nl,
+         raw(".B "), raw(NameS), raw_nl,
          TitleR2,
-         raw(".IX "), raw(ModNameS), raw_nl,
+         raw(".IX "), raw(NameS), raw_nl,
          raw_nl,
          StabilityR2,
          raw_nl,
@@ -284,7 +287,7 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, Copy
          raw(".SH MORE INFO"), raw_nl,
          raw("This man page has been generated "), raw_nl,
          raw("automatically by the lpdoc autodocumenter. "), raw_nl,
-         raw("The "), raw(ModNameS), raw(" reference manual "), raw_nl,
+         raw("The "), raw(NameS), raw(" reference manual "), raw_nl,
          raw("provides further information. Versions of the "), raw_nl,
          raw("manual are available on-line and in printable form "), raw_nl,
          raw("(info/html/dvi/ps/...) - see the source or your "), raw_nl,
