@@ -17,7 +17,7 @@
 %:- use_module(lpdoc(autodoc), 
 %     [version_date/2, version_numstr/2]).
 
-:- use_module(library(lists), [list_concat/2]).
+:- use_module(library(lists), [list_concat/2, append/3]).
 :- use_module(library(format_to_string), [format_to_string/3]).
 :- use_module(library(stream_utils), [file_to_string/2]).
 
@@ -197,8 +197,8 @@ rw_command(bibitem(Label,_Ref), _DocSt, R) :- !,
     R = [item(bf([string_esc("["), string_esc(Label), string_esc("]")]))]. % TODO: use item_env
 rw_command(idx_anchor(_, _, _, _, _, R0), _, R) :- !, R = R0.
 rw_command(simple_link(_,_,_,_), _, nop) :- !.
-rw_command(man_page(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, CopyrightR), DocSt, R) :- !,
-    fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, CopyrightR, DocSt, R).
+rw_command(man_page(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR), DocSt, R) :- !,
+    fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, DocSt, R).
 rw_command(X, _DocSt, _R) :- !,
     throw(error(domain_error, rw_command/3-env(['X'=X]))).
 
@@ -222,7 +222,7 @@ man_sep_join([], []).
 man_sep_join([X], [X]) :- !.
 man_sep_join([X|Xs], [X, raw("  ")|Ys]) :- man_sep_join(Xs, Ys).
 
-fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, CopyrightR, _DocSt, R) :-
+fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, _DocSt, R) :-
     % (the date in the header is only a release date)
     ( version_date(Version, Date), Date = _/_/_ ->
         true
@@ -234,28 +234,24 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, Copy
         TitleR2 = []
     ; TitleR2 = [raw("\\- "), TitleR, raw("."), raw_nl]
     ),
+    % (a section starts on the line after the text before it: a blank
+    % line would add to the space that man already puts before it)
     ( Version = [] ->
         VersionR = []
-    ; VersionR = [raw_nl,
-                  raw_nl,
-                  raw(".SH VERSION"), raw_nl,
+    ; VersionR = [raw(".SH VERSION"), raw_nl,
                   raw("This man page corresponds to version "),
                   raw(~version_string(Version)), raw("."),
                   raw_nl]
     ),
     ( StabilityR = [] ->
         StabilityR2 = StabilityR
-    ; StabilityR2 = [raw_nl,
-                 raw_nl,
-                 raw(".SH STABILITY"), raw_nl,
-                 StabilityR, raw_nl]
+    ; StabilityR2 = [raw(".SH STABILITY"), raw_nl,
+                     ~stability_note(StabilityR), raw_fc]
     ),
     ( UsageR = [] ->
         UsageR2 = UsageR
-    ; UsageR2 = [raw_nl,
-                 raw_nl,
-                 raw(".SH SYNOPSIS"), raw_nl,
-                 UsageR, raw_nl]
+    ; UsageR2 = [raw(".SH SYNOPSIS"), raw_nl,
+                 UsageR, raw_fc]
     ),
     sep_nl(AuthorRs, AuthorRs2),
     ( AddressRs = [] ->
@@ -268,22 +264,16 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, Copy
     atom_codes(Name, NameS),
     R = [raw(".TH "), raw(NameS),
          raw(" l """), raw(DateStr), raw(""""), raw_nl,
-         raw_nl,
          raw(".SH NAME"), raw_nl,
          raw(".B "), raw(NameS), raw_nl,
          TitleR2,
          raw(".IX "), raw(NameS), raw_nl,
-         raw_nl,
          StabilityR2,
-         raw_nl,
-         raw_nl,
          raw(".SH DESCRIPTION"), raw_nl,
          SummaryR,
-         raw_nl,
+         raw_fc,
          VersionR,
          UsageR2,
-         raw_nl,
-         raw_nl,
          raw(".SH MORE INFO"), raw_nl,
          raw("This man page has been generated "), raw_nl,
          raw("automatically by the lpdoc autodocumenter. "), raw_nl,
@@ -292,17 +282,23 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, Copy
          raw("manual are available on-line and in printable form "), raw_nl,
          raw("(info/html/dvi/ps/...) - see the source or your "), raw_nl,
          raw("local installation information."), raw_nl,
-         raw(".SH COPYRIGHT"), raw_nl,
-         CopyrightR,
-         raw_nl,
-         raw_nl,
          raw(".SH AUTHOR"), raw_nl,
          AuthorRs2,
-         AddressRs2].
+         AddressRs2,
+         raw_fc].
 
+:- pred stability_note(R0, R) # "@var{R} is the stability note
+   @var{R0} without the space around it, meant for the body of a
+   manual (see @pred{stability_text_wrapper/4} in @tt{autodoc.pl}).".
+
+stability_note([raw_nl|R0], R) :- append(R, [p("")], R0), !.
+stability_note(R, R).
+
+% (raw_fc rather than a new line: after a font macro such as .B, the
+% new line is already there, and another one would be a blank line)
 sep_nl([],                 []).
 sep_nl([X|Xs], Rs) :-
-    Rs = [raw(".br"),raw("\n"),X,raw("\n")|Rs0],
+    Rs = [raw_fc, raw(".br"), raw_nl, X|Rs0],
     sep_nl(Xs, Rs0).
 
 fmt_structuring(SecProps, TitleR, R) :-

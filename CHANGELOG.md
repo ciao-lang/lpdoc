@@ -168,6 +168,8 @@
    code block (instead of within `jseval` markers).
  - Removed the `allow_runnable` setting: the support for runnable code
    blocks is loaded whenever a document contains them.
+ - man: pages no longer include the copyright of the manual (too long
+   for a man page; the other formats of the manual still have it).
 
 ### Fixed
 
@@ -202,6 +204,9 @@
    `build/doc/manl` in a system used where it was built (before
    `ciao-env` added `build/doc` to `MANPATH`, but `man` found nothing
    there).
+ - man: blank lines before the sections of a page (and around its
+   stability note and between its authors), which added to the space
+   that `man` already leaves.
 
 ## [4.0.0] - 2025-6-21
 

@@ -1037,17 +1037,16 @@ fmt_module_man(DocSt, GlobalVers) := ModR :-
     TitleR = ~get_doc(title, note, DocSt),
     AuthorRs = ~get_authors(DocSt),
     AddressRs = ~get_doc(address, ignore, DocSt),
-    CopyrightR = ~get_mod_doc(copyright, DocSt),
+    % (no copyright, too long for a man page: the manual has it)
     SummaryR = ~get_mod_doc(summary, DocSt),
     StabilityR = ~fmt_stability(DocSt),
     ModR = man_page(TitleR,
                     GlobalVers,
                     AuthorRs,
                     AddressRs,
-                    ~add_lines(StabilityR),
+                    StabilityR,
                     SummaryR,
-                    UsageR,
-                    CopyrightR).
+                    UsageR).
 
 % ======================================================================
 

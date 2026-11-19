@@ -33,6 +33,16 @@
    # "... rather than as the main module of the manual.".
 
 % ---------------------------------------------------------------------------
+:- doc(section, "The layout of the page").
+
+:- test man_has(Str) : (Str = "Someone") + fails
+   # "The copyright of the manual is left out (too long for a man page).".
+
+:- test man_has(Str) : (Str = "\n\n.SH") + fails
+   # "No blank line comes before a section (man already separates
+      them).".
+
+% ---------------------------------------------------------------------------
 
 :- pred man_has(Str) # "The man page that @tt{lpdoc} generates for the
    manual @tt{mytool}, of main module @tt{main}, contains @var{Str}.".
@@ -55,7 +65,11 @@ man_in(Dir, Man) :-
                  "output_name := 'mytool'.",
                  Filepath,
                  "doc_structure := 'main'."]),
-    write_lines(Dir, 'main.md', ["\\title A tool", "", "Text."]),
+    write_lines(Dir, 'main.pl',
+                [":- module(main, [], [assertions]).",
+                 ":- doc(title, \"A tool\").",
+                 ":- doc(copyright, \"Copyright (c) Someone.\").",
+                 ":- doc(module, \"Text.\")."]),
     bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
     process_call(Lpdoc, ['-t', 'manl', 'SETTINGS.pl'],
                  [cwd(Dir), stdout(null), stderr(null), status(0)]),
