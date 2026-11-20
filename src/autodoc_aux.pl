@@ -60,6 +60,19 @@ ascii_hrule_(N, [0'-|R]) :-
     N1 is N-1,
     ascii_hrule_(N1, R).
 
+:- use_module(library(system), [now/1, datime/9]).
+:- use_module(library(format_to_string), [format_to_string/3]).
+
+:- export(fmt_date/1).
+:- pred fmt_date(R) # "@var{R} is today's date (year/month/day), as a
+   doctree (for @tt{@@today}).".
+
+fmt_date(R) :-
+    now(Time),
+    datime(Time, Year, Month, Day, _Hour, _Min, _Sec, _, _),
+    format_to_string("~w/~w/~w", [Year,Month,Day], S),
+    R = string_esc(S).
+
 % ---------------------------------------------------------------------------
 
 :- use_module(library(logged_process), [logged_process_call/3]).

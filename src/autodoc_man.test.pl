@@ -64,6 +64,36 @@
       as a request, and the line lost).".
 
 % ---------------------------------------------------------------------------
+:- doc(section, "The characters of the page").
+
+:- test man_has(Str) : (Str = "\\fBmytool \\-\\-help\\fR") + not_fails
+   # "A hyphen is written as such (groff would show a plain @tt{-} as
+      a typographic hyphen, which would not do in an option), ...".
+
+:- test man_has(Str) :
+   (Str = "Y = \\(aqq\\(aq, Z = \\(gab\\(ga, W = X\\(haY, V = \\(ti/f")
+   + not_fails
+   # "... and so are quotes, carets and tildes, ...".
+
+:- test man_has(Str) : (Str = "https://\\:ciao\\-lang.org/\\:a\\-b/\\:c")
+   + not_fails
+   # "... also in a URL, which may then break after a slash.".
+
+:- test man_has(Str) : (Str = "Jos\\('e M\\(:uller") + not_fails
+   # "An accented letter is a glyph of man, ...".
+
+:- test man_has(Str) : (Str = "Dvor\\[u030C]ak") + not_fails
+   # "... or the letter and the combining accent, if groff or mandoc
+      have no glyph for it, ...".
+
+:- test man_has(Str) : (Str = "\\[u00E9]t\\[u00E9]") + not_fails
+   # "... and a character that is not ASCII is written with its code,
+      so that the page is ASCII.".
+
+:- test man_has(Str) : (Str = "\\*") + fails
+   # "No strings of the ms macros are used (man has none).".
+
+% ---------------------------------------------------------------------------
 
 :- pred man_has(Str) # "The man page that @tt{lpdoc} generates for the
    manual @tt{mytool}, of main module @tt{main}, contains @var{Str}.".
@@ -90,7 +120,9 @@ man_in(Dir, Man) :-
                 [":- module(main, [], [assertions]).",
                  ":- doc(title, \"A tool\").",
                  ":- doc(copyright, \"Copyright (c) Someone.\").",
+                 ":- doc(author, \"Jos@'{e} M@..{u}ller, Dvo@v{r}ak, \xE9\t\xE9\.\").",
                  ":- doc(summary, \"A summary (with @tt{code}).",
+                 "Run @tt{mytool --help}, see @href{https://ciao-lang.org/a-b/c}.",
                  "",
                  "@begin{enumerate}",
                  "@item First.",
@@ -100,6 +132,7 @@ man_in(Dir, Man) :-
                  "",
                  "@begin{verbatim}",
                  "foo(X) :- \\\\+ bar(X).",
+                 "Y = 'q', Z = `b`, W = X^Y, V = ~/f",
                  ".dotted line",
                  "@end{verbatim}\").",
                  ":- doc(module, \"Text.\")."]),

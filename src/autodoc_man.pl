@@ -12,14 +12,15 @@
 :- use_module(lpdoc(autodoc_doctree)).
 :- use_module(lpdoc(autodoc_images)).
 :- use_module(lpdoc(autodoc_filesystem), [main_output_name/2]).
-:- use_module(lpdoc(autodoc_aux), [ascii_blank_lines/2, ascii_hrule/1]).
+:- use_module(lpdoc(autodoc_aux), [ascii_blank_lines/2, ascii_hrule/1, fmt_date/1]).
 :- use_module(lpdoc(comments), [stringcommand/1]).
 %:- use_module(lpdoc(autodoc), 
 %     [version_date/2, version_numstr/2]).
 
-:- use_module(library(lists), [list_concat/2, append/3]).
+:- use_module(library(lists), [list_concat/2, append/3, member/2]).
 :- use_module(library(format_to_string), [format_to_string/3]).
 :- use_module(library(stream_utils), [file_to_string/2]).
+:- use_module(engine(io_basic), [string_bytes/2]).
 
 % ======================================================================
 
@@ -151,18 +152,80 @@ blank_text([C|Cs]) :- integer(C), C =< 0' , blank_text(Cs).
 
 :- pred man_escape(Cs, Pos, Es) # "@var{Es} is the text @var{Cs}
    escaped for roff, @var{Pos} being @tt{start} if it is at the start
-   of a line (as the text may be). A backslash would start an escape,
-   and a line that starts with a period or an apostrophe would be a
-   request: @tt{\\&} (an empty character) goes before them.".
+   of a line (as the text may be). A line that starts with a period
+   would be a request: @tt{\\&} (an empty character) goes before it.
+   Other characters are escaped as in @pred{ascii_escape/2}, and those
+   that are not ASCII written with their code, so that the page is
+   ASCII (groff reads it as Latin-1 unless it is told otherwise).".
 
 man_escape([], _, []).
-man_escape([C|Cs], Pos, Es) :-
-    ( C = 0'\\ -> Es = "\\e"||Es0
-    ; Pos = start, ( C = 0'. ; C = 0'' ) -> Es = "\\&"||[C|Es0]
-    ; Es = [C|Es0]
+man_escape([C|Cs0], Pos, Es) :-
+    ( C >= 0x80, utf8_char([C|Cs0], Code, Cs1) ->
+        Cs = Cs1, append(~unicode_escape(Code), Es0, Es)
+    ; Cs = Cs0,
+      ( ascii_escape(C, E) -> append(E, Es0, Es)
+      ; Pos = start, C = 0'. -> Es = "\\&."||Es0
+      ; Es = [C|Es0]
+      )
     ),
     ( C = 0'\n -> Pos1 = start ; Pos1 = inline ),
     man_escape(Cs, Pos1, Es0).
+
+:- pred ascii_escape(C, E) # "@var{E} is the escape that the ASCII
+   character @var{C} needs in roff text: a backslash would start an
+   escape, a double quote delimits the arguments of a request, and
+   groff shows @tt{-}, @tt{'}, @tt{`}, @tt{^} and @tt{~} as a hyphen,
+   quotes and accents, which would not do in code (e.g., an option or
+   a path copied from the page).".
+
+ascii_escape(0'\\, "\\e").
+ascii_escape(0'-, "\\-").
+ascii_escape(0'', "\\(aq").
+ascii_escape(0'`, "\\(ga").
+ascii_escape(0'^, "\\(ha").
+ascii_escape(0'~, "\\(ti").
+ascii_escape(0'", "\\(dq").
+
+:- pred man_url(URL, Es) # "@var{Es} is @var{URL} escaped for roff,
+   with a place for a line break after each slash (but not within
+   @tt{//}), as there is none at its hyphens (see
+   @pred{ascii_escape/2}).".
+
+man_url(URL) := ~url_breaks(~man_escape(URL, start)).
+
+:- pred url_breaks(Cs, Es) # "@var{Es} is @var{Cs} with @tt{\\:}
+   after each slash not followed by another.".
+
+url_breaks([], []).
+url_breaks([0'/|Cs], Es) :- \+ Cs = [0'/|_], !,
+    Es = "/\\:"||Es0,
+    url_breaks(Cs, Es0).
+url_breaks([C|Cs], [C|Es]) :- url_breaks(Cs, Es).
+
+:- pred utf8_char(Bs, Code, Bs1) # "The bytes @var{Bs} start with the
+   UTF-8 encoding of the character of code @var{Code}, followed by
+   @var{Bs1}.".
+
+utf8_char([B|Bs0], Code, Bs) :-
+    utf8_cont(Bs0, Cont, Bs),
+    string_bytes([Code], [B|Cont]).
+
+:- pred utf8_cont(Bs, Cont, Bs1) # "@var{Cont} are the continuation
+   bytes (of a UTF-8 encoding) that @var{Bs} starts with, followed by
+   @var{Bs1}.".
+
+utf8_cont([B|Bs0], [B|Cont], Bs) :- B >= 0x80, B < 0xC0, !,
+    utf8_cont(Bs0, Cont, Bs).
+utf8_cont(Bs, [], Bs).
+
+:- pred unicode_escape(Code, Es) # "@var{Es} is the roff escape for
+   the character of code @var{Code} (@tt{\\[u}@var{XXXX}@tt{]}, with
+   at least four hexadecimal digits, in upper case).".
+
+unicode_escape(Code) := Es :-
+    format_to_string("~16R", [Code], Hex),
+    ( Code < 0x100 -> Pad = "00" ; Code < 0x1000 -> Pad = "0" ; Pad = "" ),
+    list_concat(["\\[u", Pad, Hex, "]"], Es).
 
 % ......................................................................
 
@@ -187,8 +250,8 @@ rw_command(linebreak,              _, [raw_fc, raw_nleb]) :- !.
 rw_command(br(_),                  _, [raw_fc, raw(".br"), raw_nl]) :- !.
 rw_command(p(""),                  _, [raw_fc, raw_nleb]) :- !.
 rw_command(noindent(""),           _, []) :- !.
-rw_command(mathenv(S),             _, [raw(S)]) :- !. % TODO: not supported
-rw_command(mathenv(_,S),           _, [raw(S)]) :- !. % TODO: not supported
+rw_command(mathenv(S),             _, [string_esc(S)]) :- !. % TODO: not supported
+rw_command(mathenv(_,S),           _, [string_esc(S)]) :- !. % TODO: not supported
 rw_command(defmathcmd_(_,_,_),     _,    []) :- !. % TODO: Not supported
 rw_command(newblock(""),           _, [raw_nl]) :- !. % TODO: remove? just for bibrefs
 % A list is indented (.RS, which also indents a list in an item further)
@@ -238,7 +301,7 @@ rw_command('}',                    _, raw("}")) :- !.
 rw_command('{',                    _, raw("{")) :- !.
 rw_command('@',                    _, raw("@")) :- !.
 rw_command('\\',                   _, raw("\\e")) :- !.
-rw_command(today(""),              _, raw("\*(td")) :- !.
+rw_command(today(""),              _, R) :- !, fmt_date(R).
 rw_command(hfill(""),              _, []) :- !.
 % Slide reveal boundaries do nothing in man; drop them so a
 % deck still builds and man target shows every step at once.
@@ -253,7 +316,7 @@ rw_command(span(_, X), _, X) :- !.
 % A man page has a single font size: keep the text
 rw_command(fontsize(_, block, X), _, [raw_fc, raw_nleb, X, raw_fc, raw_nleb]) :- !.
 rw_command(fontsize(_, inline, X), _, X) :- !.
-rw_command(hrule(_), _, [raw_fc, raw(Rule), raw_nl]) :- !,
+rw_command(hrule(_), _, [raw_fc, string_esc(Rule), raw_nl]) :- !,
     ascii_hrule(Rule).
 % Plain, unaligned text: there is no column width to compute here
 % (same reason texinfo cannot either. Because of texinfo the
@@ -272,45 +335,36 @@ rw_command(cellr(X),  _, X) :- !.
 rw_command(hcell(X),  _, X) :- !.
 rw_command(hcellc(X), _, X) :- !.
 rw_command(hcellr(X), _, X) :- !.
-rw_command('`'([X]),               _, raw([X, 0'\\, 0'*, 0'`])) :- !.
-rw_command(''''([X]),              _, raw([X, 0'\\, 0'*, 0''])) :- !.
- % NOTE: Escaped ^ due to fsyntax!
-rw_command(^'^'([X]),               _, raw([X, 0'\\, 0'*, 0'^])) :- !.
-rw_command('..'([X]),              _, raw([X])) :- !.
-rw_command('"'([X]),               _, raw([X])) :- !.
- % NOTE: Escaped ~ due to fsyntax!
-rw_command(^'~'([X]),               _, raw([X, 0'\\, 0'*, 0'~])) :- !.
-rw_command('='([X]),               _, raw([X])) :- !.
-rw_command('.'([X]),               _, raw([X])) :- !.
-rw_command('u'([X]),               _, raw([X, 0'\\, 0'*, 0':])) :- !.
-rw_command('v'([X]),               _, raw([X, 0'\\, 0'*, 0'v])) :- !.
-rw_command('H'([X]),               _, raw([X])) :- !.
-rw_command('t'([X, Y]),            _, raw([X, Y])) :- !.
-rw_command('c'([X]),               _, raw([X, 0'\\, 0'*, 0',])) :- !.
-rw_command('d'([X]),               _, raw([X])) :- !.
-rw_command('b'([X]),               _, raw([X])) :- !.
-rw_command('oe'(""),               _, raw("oe")) :- !.
-rw_command('OE'(""),               _, raw("OE")) :- !.
-rw_command('ae'(""),               _, raw("ae")) :- !.
-rw_command('AE'(""),               _, raw("AE")) :- !.
-rw_command('aa'(""),               _, raw("aa")) :- !.
-rw_command('AA'(""),               _, raw("AA")) :- !.
-rw_command('o'(""),                _, raw("o")) :- !.
-rw_command('O'(""),                _, raw("O")) :- !.
-rw_command('l'(""),                _, raw("l")) :- !.
-rw_command('L'(""),                _, raw("L")) :- !.
-rw_command('ss'(""),               _, raw("ss")) :- !.
-rw_command('?'(""),                _, raw("?")) :- !.
-rw_command('!'(""),                _, raw("!")) :- !.
-rw_command('i'(""),                _, raw("i")) :- !.
-rw_command('j'(""),                _, raw("j")) :- !.
-rw_command(copyright(""),          _, raw("(c)")) :- !.
+% (an accented letter is a glyph of man, if groff and mandoc both have
+% it, and otherwise the letter and the combining accent, as in html)
+rw_command(Cmd, _, raw(R)) :- accent_mark(Cmd, X, Name, Mark), !,
+    ( named_accent(Name, X) -> R = "\\("||[Name, X]
+    ; R = [X|~unicode_escape(Mark)]
+    ).
+rw_command('t'([X, Y]),            _, raw([X|R])) :- !,
+    append(~unicode_escape(0x361), [Y], R).
+rw_command('oe'(""),               _, raw("\\(oe")) :- !.
+rw_command('OE'(""),               _, raw("\\(OE")) :- !.
+rw_command('ae'(""),               _, raw("\\(ae")) :- !.
+rw_command('AE'(""),               _, raw("\\(AE")) :- !.
+rw_command('aa'(""),               _, raw("\\(oa")) :- !.
+rw_command('AA'(""),               _, raw("\\(oA")) :- !.
+rw_command('o'(""),                _, raw("\\(/o")) :- !.
+rw_command('O'(""),                _, raw("\\(/O")) :- !.
+rw_command('l'(""),                _, raw("\\(/l")) :- !.
+rw_command('L'(""),                _, raw("\\(/L")) :- !.
+rw_command('ss'(""),               _, raw("\\(ss")) :- !.
+rw_command('?'(""),                _, raw("\\(r?")) :- !.
+rw_command('!'(""),                _, raw("\\(r!")) :- !.
+rw_command('i'(""),                _, raw("\\(.i")) :- !.
+rw_command('j'(""),                _, raw("\\(.j")) :- !.
+rw_command(copyright(""),          _, raw("\\(co")) :- !.
 rw_command(iso(""),                _, raw("[*ISO*]")) :- !.
 rw_command(bullet(""),             _, [raw_fc, raw("* ")]) :- !.
 rw_command(result(""),             _, raw("=>")) :- !.
-rw_command(href(URL),              _, raw(URL)) :- !.
+rw_command(href(URL),              _, R) :- !, R = raw(~man_url(URL)).
 rw_command(href(URL, Text), _DocSt, NBody) :- !,
-    NBody = [Text, raw(" ("), raw(URL), raw(")")].
+    NBody = [Text, raw(" ("), raw(~man_url(URL)), raw(")")].
 rw_command(email(Address), _DocSt, Address) :- !.
 rw_command(email(Text, Address), _DocSt, NBody) :- !,
     NBody = [Text, raw(" ("), Address, raw(")")].
@@ -321,9 +375,9 @@ rw_command(email(Text, Address), _DocSt, NBody) :- !,
 rw_command(image_auto(IFile, _), _DocSt, NBody) :- !,
     ( find_image_file(IFile, ['.txt'], TxtFile) ->
         file_to_string(TxtFile, Text),
-        NBody = [raw(Text)]
+        NBody = [string_esc(Text)]
     ; image_alt(IFile, Alt),
-      NBody = [raw("[Image: "), raw(Alt), raw("]")]
+      NBody = [raw("[Image: "), string_esc(Alt), raw("]")]
     ).
 %% Commands with a more or less direct translation to a man font
 % (changed within the line, rather than with a request such as .B on a
@@ -360,9 +414,9 @@ rw_command_body(tt(Body),    "B", Body) :- !.
 %% rw_command_body(tt(Body),"r",Body) :- !.
 rw_command_body(key(Body), "B",          Body) :- !.
 rw_command_body(var(Body), "I",          Body) :- !.
-rw_command_body(missing_link(Text), "I", R) :- !, R = raw(Text).
-rw_command_body(ref_link(_Link, Text), "I", R) :- !, R = raw(Text).
-rw_command_body(ext_ref_link(_Manual, _Link, Text), "I", R) :- !, R = raw(Text).
+rw_command_body(missing_link(Text), "I", R) :- !, R = string_esc(Text).
+rw_command_body(ref_link(_Link, Text), "I", R) :- !, R = string_esc(Text).
+rw_command_body(ext_ref_link(_Manual, _Link, Text), "I", R) :- !, R = string_esc(Text).
 
 % Join a row's already-rewritten cell results with two spaces between
 % them (not before the first or after the last).
@@ -392,7 +446,7 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, _Doc
         VersionR = []
     ; VersionR = [raw(".SH VERSION"), raw_nl,
                   raw("This man page corresponds to version "),
-                  raw(~version_string(Version)), raw("."),
+                  string_esc(~version_string(Version)), raw("."),
                   raw_nl]
     ),
     ( StabilityR = [] ->
@@ -414,13 +468,12 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, _Doc
     % the main module, e.g., lpdoc_ref_man for lpdoc.manl)
     main_output_name(man, Name),
     atom_codes(Name, NameS),
-    R = [raw(".TH "), raw(NameS),
-         raw(" l """), raw(DateStr), raw(""""), raw_nl,
+    R = [raw(".TH "), string_esc(NameS),
+         raw(" l """), string_esc(DateStr), raw(""""), raw_nl,
          raw(".SH NAME"), raw_nl,
          % (plain, as whatis and apropos read it)
-         raw(NameS), raw(" "),
+         string_esc(NameS), raw(" "),
          TitleR2,
-         raw(".IX "), raw(NameS), raw_nl,
          StabilityR2,
          raw(".SH DESCRIPTION"), raw_nl,
          SummaryR,
@@ -430,10 +483,10 @@ fmt_man(TitleR, Version, AuthorRs, AddressRs, StabilityR, SummaryR, UsageR, _Doc
          raw(".SH MORE INFO"), raw_nl,
          raw("This man page has been generated"), raw_nl,
          raw("automatically by the lpdoc autodocumenter."), raw_nl,
-         raw("The "), raw(NameS), raw(" reference manual"), raw_nl,
+         raw("The "), string_esc(NameS), raw(" reference manual"), raw_nl,
          raw("provides further information. Versions of the"), raw_nl,
-         raw("manual are available on-line and in printable form"), raw_nl,
-         raw("(info/html/dvi/ps/...) - see the source or your"), raw_nl,
+         string_esc("manual are available on-line and in printable form"), raw_nl,
+         string_esc("(info/html/dvi/ps/...) - see the source or your"), raw_nl,
          raw("local installation information."), raw_nl,
          raw(".SH AUTHOR"), raw_nl,
          AuthorRs2,
@@ -490,3 +543,33 @@ roff_spaces_(N, A, R) :- N1 is N-1, roff_spaces_(N1, "\\ "||A, R).
 
 man_block(Begin, X, End, R) :-
     R = [raw_fc, raw(Begin), raw_nl, X, raw_fc, raw(End), raw_nl].
+
+:- pred accent_mark(Cmd, X, Name, Mark) # "@var{Cmd} puts an accent on
+   the letter @var{X}: that of the glyph @tt{\\(}@var{Name}@var{X} of
+   roff, and the combining character of code @var{Mark}.".
+
+accent_mark('`'([X]),  X, 0'`, 0x300).
+accent_mark(''''([X]), X, 0'', 0x301).
+% NOTE: Escaped ^ and ~ due to fsyntax!
+accent_mark(^'^'([X]), X, 0'^, 0x302).
+accent_mark(^'~'([X]), X, 0'~, 0x303).
+accent_mark('='([X]),  X, none, 0x304).
+accent_mark('u'([X]),  X, none, 0x306).
+accent_mark('.'([X]),  X, none, 0x307).
+accent_mark('..'([X]), X, 0':, 0x308).
+accent_mark('"'([X]),  X, 0':, 0x308).
+accent_mark('H'([X]),  X, none, 0x30B).
+accent_mark('v'([X]),  X, none, 0x30C).
+accent_mark('d'([X]),  X, none, 0x323).
+accent_mark('c'([X]),  X, 0',, 0x327).
+accent_mark('b'([X]),  X, none, 0x331).
+
+:- pred named_accent(Name, X) # "Both groff and mandoc have the glyph
+   @tt{\\(}@var{Name}@var{X} (see @pred{accent_mark/4}).".
+
+named_accent(0'`, X) :- member(X, "aeiouAEIOU").
+named_accent(0'', X) :- member(X, "aeiouyAEIOUY").
+named_accent(0'^, X) :- member(X, "aeiouAEIOU").
+named_accent(0'~, X) :- member(X, "anoANO").
+named_accent(0':, X) :- member(X, "aeiouyAEIOU").
+named_accent(0',, X) :- member(X, "cC").

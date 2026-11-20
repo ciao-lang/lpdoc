@@ -284,6 +284,13 @@
  - html: the sidebar of the table of contents page listed the sections
    of the cover, and that of a cover with no changelog, references,
    etc., ended with an empty list.
+ - man: accented letters lost (or with the accent beside them) and the
+   date of `@@today` missing, since they were written with strings of
+   the `ms` macros, which `man` does not have; and code changed when
+   shown by groff, which turns `-`, `'`, `^`, `~` and backquotes into
+   typographic characters (e.g., the hyphens of `--help`). Characters
+   that are not ASCII are now written with their codes (groff read
+   them as Latin-1), so that pages are ASCII.
 
 ## [4.0.0] - 2025-6-21
 
