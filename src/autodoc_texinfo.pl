@@ -1278,7 +1278,8 @@ copy_dir_images_([F|Fs], From, To) :-
 
 :- use_module(library(pathnames), [path_split/3, path_concat/3, path_splitext/3, path_basename/2]).
 :- use_module(library(glob), [glob/3]).
-:- use_module(library(system_extra), [del_file_nofail/1, mkpath/1]).
+:- use_module(library(system_extra), [del_file_nofail/1]).
+:- use_module(library(system), [mkpath/1]).
 :- use_module(library(system), [file_exists/1, rename_file/2]).
 :- use_module(library(system), [directory_files/2, file_property/2]).
 

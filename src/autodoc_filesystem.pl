@@ -331,7 +331,7 @@ get_cache_dir0(Backend, CacheDir) :-
 
 % ---------------------------------------------------------------------------
 
-:- use_module(library(system_extra), [mkpath/1]).
+:- use_module(library(system), [mkpath/1]).
 
 % Make sure that the output directory exists
 :- export(ensure_output_dir/1).

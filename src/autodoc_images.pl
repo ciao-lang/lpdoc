@@ -17,8 +17,8 @@
 :- use_module(lpdoc(autodoc_messages)).
 
 :- use_module(library(lists), [member/2]).
-:- use_module(library(system), [copy_file/3]).
-:- use_module(library(system_extra), [warn_on_nosuccess/1, mkpath/1]).
+:- use_module(library(system), [copy_file/3, mkpath/1]).
+:- use_module(library(system_extra), [warn_on_nosuccess/1]).
 :- use_module(library(process), [process_call/3]).
 :- use_module(library(pathnames), [path_basename/2, path_splitext/3, path_concat/3, path_dirname/2]).
 
