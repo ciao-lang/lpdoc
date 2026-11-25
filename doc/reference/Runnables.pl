@@ -190,7 +190,11 @@ partition([X|L],Y,L1,[X|L2]) :-
   of the nearest one above it, as the page is read, even if the other
   was loaded later. A cell that declares the same module as one above
   it is a new version of that module: the queries below it use it, and
-  those above it the earlier one.
+  those above it the earlier one. When code above a query is loaded
+  after the query ran (e.g., after the code was changed), the answers
+  of the query are dimmed, since running the query again may give
+  other answers; they are shown again as usual if the query is run
+  again, or when the code is loaded unchanged.
 
 @item Interactive @bf{exercises}: Interactive cells can be easily
   configured to serve as exercises, where the reader can
