@@ -905,7 +905,7 @@ function update_github_stars_theme() {
 /* Load playground functionality if needed */
 
 var urlPREFIX = null; /* global */
-var urlVERS = "?v=7"; /* NOTE: 1.25.0 -> 5, 1.26.0 -> 7; the sites are served with Cache-Control: no-cache (browsers check every file), increase it only to drop copies that browsers cached before */
+var urlVERS = "?v=7"; /* NOTE: the site build (ciao wasm:install) sets it to the build time (ciao-lang.org caches URLs with ?v=<number> for a year) */
 
 /* resolve a URL: add urlPREFIX for different roots, and urlVERS
    version suffix to avoid browser caching */
