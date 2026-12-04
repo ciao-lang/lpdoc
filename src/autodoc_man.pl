@@ -292,6 +292,7 @@ rw_command(only(_, X), _, X) :- !.
 rw_command(uncover(_, X), _, X) :- !.
 rw_command(alt(_, X, _), _, X) :- !.
 rw_command(slides(_), _, nop) :- !.
+rw_command(cellopts(_), _, nop) :- !.
 % No classes outside html: keep the text, drop the class.
 rw_command(span(_, X), _, X) :- !.
 % A man page has a single font size: keep the text

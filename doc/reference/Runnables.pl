@@ -299,6 +299,17 @@ is gone through in the same way, its answers included, and the
 queries run there before are recalled with @key{M-p} and @key{M-n}
 (@key{Meta} is @key{Alt}, or @key{Option} on a Mac).
 
+Also in @tt{html}, each cell has a button at its top right, next to
+its other buttons, that copies its code to the clipboard: the code
+shown in its editor, with the changes made by the reader (so, of a
+cell with a focus block, only that part, and of an exercise, only
+its hint), or, in a query cell, the query, without the @tt{?-}
+prompt, ready to be pasted in a toplevel. A mini playground has it
+at the top right of its editor. The option @tt{copy=no}, as in
+`ciao @{runnable copy=no@}`, leaves the button out of a cell, and the
+command @tt{@@cellopts@{copy=no@}}, anywhere in the document, out of
+all its cells, except those marked @tt{copy=yes}.
+
 In the output formats in which code cannot run, such as @tt{pdf} or
 @tt{info}, a runnable code block shows the same code as its cell
 (e.g., only the focused part, or the hint of an exercise, but not

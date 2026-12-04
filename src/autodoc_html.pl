@@ -233,6 +233,11 @@ rw_command(slides(Spec),          _, R) :- !,
     ; slide_ratio_warning(Spec),
       R = Start
     ).
+% The options of @cellopts, read by the playground from the page (or
+% from the preview, where a script would not run; see doc_cell_opts in
+% ciao_playground.js)
+rw_command(cellopts(Spec),        _, R) :- !,
+    R = htmlenv(span, [class="lpdoc-cellopts", 'data-opts'=Spec, hidden="hidden"], []).
 rw_command(br(_),                 _, raw("<br/>")) :- !.
 rw_command('`'([X]),              _, raw("&"||([X|"grave;"]))) :- !.
 rw_command(''''([X]),             _, raw("&"||([X|"acute;"]))) :- !.

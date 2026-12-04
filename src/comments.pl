@@ -1259,6 +1259,15 @@ escapeseq --> "@{"
    on screen, and of the page on which they are printed (as wide as
    an A4 page). The other back-ends ignore it.
 
+   @item{@tt{@@cellopts@{}@em{options}@tt{@}}} @cindex{@@cellopts command}
+   gives @em{options} to all the runnable code cells of the document,
+   written as after @tt{runnable} in a code block (see
+   @ref{Including Editable and Runnable Examples}); the options of a
+   cell win over them. For now only @tt{copy=} is taken from it, so
+   that @tt{@@cellopts@{copy=no@}} leaves out the copy button of the
+   cells. It can be placed anywhere in the document. Only the html
+   back-end uses it; the others ignore it.
+
    @item{@tt{@@pause}} @cindex{@@pause command} divides a slide into
    @index{reveal steps}, in the manner of the @apl{beamer} command of
    the same name:

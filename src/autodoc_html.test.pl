@@ -166,6 +166,13 @@ lines_text([L|Ls], Text) :-
    # "... while without one the slides keep the shape of @tt{lpdoc.css}.".
 
 :- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "\\cellopts{copy=no}", "", "Text."],
+      Str = "<span class=\"lpdoc-cellopts\" data-opts=\"copy=no\" hidden=\"hidden\"></span>")
+   + not_fails
+   # "@@cellopts gives the options for all the runnable cells of the
+      page to the playground, in an element that is not shown.".
+
+:- test html_has(Lines, Str)
    : (Lines = ["A formula: @math{x^2}."],
       Str = "output: {font: 'mathjax-fira'}")
    + not_fails

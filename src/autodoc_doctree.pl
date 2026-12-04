@@ -151,6 +151,10 @@ cmd_type(alt(s,d,d)) :- !.
 % shape of the slides, @slides{4:3}; see slide_ratio/3). Like @pause it
 % means nothing outside html, and is dropped there.
 cmd_type(slides(s)) :- !.
+% Options for all the runnable cells of the document, written as after
+% `runnable` (e.g., @cellopts{copy=no}); a cell's own options win. For
+% the page's playground, so dropped outside html.
+cmd_type(cellopts(s)) :- !.
 % Ends the parse at the current point: whatever follows in the file is
 % not read, as after LaTeX's \\end{document}.  Useful while a document
 % is being developed, to keep material in the file without rendering it

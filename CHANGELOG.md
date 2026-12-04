@@ -2,6 +2,14 @@
 
 ## [5.0.1] - Unreleased
 
+### Added
+
+ - `@@cellopts@{copy=no@}` leaves out the copy button that the
+   runnable cells of a document now have in html (a cell marked
+   `copy=yes` keeps it). `@@cellopts` gives options to all the
+   runnable cells of a document, written as after `runnable`, those of
+   a cell winning; for now only `copy=` is taken from it.
+
 ## [5.0.0] - 2026-12-01
 
 ### Added
