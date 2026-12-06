@@ -347,9 +347,13 @@ at slide @em{N}, and @tt{theme=light}, @tt{dark} or @tt{system} gives
 the theme it is shown in. Without @tt{theme=}, the button in
 @tt{html} opens the playground in the theme chosen for the document
 by the reader, if any (see the theme button and @tt{?theme=} in
-@ref{Accessing manuals}). For example, the playground opened from `ciao
-@{runnable layout=E,T menus=hidden@}` shows only the editor and the
-toplevel.
+@ref{Accessing manuals}). It also gives the playground the key
+bindings and the time limit of queries chosen in the settings menu of
+the document, if any (the time limit given with @tt{timeout=} instead,
+if the block has one), which the playground uses in that tab without
+changing the choices saved in it. For example, the playground opened
+from `ciao @{runnable layout=E,T menus=hidden@}` shows only the editor
+and the toplevel.
 
 Finally, cells can be loaded, or run, with the page. In @tt{html}, the
 code of a block marked @tt{autoload}, as in `ciao @{runnable
