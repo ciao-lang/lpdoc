@@ -10,6 +10,16 @@
    runnable cells of a document, written as after `runnable`, those of
    a cell winning; for now only `copy=` is taken from it.
 
+### Improved
+
+ - Manual: documents changelogs written in markdown (`CHANGELOG.md`)
+   and the version they give a manual, predicate entries in `%!`
+   doccomments, markup in titles and how to refer to them, the
+   navigation bar and the sidebar of html pages, and the example
+   documents. The advice against `:` and `,` in titles for info is
+   gone, since lpdoc rewrites the names of info nodes (a title with
+   `--` still cannot be referred to).
+
 ## [5.0.0] - 2026-12-01
 
 ### Added

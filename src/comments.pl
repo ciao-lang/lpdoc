@@ -1114,9 +1114,13 @@ escapeseq --> "@{"
    end of the raw html block.
 
    @item{@tt{@@section@{}@em{text}@tt{@}}} @cindex{@@section command}
-   starts a @index{section} whose title is @em{text}. Due to a limitation of
-   the @apl{info} format, do not use @tt{:} or @tt{-} or @tt{,} in
-   section, subsection, title (chapter), etc. headings.
+   starts a @index{section} whose title is @em{text}. As all titles
+   (also those of chapters and of markdown headings), it can contain
+   other markup, such as @tt{@@pred}, @tt{@@math} or @tt{@@cite} (or
+   names in backquotes in markdown). A reference to it
+   (@tt{@@ref}) gives its text without the markup, as
+   @tt{@@ref@{Using append/3@}} for @tt{@@section@{Using
+   @@pred@{append/3@}@}}.
 
    @item{@tt{@@subsection@{}@em{text}@tt{@}}} @cindex{@@subsection
    command} starts a @index{subsection} whose title is @em{text}.

@@ -340,6 +340,22 @@ version changes but not the patch changes (which might on the other
 hand be included in an @index{internals manual}). This is useful, for
 example, to document separatelly internal from general changes.
 
+The changes can also be written in markdown, as in the usual
+@tt{CHANGELOG.md} files (see @href{https://common-changelog.org/}): a
+section titled @tt{Changelog}, with a subsection for each version,
+titled @tt{[}@em{X.Y.Z}@tt{] - }@em{date} (as in @tt{## [5.0.0] -
+2026-12-01}), or @tt{[}@em{X.Y.Z}@tt{] - Unreleased} for the version
+being prepared, which lists its changes, usually in groups such as
+@tt{### Added}, @tt{### Changed} and @tt{### Fixed}. Such a section
+in the main file of a manual, written there or included, as in @tt{:-
+doc(module, ""@@include@{../CHANGELOG.md@}"")}, gives versions as
+version comments do: they are listed in the @em{Changelog} section of
+the manual, and the latest is the version of the manual, on its cover.
+An unreleased one is shown as, e.g., @em{5.0#1 (unreleased)}, with the
+commit and date of the sources when the manual is that of a bundle in
+a @apl{git} repository. The manual of a bundle without any versions
+gets the version and commit of the bundle.
+
 @section{Troubleshooting with texinfo-based targets}
 
 Due to limitations in @apl{texinfo} and GNU info, it is sometimes a
@@ -357,8 +373,12 @@ writing section names manually to make them different. For example,
 use ``lpdoc usage'' instead of simply ``Usage'', which is much more
 likely to be used as a section name in another file being documented.
 
-@item Also due to a limitation of the @apl{info} format, do not use
-@tt{:} or @tt{,} or @tt{-}@tt{-} in section, chapter, etc. headings.
+@item In @apl{info} the title of a chapter is the name of its node,
+where @tt{:} and @tt{,} cannot appear: @apl{lpdoc} writes the name
+there without them (a @tt{:} becomes @tt{-}), and rewrites in the same
+way the references to the chapter, which are written with its title as
+usual. A title with @tt{-}@tt{-} cannot be referred to, in any format:
+it is shown with a dash, and the reference does not find it.
 
 @item The character ``@tt{_}'' in names may sometimes give problems in
 indices, since current versions of @apl{texinfo} do not always handle
@@ -378,11 +398,9 @@ and accessing manuals}. The easiest fix is to reduce the number of indices
 generated.  Alternatively, it may be possible to recompile your local
 @apl{tex}/@apl{texinfo} installation with a higher number of indices.
 
-@item Missing links in @apl{info} files (a section which exists in the
-printed document cannot be accessed in the on-line document) can be
-due to the presence of a colon (@tt{:}), a comma (@tt{,}), a double
-dash (@tt{--}), or other such separators in a section name. Due to
-limitations of @apl{info} section names cannot contain these symbols.
+@item In @apl{info} only chapters (one for each file of a manual) are
+nodes: a reference to a section within a chapter is shown, but it
+cannot be followed there, as it can in the other formats.
 
 @item Menu listings in @apl{info} which @em{do not work} (i.e., the
 menu listings are there, but they cannot be followed): see if they are

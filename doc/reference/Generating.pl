@@ -195,6 +195,19 @@ then used by some of the tools that complete names or show help, such
 as the @apl{playground} (others like, e.g., Emacs use the info
 indices). 
 
+An @tt{html} page has a navigation bar at its top, with the menu
+button, which hides the sidebar so that the text takes the whole width
+(a choice kept for the next pages), the theme and slides buttons (see
+below), and the arrows to the
+previous and next pages, whose tooltips name them. In a document of
+one page, such as a @tt{.md} file, the arrows move instead through its
+sections. The bar stays at the top of the window as the page scrolls,
+and fades away from the top of the page, coming back when the pointer
+is near it or the page is scrolled up. The sidebar lists the sections
+of the page and marks the one being read; when the list is too long,
+it shows only the subsections of that section, and the mark before
+each of the others opens or closes its own.
+
 The theme button of the navigation bar of an @tt{html} page chooses a
 light or a dark theme, or that of the system (the default), and the
 choice is kept for the next pages and visits. A link can also give the
@@ -270,6 +283,14 @@ and
 lpdoc --view file.md
 lpdoc --view file.pl
 @end{verbatim}
+
+The @tt{examples} directory of the @apl{lpdoc} distribution has some
+to start from, also in the menu of examples of the @apl{playground}:
+@tt{min_ald.md}, a minimal one, @tt{puzzle_ald.md}, an exercise, and
+@tt{slides_fairsr.md}, a slide presentation. How to write their
+runnable code is described in @ref{Including Editable and Runnable
+Examples}. While a page with runnable code loads the playground, a
+faint box at its bottom left says so if it takes a while.
 
 @subsection{Viewing documents as slides}
 
