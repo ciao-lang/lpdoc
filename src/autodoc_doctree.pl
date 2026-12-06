@@ -2204,8 +2204,8 @@ fmt_ref(Ref0, DocSt, R) :-
 % allows having and preserving section names with ':' in (e.g,,
 % "Chapter 3: other commands").
 resolve_ref(Ref, FullTree, R) :-
-    ( secttree_resolve(Ref, FullTree, Link) ->
-        R = ref_link(Link, Ref)
+    ( ref_title(Ref, Title), secttree_resolve(Title, FullTree, Link) ->
+        R = ref_link(Link, Title)
     ; qualified_ref(Ref, Manual, Name) ->
         ( own_manual(Manual) ->
             % The manual named is the one being built. A module
@@ -2213,8 +2213,8 @@ resolve_ref(Ref, FullTree, R) :-
             % same source says @ref{mymanual:...}, and inside the
             % mymanual manual, so link directly. If not found now is a
             % really a dangling reference.
-            ( secttree_resolve(Name, FullTree, Link) ->
-                R = ref_link(Link, Name)
+            ( ref_title(Name, Title), secttree_resolve(Title, FullTree, Link) ->
+                R = ref_link(Link, Title)
             ; R = missing_link(Name),
               autodoc_message(warning, "Could not resolve @ref{~s}~n", [Ref])
             )
@@ -2226,14 +2226,43 @@ resolve_ref(Ref, FullTree, R) :-
           % With that manual's index we can say which page the section
           % is on, without it we point at the manual. Either way there
           % is nothing really dangling.
-          ( ext_ref_in(Manual, Name, ExtLink0) -> ExtLink = ExtLink0
-          ; ExtLink = no_link
+          ( ref_title(Name, Title), ext_ref_in(Manual, Title, ExtLink0) ->
+              ExtLink = ExtLink0, Name1 = Title
+          ; ExtLink = no_link, Name1 = Name
           ),
-          R = ext_ref_link(Manual, ExtLink, Name)
+          R = ext_ref_link(Manual, ExtLink, Name1)
         )
     ; R = missing_link(Ref),
       autodoc_message(warning, "Could not resolve @ref{~s}~n", [Ref])
     ).
+
+:- pred ref_title(+(string, Ref), -(string, Title))
+   # "@var{Title} is a title that the reference @var{Ref} can name:
+      @var{Ref} as written, or else with its @tt{--} and @tt{---} as
+      the dashes they become in a title written in markdown.".
+ref_title(Ref, Ref).
+ref_title(Ref, Title) :-
+    markdown_dashes(Ref, Title),
+    Title \== Ref.
+
+:- pred markdown_dashes(+(string, Cs), -(string, Ds))
+   # "@var{Ds} is @var{Cs} with each @tt{--} an en dash, and each run
+      of three or more dashes an em dash, as in markdown text (see
+      @tt{parse_text_/5} in @lib{markdown_parser}).".
+markdown_dashes([], []).
+markdown_dashes([0'-, 0'-, 0'-|Cs], [0x2014|Ds]) :- !,
+    skip_dashes(Cs, Cs1),
+    markdown_dashes(Cs1, Ds).
+markdown_dashes([0'-, 0'-|Cs], [0x2013|Ds]) :- !,
+    markdown_dashes(Cs, Ds).
+markdown_dashes([C|Cs], [C|Ds]) :-
+    markdown_dashes(Cs, Ds).
+
+:- pred skip_dashes(+(string, Cs), -(string, Rest))
+   # "@var{Rest} is @var{Cs} without the dashes it starts with.".
+skip_dashes([0'-|Cs], Rest) :- !,
+    skip_dashes(Cs, Rest).
+skip_dashes(Cs, Cs).
 
 % "manual:Name". The manual is a *name* of a manual; it may not
 % contain blanks; this keeps an ordinary title with a colon in it from

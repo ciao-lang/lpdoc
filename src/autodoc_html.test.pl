@@ -166,6 +166,14 @@ lines_text([L|Ls], Text) :-
    # "... while without one the slides keep the shape of @tt{lpdoc.css}.".
 
 :- test html_has(Lines, Str)
+   : (Lines = ["\\title T", "", "See @ref{Before -- after}.", "",
+               "# Before -- after", "", "Text."],
+      Str = "See <a href=\"#Before – after\">Before – after</a>")
+   + not_fails
+   # "A reference finds a title whose @tt{--} markdown turned into a
+      dash, written with the @tt{--} as in the title.".
+
+:- test html_has(Lines, Str)
    : (Lines = ["\\title T", "\\cellopts{copy=no}", "", "Text."],
       Str = "<span class=\"lpdoc-cellopts\" data-opts=\"copy=no\" hidden=\"hidden\"></span>")
    + not_fails

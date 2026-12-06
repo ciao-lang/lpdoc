@@ -377,8 +377,7 @@ likely to be used as a section name in another file being documented.
 where @tt{:} and @tt{,} cannot appear: @apl{lpdoc} writes the name
 there without them (a @tt{:} becomes @tt{-}), and rewrites in the same
 way the references to the chapter, which are written with its title as
-usual. A title with @tt{-}@tt{-} cannot be referred to, in any format:
-it is shown with a dash, and the reference does not find it.
+usual.
 
 @item The character ``@tt{_}'' in names may sometimes give problems in
 indices, since current versions of @apl{texinfo} do not always handle

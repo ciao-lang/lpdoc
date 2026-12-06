@@ -17,8 +17,12 @@
    doccomments, markup in titles and how to refer to them, the
    navigation bar and the sidebar of html pages, and the example
    documents. The advice against `:` and `,` in titles for info is
-   gone, since lpdoc rewrites the names of info nodes (a title with
-   `--` still cannot be referred to).
+   gone, since lpdoc rewrites the names of info nodes.
+
+### Fixed
+
+ - A reference to a title whose `--` or `---` markdown had turned
+   into a dash did not find it.
 
 ## [5.0.0] - 2026-12-01
 
