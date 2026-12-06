@@ -305,10 +305,12 @@ shown in its editor, with the changes made by the reader (so, of a
 cell with a focus block, only that part, and of an exercise, only
 its hint), or, in a query cell, the query, without the @tt{?-}
 prompt, ready to be pasted in a toplevel. A mini playground has it
-at the top right of its editor. The option @tt{copy=no}, as in
-`ciao @{runnable copy=no@}`, leaves the button out of a cell, and the
-command @tt{@@cellopts@{copy=no@}}, anywhere in the document, out of
-all its cells, except those marked @tt{copy=yes}.
+at the top right of its editor, and another one at the top right of
+its toplevel, which copies the queries and answers shown there. The
+option @tt{copy=no}, as in `ciao @{runnable copy=no@}`, leaves these
+buttons out of a cell, and the command @tt{@@cellopts@{copy=no@}},
+anywhere in the document, out of all its cells, except those marked
+@tt{copy=yes}.
 
 A document with runnable cells also has in @tt{html} a settings menu,
 the gear button after the theme button of its navigation bar, with the
