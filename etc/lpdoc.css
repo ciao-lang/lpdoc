@@ -521,7 +521,15 @@ div.lpdoc-nav.lpdoc-nav-pinned {
     z-index: 200;
     transition: opacity 0.3s;
 }
-div.lpdoc-nav.lpdoc-nav-stuck {
+/* (with some space below its buttons, over the page, as a band below it) */
+div.lpdoc-nav.lpdoc-nav-stuck::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 8px;
+    background-color: var(--bg);
     box-shadow: 0 1px 0 var(--border);
 }
 div.lpdoc-nav.lpdoc-nav-away {
@@ -532,13 +540,17 @@ div.lpdoc-nav.lpdoc-nav-away {
     position: static;
     opacity: 1;
     pointer-events: auto;
-    box-shadow: none;
+}
+.lpdoc-slide-mode div.lpdoc-nav.lpdoc-nav-stuck::after {
+    display: none;
 }
 @media print {
     div.lpdoc-nav.lpdoc-nav-pinned {
         position: static;
         opacity: 1;
-        box-shadow: none;
+    }
+    div.lpdoc-nav.lpdoc-nav-stuck::after {
+        display: none;
     }
 }
 

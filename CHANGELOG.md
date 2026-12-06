@@ -18,6 +18,9 @@
    navigation bar and the sidebar of html pages, and the example
    documents. The advice against `:` and `,` in titles for info is
    gone, since lpdoc rewrites the names of info nodes.
+ - html: the navigation bar, while it stays at the top of the window,
+   has some space below its buttons, above the page that scrolls
+   under it.
 
 ### Fixed
 
