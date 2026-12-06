@@ -397,10 +397,6 @@ and accessing manuals}. The easiest fix is to reduce the number of indices
 generated.  Alternatively, it may be possible to recompile your local
 @apl{tex}/@apl{texinfo} installation with a higher number of indices.
 
-@item In @apl{info} only chapters (one for each file of a manual) are
-nodes: a reference to a section within a chapter is shown, but it
-cannot be followed there, as it can in the other formats.
-
 @item Menu listings in @apl{info} which @em{do not work} (i.e., the
 menu listings are there, but they cannot be followed): see if they are
 indented. In that case it is due to an @tt{itemize} or @tt{enumerate}

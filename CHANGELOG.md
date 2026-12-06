@@ -23,6 +23,9 @@
 
  - A reference to a title whose `--` or `---` markdown had turned
    into a dash did not find it.
+ - info and pdf: a reference to a section within a chapter led
+   nowhere (pdf printed it as undefined); such sections now have
+   anchors.
 
 ## [5.0.0] - 2026-12-01
 

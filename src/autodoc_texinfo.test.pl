@@ -10,7 +10,8 @@
 :- use_module(library(process), [process_call/3]).
 :- use_module(library(pathnames), [path_concat/3]).
 :- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
-:- use_module(library(lists), [append/3]).
+:- use_module(library(lists), [append/3, length/2]).
+:- use_module(library(aggregates), [findall/3]).
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
 :- use_module(library(bundle/bundle_paths), [bundle_path/4]).
 
@@ -68,6 +69,44 @@ texinfo_lacks(Lines, Str) :-
    + not_fails
    # "To the label, for an item with a label, which info shows after
       the bullet.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "References to sections").
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["# One, two: three", "", "Text."],
+      Str = "@section One, two: three\n@anchor{One two- three (docintro)}")
+   + not_fails
+   # "A section, which has no node of its own, has an anchor, named
+      after its title (as nodes are, without @tt{,} and with @tt{-} for
+      @tt{:}) and its file, since titles repeat across files.".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["See @ref{One, two: three}.", "", "# One, two: three", "", "Text."],
+      Str = "@ref{One two- three (docintro),One two- three,One@comma{} two: three}")
+   + not_fails
+   # "A reference to it goes to the anchor, giving the title as a node
+      name for info, and as it is for print.".
+
+:- test texinfo_count(Lines, Str, N)
+   : (Lines = ["## Again", "", "First.", "", "## Again", "", "Second."],
+      Str = "@anchor{Again (docintro)}")
+   => (N = 1)
+   + not_fails
+   # "Of the sections of a file with the same title, only the first one
+      has the anchor, which is the one a reference to the title finds.".
+
+:- pred texinfo_count(Lines, Str, N) # "@var{Str} occurs @var{N} times
+   in the texinfo that @tt{lpdoc} generates for the text of a @tt{.md}
+   document with the lines @var{Lines}.".
+
+texinfo_count(Lines, Str, N) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(texinfo_in(Dir, Lines, Texinfo), Port),
+    rmtempdir(Dir),
+    port_call(Port),
+    findall(x, (append(_, Rest, Texinfo), append(Str, _, Rest)), Xs),
+    length(Xs, N).
 
 :- pred texinfo_has(Lines, Str) # "The texinfo that @tt{lpdoc} generates
    for the text of a @tt{.md} document with the lines @var{Lines}

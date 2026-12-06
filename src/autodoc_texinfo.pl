@@ -1,4 +1,4 @@
-:- module(autodoc_texinfo, [], [assertions, regtypes, fsyntax]).
+:- module(autodoc_texinfo, [], [assertions, regtypes, fsyntax, datafacts]).
 % (Nothing is exported, because everything works using hooks)
 
 :- doc(title,"Texinfo backend").
@@ -91,19 +91,26 @@ rw_command(missing_link(Text), _DocSt, R) :- !,
 % named after anyway. In print it comes out simply as a mention of the
 % section and the manual.
 rw_command(ext_ref_link(Manual, Link, Text), _DocSt, R) :- !,
-    ( Link = link_to(_, SectLabel0) ->
-        get_nodename(SectLabel0, SectLabel)
-    ; fix_nodename(Text, SectLabel)
-    ),
     atom_codes(Manual, ManualS),
-    R = [raw("@ref"), raw("{"), raw(SectLabel), raw(",,,"), raw(ManualS), raw("}")].
+    ( Link = link_to(Base, local_label(Title)) ->
+        section_ref_args(Base, Title, Args),
+        R = [raw("@ref{"), raw(Args), raw(","), raw(ManualS), raw("}")]
+    ; ( Link = link_to(_, SectLabel0) ->
+          get_nodename(SectLabel0, SectLabel)
+      ; fix_nodename(Text, SectLabel)
+      ),
+      R = [raw("@ref"), raw("{"), raw(SectLabel), raw(",,,"), raw(ManualS), raw("}")]
+    ).
 rw_command(ref_link(Link, Text), _DocSt, R) :- !,
-    % TODO: Use SectLabel0 or _Text?
-    ( Link = link_to(_, SectLabel0) ->
-        get_nodename(SectLabel0, SectLabel)
-    ; SectLabel = Text % just in case the reference was not found
-    ),
-    R = [raw("@ref"), raw("{"), raw(SectLabel), raw("}")].
+    ( Link = link_to(Base, local_label(Title)) ->
+        section_ref_args(Base, Title, Args),
+        R = [raw("@ref{"), raw(Args), raw("}")]
+    ; ( Link = link_to(_, SectLabel0) ->
+          get_nodename(SectLabel0, SectLabel)
+      ; SectLabel = Text % just in case the reference was not found
+      ),
+      R = [raw("@ref"), raw("{"), raw(SectLabel), raw("}")]
+    ).
 rw_command(sp(NS), _, NewCommand) :- !,
     NewCommand = infocmd("sp", raw(NS)).
 % "@ " is an interword space texinfo will not collapse, so N of them
@@ -967,19 +974,33 @@ define_indices([IdxName|Is], DocSt, [IR|IRs]) :-
     IR = infocmd(DefCmd, raw(IndexIdS)),
     define_indices(Is, DocSt, IRs).
 
+% The anchors written in the file being written (see fmt_section/6)
+:- data anchored/2.
+
 fmt_section(SecProps, SectLabel0, TitleR, BodyR, DocSt, R) :-
-    ( SectLabel0 = local_label(_) ->
-        % do not separate in different nodes
+    docst_currmod(DocSt, Base),
+    ( SectLabel0 = local_label(Title) ->
+        % do not separate in different nodes, but give it an anchor
+        % for the references to it, if no section above in the file
+        % has the same title (references find the first one)
+        section_anchor(Base, Title, Anchor),
+        ( current_fact(anchored(Base, Anchor)) ->
+            AnchorR = []
+        ; assertz_fact(anchored(Base, Anchor)),
+          AnchorR = [raw("@anchor{"), raw(Anchor), raw("}"), raw_nl]
+        ),
         ( section_prop(summary_section, SecProps) ->
             SectR = [if(info, []), % do not use any structuring in info
-                     if(notinfo, [SR])]      
-        ; SectR = SR
+                     if(notinfo, [SR]),
+                     AnchorR]
+        ; SectR = [SR, AnchorR]
         )
     ; ( docst_mvar_get(DocSt, nav, Nav) ->
           true
       ; throw(error(no_navigation, fmt_section/6))
       ),
       Nav = nav(_, Top, Up, Prev, Next),
+      retractall_fact(anchored(Base, _)), % (a file starts with its node)
       get_nodename(SectLabel0, SectLabel2), % TODO: missing escape of SectLabel0?
       nav_label(Up, Top, UpLabel2),
       nav_label(Prev, Top, PrevLabel2),
@@ -998,6 +1019,38 @@ nav_label(no_link, _, SectLabel2) :- !, SectLabel2 = "".
 nav_label(Link, TopLink, SectLabel2) :- Link == TopLink, !, SectLabel2 = "Top". % Special case
 nav_label(link_to(_, SectLabel), _, SectLabel2) :-
     get_nodename(SectLabel, SectLabel2).
+
+:- pred section_anchor(+(atm, Base), +(string, Title), -(string, Anchor))
+   # "@var{Anchor} is the name of the anchor of the section @var{Title}
+      of the file @var{Base}, which has no node of its own: the title
+      with the file, as in @tt{Accessing manuals (Generating)}, since
+      titles repeat across files (e.g., @em{Usage and interface}).".
+section_anchor(Base, Title, Anchor) :-
+    atom_codes(Base, BaseS),
+    append(Title, " ("||BaseS, Name0),
+    append(Name0, ")", Name),
+    fix_nodename(Name, Anchor).
+
+:- pred section_ref_args(+(atm, Base), +(string, Title), -(string, Args))
+   # "@var{Args} are the arguments of the @tt{@@ref} to the section
+      @var{Title} of the file @var{Base}: its anchor, the title as a
+      node name for info, and the title for print.".
+section_ref_args(Base, Title, Args) :-
+    section_anchor(Base, Title, Anchor),
+    fix_nodename(Title, Entry),
+    texinfo_escape(Title, Title1),
+    comma_escape(Title1, Title2),
+    list_concat([Anchor, ",", Entry, ",", Title2], Args).
+
+:- pred comma_escape(+(string, Cs), -(string, Ds))
+   # "@var{Ds} is @var{Cs} with each comma as @tt{@@comma@{@}}, which
+      an argument of a command such as @tt{@@ref} needs.".
+comma_escape([], []).
+comma_escape([0',|Cs], Ds) :- !,
+    append("@comma{}", Ds1, Ds),
+    comma_escape(Cs, Ds1).
+comma_escape([C|Cs], [C|Ds]) :-
+    comma_escape(Cs, Ds).
 
 :- pred get_nodename(SectLabel, L) :: doclabel * string # "Obtain the node name".
 get_nodename(global_label(SectLabel0), SectLabel) :- !,
