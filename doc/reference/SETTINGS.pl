@@ -51,6 +51,8 @@ doc_structure :=
 
 bibfile := ~ciao_bibfile.
 
+doc_mainopts := no_bugs. % (not no_patches: the changelog lists the patch versions)
+
 % TODO: port this manual
 allow_markdown := yes.
 syntax_highlight := yes.

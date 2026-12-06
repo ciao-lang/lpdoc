@@ -26,6 +26,9 @@
 
  - A reference to a title whose `--` or `---` markdown had turned
    into a dash did not find it.
+ - Manual: its changelog left out the patch versions (`no_patches`, a
+   default of `doc_mainopts`), so the version being prepared, 5.0.1,
+   was missing; it now lists them all.
  - info and pdf: a reference to a section within a chapter led
    nowhere (pdf printed it as undefined); such sections now have
    anchors.

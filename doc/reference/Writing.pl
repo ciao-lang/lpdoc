@@ -334,11 +334,14 @@ relevant for the user. More general changes (including the summary of
 internal changes when appropriate) are documented with changes in the
 @em{major} and @em{minor} numbers (e.g., 1.1#2 to 1.2#0).
 
-Selecting the appropriate options in @apl{lpdoc} (e.g., @tt{no_patch}
-in @tt{doc_mainopts}), it is possible to include in the manual the
-version changes but not the patch changes (which might on the other
-hand be included in an @index{internals manual}). This is useful, for
-example, to document separatelly internal from general changes.
+Selecting the appropriate options in @apl{lpdoc} (e.g., @tt{no_patches}
+in @tt{doc_mainopts}, one of its defaults), it is possible to include
+in the manual the version changes but not the patch changes (which
+might on the other hand be included in an @index{internals manual}).
+This is useful, for example, to document separately internal from
+general changes. A manual whose patch versions are releases (e.g.,
+@em{5.0.1}, with fixes to @em{5.0.0}) should leave @tt{no_patches} out
+of @tt{doc_mainopts}, so that they are listed in its changelog.
 
 The changes can also be written in markdown, as in the usual
 @tt{CHANGELOG.md} files (see @href{https://common-changelog.org/}): a
