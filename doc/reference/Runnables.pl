@@ -310,6 +310,13 @@ at the top right of its editor. The option @tt{copy=no}, as in
 command @tt{@@cellopts@{copy=no@}}, anywhere in the document, out of
 all its cells, except those marked @tt{copy=yes}.
 
+A document with runnable cells also has in @tt{html} a settings menu,
+the gear button after the theme button of its navigation bar, with the
+settings of the playground (see its manual): the key bindings of the
+cells (the @em{Emacs} ones, or those of the system) and the time limit
+of queries. The browser remembers them, for all the documents of the
+same site and its playground.
+
 In the output formats in which code cannot run, such as @tt{pdf} or
 @tt{info}, a runnable code block shows the same code as its cell
 (e.g., only the focused part, or the hint of an exercise, but not
@@ -365,7 +372,7 @@ playground these cells are also loaded, but without holding up the
 next preview. The other output formats ignore both options.
 
 A query that takes too long is aborted, by default after 200 seconds
-(the time limit chosen in the playground, see its manual).
+(or after the time limit chosen in the settings menu, see above).
 @tt{timeout=}@em{S} gives the queries of a cell, including those run
 to load its code, a time limit of @em{S} seconds of their own, 0 for
 none, as in `ciao @{runnable timeout=600@}`. While a cell runs, a
