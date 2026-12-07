@@ -167,7 +167,7 @@ parse_commands(Tail) --> start, "-", !, % (hyphenation, ignored)
     parse_commands(Tail).
 %% Some accents without braces (e.g. \'a ===> \'{a})
 parse_commands(NCommand) -->
-    ( open ; [] ), % a kludge to void entering the 'alt syntax' clause
+    ( open_brace ; [] ), % a kludge to void entering the 'alt syntax' clause
                    % (otherwise, it cannot parse {\'e}) 
     start,
     command_char(Accent),
@@ -180,13 +180,13 @@ parse_commands(NCommand) -->
 parse_commands(NCommand) -->
     start,
     command_chars1(Chars),
-    open,
+    open_brace,
     { Chars = "htmladdnormallink"
     ; Chars = "bibitem"
     },
     balanced_braces(1, CommandBody1),
     separators,
-    open,
+    open_brace,
     balanced_braces(1, CommandBody2),
     !,
     { handle_command_2b(Chars, CommandBody1, CommandBody2, NCommand, Tail) },
@@ -203,25 +203,25 @@ parse_commands(NCommand) -->
 parse_commands(NCommand) -->
     start,
     command_chars1(Chars),
-    open,
+    open_brace,
     balanced_braces(1, CommandBody),
     !,
     {handle_command(Chars, CommandBody, NCommand, Tail)},
     parse_commands(Tail).
 %% Commands, with no space after them, alt syntax (with extra open/close)
 parse_commands(NCommand) -->
-    open,
+    open_brace,
     start,
     command_chars1(Chars),
-    open,
+    open_brace,
     balanced_braces(1, CommandBody),
-    close,
+    close_brace,
     !,
     {handle_command(Chars, CommandBody, NCommand, Tail)},
     parse_commands(Tail).
 %% Commands, with no space after them, alt syntax
 parse_commands(NCommand) -->
-    open,
+    open_brace,
     start,
     command_chars1(Chars),
     separators,
@@ -264,19 +264,19 @@ command_chars([]) -->
 
 command_args([Arg|RArgs]) -->
     all_chars(Arg),
-    close,
+    close_brace,
     spaces,
-    open,
+    open_brace,
     !,
     command_args(RArgs).
 command_args([Arg]) -->
     all_chars(Arg),
-    close.
+    close_brace.
 
 % TODO: duplicated from autodoc_parse
-all_chars([C, 0'{|Cs]) --> { cmdchar(C) }, [C], open, !,
+all_chars([C, 0'{|Cs]) --> { cmdchar(C) }, [C], open_brace, !,
     all_chars(Cs).
-all_chars([C, 0'}|Cs]) --> { cmdchar(C) }, [C], close, !,
+all_chars([C, 0'}|Cs]) --> { cmdchar(C) }, [C], close_brace, !,
     all_chars(Cs).
 all_chars([C, C|Cs]) --> { cmdchar(C) }, [C, C], !,
     all_chars(Cs).
@@ -315,8 +315,8 @@ brace --> [0'{].
 brace --> [0'}].
 
 start --> [C], { cmdchar(C) }.
-open --> [0'{].
-close --> [0'}].
+open_brace --> [0'{].
+close_brace --> [0'}].
 space --> [0' ].
 tabchar --> [0'\t].
 newline --> [0'\n].
