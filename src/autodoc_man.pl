@@ -20,7 +20,6 @@
 :- use_module(library(lists), [list_concat/2, append/3, member/2]).
 :- use_module(library(format_to_string), [format_to_string/3]).
 :- use_module(library(stream_utils), [file_to_string/2]).
-:- use_module(engine(io_basic), [string_bytes/2]).
 
 % ======================================================================
 
@@ -159,14 +158,12 @@ blank_text([C|Cs]) :- integer(C), C =< 0' , blank_text(Cs).
    ASCII (groff reads it as Latin-1 unless it is told otherwise).".
 
 man_escape([], _, []).
-man_escape([C|Cs0], Pos, Es) :-
-    ( C >= 0x80, utf8_char([C|Cs0], Code, Cs1) ->
-        Cs = Cs1, append(~unicode_escape(Code), Es0, Es)
-    ; Cs = Cs0,
-      ( ascii_escape(C, E) -> append(E, Es0, Es)
-      ; Pos = start, C = 0'. -> Es = "\\&."||Es0
-      ; Es = [C|Es0]
-      )
+man_escape([C|Cs], Pos, Es) :-
+    ( C >= 0xDC80, C =< 0xDCFF -> Es = [C|Es0] % (an invalid byte, as it is)
+    ; C >= 0x80 -> append(~unicode_escape(C), Es0, Es)
+    ; ascii_escape(C, E) -> append(E, Es0, Es)
+    ; Pos = start, C = 0'. -> Es = "\\&."||Es0
+    ; Es = [C|Es0]
     ),
     ( C = 0'\n -> Pos1 = start ; Pos1 = inline ),
     man_escape(Cs, Pos1, Es0).
@@ -201,22 +198,6 @@ url_breaks([0'/|Cs], Es) :- \+ Cs = [0'/|_], !,
     Es = "/\\:"||Es0,
     url_breaks(Cs, Es0).
 url_breaks([C|Cs], [C|Es]) :- url_breaks(Cs, Es).
-
-:- pred utf8_char(Bs, Code, Bs1) # "The bytes @var{Bs} start with the
-   UTF-8 encoding of the character of code @var{Code}, followed by
-   @var{Bs1}.".
-
-utf8_char([B|Bs0], Code, Bs) :-
-    utf8_cont(Bs0, Cont, Bs),
-    string_bytes([Code], [B|Cont]).
-
-:- pred utf8_cont(Bs, Cont, Bs1) # "@var{Cont} are the continuation
-   bytes (of a UTF-8 encoding) that @var{Bs} starts with, followed by
-   @var{Bs1}.".
-
-utf8_cont([B|Bs0], [B|Cont], Bs) :- B >= 0x80, B < 0xC0, !,
-    utf8_cont(Bs0, Cont, Bs).
-utf8_cont(Bs, [], Bs).
 
 :- pred unicode_escape(Code, Es) # "@var{Es} is the roff escape for
    the character of code @var{Code} (@tt{\\[u}@var{XXXX}@tt{]}, with
