@@ -90,7 +90,7 @@ target_base(SubDir, SrcBase, TargetBase) :-
     path_concat(SubDir, TargetBase0, TargetBase).
 
 :- use_module(library(stream_utils), [read_bytes/3]).
-:- use_module(engine(stream_basic), [open/3, close/1]).
+:- use_module(engine(stream_basic), [open/4, close/1]).
 
 :- export(image_pixel_size/3).
 :- pred image_pixel_size(File, W, H) # "Size of raster image @var{File}
@@ -104,7 +104,7 @@ image_pixel_size(File, W, H) :-
     png_size(Bs, W, H).
 
 read_file_head(File, N, Bs) :-
-    open(File, read, S),
+    open(File, read, S, [type(binary)]),
     read_bytes(S, N, Bs),
     close(S).
 
