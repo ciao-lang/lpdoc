@@ -3525,7 +3525,7 @@ eliminate_duplicates_([H|T], Seen, [H|NT]) :-
 :- doc(bug, "In usage text, hide (optionally, perhaps per package or
    module) the modules that are implicitly imported by some package. E.g.,
 
-   :- use_module(library(iso_char)).
+   :- use_module(library(iso_misc)).
  
    (imported by default) or:
 
