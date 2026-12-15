@@ -350,7 +350,7 @@ Description lists may contain richer elements as items:
   - `f(X0,...,Xn)` :: some term with variables `X0`, ..., `Xn`.
   - `X` :: a variable.
   - $x^2$ :: some math.
-  - $\bigwedge_j f_j(x_0, \ldots, x_n)$ :: some complex math.
+  - $\bigwedge_j f_j(x_0, \\ldots, x_n)$ :: some complex math.
 ``` 
 
 which produces:
@@ -361,7 +361,7 @@ which produces:
   - `f(X0,...,Xn)` :: some term with variables `X0`, ..., `Xn`.
   - `X` :: a variable.
   - $x^2$ :: some math.
-  - $\bigwedge_j f_j(x_0, \ldots, x_n)$ :: some complex math.
+  - $\bigwedge_j f_j(x_0, \\ldots, x_n)$ :: some complex math.
 @end{note}
 
 An item can also have a label of its own in square brackets, which
