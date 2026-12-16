@@ -8,7 +8,7 @@
    @lib{doccfg}).").
 
 :- use_module(engine(stream_basic),
-    [fixed_absolute_file_name/3, absolute_file_name/3]).
+    [absolute_file_name/2, absolute_file_name/3]).
 :- use_module(library(pathnames), [path_concat/3]).
 :- use_module(library(aggregates)).
 :- use_module(lpdoc(autodoc_messages),[autodoc_message/3]).
@@ -107,7 +107,7 @@ get_pred_value(Name, Value) :-
 
 load_settings(InFile, InKind, Opts) :-
     clean_autodoc_settings,
-    fixed_absolute_file_name(InFile, '.', InFile2),
+    absolute_file_name(InFile, InFile2),
     ( InKind = doccfg ->
         ( dyn_load_doccfg(InFile2) -> true
         ; throw(autodoc_error("could not load doccfg file ~w", [InFile]))

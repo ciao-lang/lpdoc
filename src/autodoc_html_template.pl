@@ -4,7 +4,7 @@
 :- doc(author, "Jose F. Morales").
 
 :- use_module(library(system), [file_exists/1]).
-:- use_module(engine(stream_basic), [fixed_absolute_file_name/3]).
+:- use_module(engine(stream_basic), [absolute_file_name/2]).
 :- use_module(library(stream_utils), [file_to_string/2]).
 :- use_module(library(pathnames), [path_concat/3]).
 :- use_module(library(lists), [member/2, append/3]).
@@ -53,7 +53,7 @@ fmt_html_template(File, Args0) := R :-
     %
     append(Args0, WS, Args),
     %
-    ( File2 = ~fixed_absolute_file_name(~locate_tmpl(File), '.'),
+    ( File2 = ~absolute_file_name(~locate_tmpl(File)),
       file_exists(File2),
       String = ~file_to_string(File2) ->
         true
