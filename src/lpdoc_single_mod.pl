@@ -8,7 +8,7 @@
    existing manual.").
 
 :- use_module(library(pathnames)).
-:- use_module(engine(stream_basic), [absolute_file_name/2]).
+:- use_module(engine(stream_basic), [absolute_file_name/3]).
 :- use_module(library(terms), [atom_concat/2]).
 :- use_module(library(persdb/datadir), [ensure_datadir/2]).
 :- use_module(library(bundle/bundle_paths), [bundle_path/4]).
@@ -40,7 +40,7 @@ lpdoc_single_mod(Spec) :-
     ( DocPath0 = ~ext_html_doc_file(Spec) ->
         DocPath = DocPath0
     ; % Generate at tmp_doc
-      ModPath = ~absolute_file_name(Spec),
+      ModPath = ~absolute_file_name(Spec, [file_type(source), access(read)]),
       OutDir = ~tmp_doc_path,
       doc_cmd(ModPath, [name_value(output_dir, OutDir),
                         name_value(pending_messages, no)],
@@ -54,7 +54,7 @@ lpdoc_single_mod(Spec) :-
      (omit sections, title, etc.)".
 
 lpdoc_single_mod_embedded(Spec) :-
-    ModPath = ~absolute_file_name(Spec),
+    ModPath = ~absolute_file_name(Spec, [file_type(source), access(read)]),
     OutDir = ~tmp_doc_path,
     doc_cmd(ModPath, [name_value(output_dir, OutDir),
                       name_value(html_layout, embedded),
@@ -82,7 +82,8 @@ ext_html_doc_file(Spec) := DocPath :-
 
 % TODO: add some lpdoc option to generate embedded doc or use lpdoc as service
 lpdoc_single_mod_path(Spec) := DocPath :-
-    ModPath = ~absolute_file_name(Spec),
+    absolute_file_name(Spec, ModPath,
+        [file_type(source), access(read), file_errors(fail)]),
     path_splitext(ModPath, ModBase, '.pl'), % remove '.pl'
     path_split(ModBase, _ModDir, ModName),
     OutDir = ~tmp_doc_path,
