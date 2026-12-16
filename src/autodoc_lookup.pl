@@ -58,8 +58,9 @@ get_bundle_manual_source(Bundle, R) :-
 :- doc(section, "Lookup generated documentation files").
 
 :- use_module(library(bundle/bundle_paths),
-    [bundle_path/4, reverse_bundle_path/3, ext_find_pl_filename/3]).
+    [bundle_path/4, reverse_bundle_path/3]).
 :- use_module(engine(internals), ['$bundle_id'/1]).
+:- use_module(engine(stream_basic), [absolute_file_name/3]).
 
 :- export(html_doc_file/2).
 % Documentation (in HTML) for a bundle, module, or package. Note that
@@ -69,7 +70,9 @@ html_doc_file(Spec, HtmlFile) :-
     % TODO: do not ignore the whole path
     ( Spec = bundle(Bundle) ->
         Basename = ''
-    ; ext_find_pl_filename(Spec, '', AbsFile),
+    ; absolute_file_name(Spec, AbsFile0,
+          [file_type(source), opt(''), access(read), file_errors(fail)]),
+      ( atom_concat(AbsFile, '.pl', AbsFile0) -> true ; AbsFile = AbsFile0 ),
       reverse_bundle_path(AbsFile, Bundle, Rel),
       path_basename(Rel, Basename)
     ),
