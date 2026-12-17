@@ -2034,7 +2034,7 @@ modspec_name(ModSpec, Name) :-
 classify_files([], _Base, [], [], [], _).
 classify_files([File|Files], Base, UFiles, SFiles, EFiles, DocSt) :-
     ( path_dirname(Base, CurrDir),
-      absolute_file_name(File, '', '.pl', CurrDir, _, AbsFile, _),
+      absolute_file_name(File, _, [file_type(source), opt(''), relative_to(CurrDir), base(AbsFile)]),
       reverse_bundle_path(AbsFile, Bundle, Rel) ->
         % Found in a given bundle
         path_basename(Rel, ModName)
