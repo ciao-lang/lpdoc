@@ -326,7 +326,7 @@ space_like --> [0'\t].
 space_like --> [0'\n].
 
 accent(0'\").
-accent(0'').
+accent(0''').
 accent(0',).
 accent(0'^).
 accent(0'`).

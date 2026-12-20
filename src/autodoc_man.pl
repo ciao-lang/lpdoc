@@ -177,7 +177,7 @@ man_escape([C|Cs], Pos, Es) :-
 
 ascii_escape(0'\\, "\\e").
 ascii_escape(0'-, "\\-").
-ascii_escape(0'', "\\(aq").
+ascii_escape(0''', "\\(aq").
 ascii_escape(0'`, "\\(ga").
 ascii_escape(0'^, "\\(ha").
 ascii_escape(0'~, "\\(ti").
@@ -530,7 +530,7 @@ man_block(Begin, X, End, R) :-
    roff, and the combining character of code @var{Mark}.".
 
 accent_mark('`'([X]),  X, 0'`, 0x300).
-accent_mark(''''([X]), X, 0'', 0x301).
+accent_mark(''''([X]), X, 0''', 0x301).
 % NOTE: Escaped ^ and ~ due to fsyntax!
 accent_mark(^'^'([X]), X, 0'^, 0x302).
 accent_mark(^'~'([X]), X, 0'~, 0x303).
@@ -549,7 +549,7 @@ accent_mark('b'([X]),  X, none, 0x331).
    @tt{\\(}@var{Name}@var{X} (see @pred{accent_mark/4}).".
 
 named_accent(0'`, X) :- member(X, "aeiouAEIOU").
-named_accent(0'', X) :- member(X, "aeiouyAEIOUY").
+named_accent(0''', X) :- member(X, "aeiouyAEIOUY").
 named_accent(0'^, X) :- member(X, "aeiouAEIOU").
 named_accent(0'~, X) :- member(X, "anoANO").
 named_accent(0':, X) :- member(X, "aeiouyAEIOU").

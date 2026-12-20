@@ -1076,7 +1076,7 @@ fix_nodename_char(C, NC) :-
 % illegal_nodename_char(0'. ,0'  ). % Can actually be used?
 illegal_nodename_char(0',, 0' ).
 illegal_nodename_char(0':, 0'-).
-illegal_nodename_char(0'', 0' ).
+illegal_nodename_char(0''', 0' ).
 illegal_nodename_char(0'@, 0' ). % No commands recommended
 
 :- regtype illegal_nodename_repeated_char/1.
