@@ -326,6 +326,9 @@ Numbered items and the other kinds do not mix: where items change from
 one to the other, a list ends and a new one starts, also when there is
 no empty line between them.
 
+The dot after the number must be followed by a space: a line that
+starts with, e.g., `1.5` is text.
+
 Description lists are used to describe some denoted elements:
 
 ```

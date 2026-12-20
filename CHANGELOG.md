@@ -31,6 +31,8 @@
  - info and pdf: a reference to a section within a chapter led
    nowhere (pdf printed it as undefined); such sections now have
    anchors.
+ - markdown: a line of text that started with a number such as `1.5` or
+   `4.4.3` was taken for a numbered item.
 
 ## [5.0.0] - 2026-12-01
 
