@@ -36,6 +36,10 @@
    anchors.
  - markdown: a line of text that started with a number such as `1.5` or
    `4.4.3` was taken for a numbered item.
+ - info: formulas are shown, as their TeX source (they were left out),
+   and `@@hfill` no longer gives an error.
+ - pdf: a formula can be the label of an item in a description list
+   (the item lost its label).
 
 ## [5.0.0] - 2026-12-01
 

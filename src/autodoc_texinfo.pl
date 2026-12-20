@@ -133,8 +133,14 @@ rw_command(hspace(_), _, R) :- !, R = raw("@ ").
 
 rw_command(p(""),        _, [raw_fc, raw_nleb]) :- !.
 rw_command(noindent(""), _, infocmd("noindent")) :- !.
-rw_command(mathenv(S),          _, [infoenv("tex", [raw("$"), raw(S), raw("$")])]) :- !.
-rw_command(mathenv(display,S),  _, [infoenv("tex", [raw("$$"), raw(S), raw("$$"), raw_nl])]) :- !. % this one is new in our texinfo
+% Info shows the source of the formulas.
+rw_command(mathenv(S),          _, R) :- !,
+    texinfo_math(S, S1),
+    R = [raw("@math{"), raw(S1), raw("}")].
+% (no @displaymath: makeinfo has it only since texinfo 6.8)
+rw_command(mathenv(display,S),  _, R) :- !,
+    R = [infoenv("tex", [raw("$$"), raw(S), raw("$$"), raw_nl]),
+         if(info, infoenv("display", mathenv(S)))].
 rw_command(defmathcmd_(Cmd,NS,Def), _, R) :- number_codes(N, 10, NS), !,
     % new math command (MathJax)
     def_cmd_args(1, N, Args),
@@ -267,8 +273,8 @@ rw_command(cellr(X),  _, R) :- !, R = X.
 rw_command(hcell(X),  _, R) :- !, R = X.
 rw_command(hcellc(X), _, R) :- !, R = X.
 rw_command(hcellr(X), _, R) :- !, R = X.
-% rw_command(hfill(""),_,[if(tex, infocmd("hfill", []))]) :- !.
-rw_command(hfill(""), _, infocmd("hfill", [])) :- !.
+% (makeinfo does not know @hfill; info just does not get the space)
+rw_command(hfill(""), _, raw("@inlinefmt{tex,@hfill}")) :- !.
 rw_command(iso(""),   _, raw("@key{ @bullet{} ISO @bullet{} }")) :- !.
 rw_command(href(URL), _, NBody) :- !,
     NBody = [raw("@uref{"), raw(URL), raw("}")].
@@ -613,6 +619,54 @@ rw_command_body(copyright(""), "copyright",    raw("")) :- !.
 rw_command_body(bullet(""),    "bullet",       raw("")) :- !.
 rw_command_body(result(""),    "result",       raw("")) :- !.
 
+:- pred texinfo_math(+(string, S0), -(string, S)) # "@var{S} is the formula @var{S0} as the
+   argument of @tt{@@math}. That argument ends at the brace that closes
+   it, and @tt{\\\\@{} and @tt{\\\\@}} count as braces there, so they
+   are written as @tt{\\\\lbrace} and @tt{\\\\rbrace} when they do not
+   match (as in @tt{\\\\left\\\\@{ ... \\\\right.}).".
+
+texinfo_math(S0, S) :-
+    math_escape_at(S0, S1),
+    ( balanced_braces(S1, 0) -> S = S1
+    ; math_name_braces(S1, S)
+    ).
+
+:- pred math_escape_at(+(string, S0), -(string, S)) # "@var{S} is
+   @var{S0} with each @tt{@@} escaped for texinfo.".
+
+math_escape_at([], []).
+math_escape_at("\\@"||Xs, "@@"||Ys) :- !,
+    math_escape_at(Xs, Ys).
+math_escape_at("@"||Xs, "@@"||Ys) :- !,
+    math_escape_at(Xs, Ys).
+math_escape_at([X|Xs], [X|Ys]) :-
+    math_escape_at(Xs, Ys).
+
+:- pred balanced_braces(+(string, S), +(int, N)) # "The braces of
+   @var{S} match, with @var{N} of them open before it.".
+
+balanced_braces([], 0).
+balanced_braces([X|Xs], N) :-
+    ( X = 0'{ -> N1 is N + 1
+    ; X = 0'} -> N > 0, N1 is N - 1
+    ; N1 = N
+    ),
+    balanced_braces(Xs, N1).
+
+:- pred math_name_braces(+(string, S0), -(string, S)) # "@var{S} is
+   @var{S0} with @tt{\\\\lbrace} for @tt{\\\\@{} and @tt{\\\\rbrace}
+   for @tt{\\\\@}}.".
+
+math_name_braces([], []).
+math_name_braces("\\\\"||Xs, "\\\\"||Ys) :- !,
+    math_name_braces(Xs, Ys).
+math_name_braces("\\{"||Xs, "\\lbrace "||Ys) :- !,
+    math_name_braces(Xs, Ys).
+math_name_braces("\\}"||Xs, "\\rbrace "||Ys) :- !,
+    math_name_braces(Xs, Ys).
+math_name_braces([X|Xs], [X|Ys]) :-
+    math_name_braces(Xs, Ys).
+
 % Join a row's already-rewritten cell results with " @tab " between
 % them (not before the first or after the last).
 % "@columnfractions .47 .47" for [50,50]. The fractions are shrunk by a
@@ -918,14 +972,16 @@ fmt_header_and_cover(TitleR, PaperType, DocSt, R) :-
       raw("\\input texinfo @c -*- texinfo -*-"), raw_nl,
       % Box-drawing characters, which texinfo.tex does not define (see
       % etc/lpdocboxchars.tex), the font sizes (see
-      % etc/lpdocfontsizes.tex), and centering (see
-      % etc/lpdoccenter.tex). Only the TeX output needs them, hence
-      % the @tex: info and html keep the characters as they are, and
-      % info has a single font size and does not center.
+      % etc/lpdocfontsizes.tex), centering (see etc/lpdoccenter.tex),
+      % and formulas in arguments (see etc/lpdocmath.tex). Only the TeX
+      % output needs them, hence the @tex: info and html keep the
+      % characters as they are, and info has a single font size, does
+      % not center, and shows the source of the formulas.
       raw("@tex"), raw_nl,
       raw("\\input lpdocboxchars"), raw_nl,
       raw("\\input lpdocfontsizes"), raw_nl,
       raw("\\input lpdoccenter"), raw_nl,
+      raw("\\input lpdocmath"), raw_nl,
       raw("@end tex"), raw_nl,
       backend_comment("%**start of header"),
       infocmd("setfilename", string_esc(NameS)),
@@ -1423,6 +1479,7 @@ copy_lpdoc_tex_styles(TexiDir) :-
 lpdoc_tex_style('lpdocboxchars.tex').
 lpdoc_tex_style('lpdocfontsizes.tex').
 lpdoc_tex_style('lpdoccenter.tex').
+lpdoc_tex_style('lpdocmath.tex').
 
 %% Make sure it generates postscript fonts, not bitmaps (selecting
 %% -Ppdf often does the trick). -z preserves hypertext links.

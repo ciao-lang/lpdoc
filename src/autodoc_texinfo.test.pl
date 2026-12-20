@@ -165,6 +165,59 @@ write_lines(Dir, Name, Lines) :-
     string_to_file(Text, File).
 
 % ---------------------------------------------------------------------------
+:- doc(section, "Formulas and filling space").
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["with $\\bigwedge_j x_j$ in it"],
+      Str = "with @math{\\bigwedge_j x_j} in it")
+   + not_fails
+   # "A formula stays in its line, as TeX, which info shows.".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["- $x^2$ :: some math"],
+      Str = "@item @math{x^2} \nsome math")
+   + not_fails
+   # "Also when it is the label of an item.".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["the set $\\{a\\}$"],
+      Str = "@math{\\{a\\}}")
+   + not_fails
+   # "Braces that match need nothing...".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["$\\left\\{ x \\right.$"],
+      Str = "@math{\\left\\lbrace  x \\right.}")
+   + not_fails
+   # "... and the others are named, since @tt{@@math} ends at the
+      brace that closes it.".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["$a @@ b$"],
+      Str = "@math{a @@ b}")
+   + not_fails
+   # "An @tt{@@} is escaped.".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["@begin{displaymath}", "x^2", "@end{displaymath}"],
+      Str = "@ifinfo\n@display\n@math{")
+   + not_fails
+   # "A long formula is in a display of its own in info...".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["@begin{displaymath}", "x^2", "@end{displaymath}"],
+      Str = "@tex\n$$")
+   + not_fails
+   # "... and is TeX's in pdf.".
+
+:- test texinfo_has(Lines, Str)
+   : (Lines = ["left @hfill right"],
+      Str = "left @inlinefmt{tex,@hfill}right")
+   + not_fails
+   # "Only TeX gets the filling space: makeinfo does not know
+      @tt{@@hfill}.".
+
+% ---------------------------------------------------------------------------
 
 :- pred texinfo_count(Lines, Str, N) # "@var{Str} occurs @var{N} times
    in the texinfo that @tt{lpdoc} generates for the text of a @tt{.md}

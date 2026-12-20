@@ -1,0 +1,10 @@
+% lpdocmath.tex -- formulas in the arguments of commands, in TeX output
+%
+% texinfo.tex reads the argument of @math as TeX (with \ as the escape
+% character), but not if @math is itself in the argument of a command,
+% such as an @item of a @table or a title: that argument was already
+% read as texinfo, where \ is just a character. So read it again.
+% (256 is no character at the end of the line, as -1, but texinfo.tex
+% makes - active)
+
+\gdef\finishmath#1{\endlinechar=256 \scantokens{#1}$\endgroup}

@@ -1139,7 +1139,8 @@ escapeseq --> "@{"
    @@hfill right} puts @em{right} at the right edge, and
    @tt{@@hfill text} sets @em{text} flush right. In html a line ends at
    a line break (@tt{@@br}) or a block (a list, a table, code, ...).
-   In print it is texinfo's own @tt{@@hfill}; man pages ignore it.
+   In print it is texinfo's own @tt{@@hfill}; info and man pages
+   ignore it.
 
    @item{@tt{@@bf@{}@em{text}@tt{@}}} @cindex{@@bf command} @em{text}
    will be formatted in @index{bold face} or any other @index{strong
@@ -1537,7 +1538,7 @@ escapeseq --> "@{"
    is no network access. When no @apl{MathJax} is available at all, @apl{lpdoc}
    warns and writes the source of each formula in place of the formula
    itself, so that something readable is left in the document rather
-   than a blank.
+   than a blank. Info, which has no formulas, shows their source too.
 
    @item @bf{Inclusion commands:}
   
