@@ -372,7 +372,7 @@ icmd_type(idx_env(t,t,t,d,d)). % index command
 icmd_type(idx_cite(t)). % indexed citations (list of cite_item/2 inside, each with one label)
 % dependency with a separated section (depending on the backend, it may include
 % or not the contents of the separated section)
-icmd_type(backend_include_component(t)).
+icmd_type(backend_include_component(t,t)).
 icmd_type(hfill).
 icmd_type(linebreak). % break the current line (should it be like "@p @noindent"?)
 icmd_type(row(d)). % a table body row; only built by table_group_rows/2, never parsed directly
@@ -1310,7 +1310,8 @@ rewrite_cmd(component_link(Base), DocSt, L) :- !,
     absfile_for_subtarget(Base, Backend, cr, F),
     % TODO: hack, remove the path since we live in the same directory
     path_basename(F, FName),
-    L = backend_include_component(FName).
+    component_depth(Base, Depth),
+    L = backend_include_component(FName, Depth).
 % ... (shared commands) ...
 rewrite_cmd(version(""), DocSt,  R) :- !,
     % TODO: Allow different views of the version
@@ -2315,6 +2316,7 @@ toc_kind := subparts      % First level of TOC subtree
       | navmenu(_)    % Navigation menu (for web pages)
       | global        % Global (all except local contents, hide children)
       | local         % Local contents (current page)
+      | references    % The references (bibliography)
       | indices.      % Indices
 
 % TODO: include the navigation buttons as views here?
@@ -2378,10 +2380,11 @@ fmt_toc(navmenu(MenuStyle), DocSt, R) :- !,
 fmt_toc(global_and_indices, DocSt, R) :- !,
     % TODO: ad-hoc for texinfo backend (simplify)
     Rg = ~fmt_toc_tree(global, DocSt),
+    Rr = ~fmt_toc_tree(references, DocSt),
     Ri = ~fmt_toc_tree(indices, DocSt),
     ( \+ doctree_is_empty(Ri) ->
-        doctree_simplify([Rg, raw_nl, raw("Indexes"), raw_nl, raw_nl, Ri], R0)
-    ; R0 = Rg
+        doctree_simplify([Rg, Rr, raw_nl, raw("Indexes"), raw_nl, raw_nl, Ri], R0)
+    ; doctree_simplify([Rg, Rr], R0)
     ),
     ( \+ doctree_is_empty(R0) ->
         R = [infoenv("menu", R0)]
@@ -2787,6 +2790,12 @@ toc_source(local, curr_toc_tree).
 toc_link_filter(local, Props, Link, yes) :-
     doclink_is_local(Link),
     \+ section_prop(summary_section, Props).
+
+% The references (for the menu of texinfo)
+toc_title(references, _, string_esc("References")).
+toc_source(references, full_toc_tree).
+toc_link_filter(references, Props, _Link, yes) :-
+    section_prop(is_special(references), Props).
 
 % TOC for indices
 toc_title(indices, _, string_esc("Indices")).

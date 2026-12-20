@@ -3,14 +3,14 @@
 :- doc(title, "Tests for the texinfo backend").
 
 :- doc(module, "These tests run the @tt{lpdoc} command on a small
-   @tt{.md} document in a temporary directory, and check the texinfo
-   that it generates for it.").
+   @tt{.md} document, or on a small manual, in a temporary directory,
+   and check the texinfo that it generates for it.").
 
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
 :- use_module(library(pathnames), [path_concat/3]).
 :- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
-:- use_module(library(lists), [append/3, length/2]).
+:- use_module(library(lists), [append/3, length/2, list_concat/2]).
 :- use_module(library(aggregates), [findall/3]).
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
 :- use_module(library(bundle/bundle_paths), [bundle_path/4]).
@@ -95,6 +95,76 @@ texinfo_lacks(Lines, Str) :-
    + not_fails
    # "Of the sections of a file with the same title, only the first one
       has the anchor, which is the one a reference to the title finds.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "The parts of a manual").
+
+% (in all of them, the manual of manual_texinfo_has/2)
+:- test manual_texinfo_has(Name, Str)
+   : (Name = 'main', Str = "* A::\n* B::\n* References::\n\nIndexes\n")
+   + not_fails
+   # "The main menu has the direct parts of the manual and the
+      references, as the nodes that are right below it.".
+
+:- test manual_texinfo_has(Name, Str)
+   : (Name = 'main',
+      Str = "@include a.texic\n@ifinfo\n@lowersections\n@end ifinfo\n@include a1.texic\n@ifinfo\n@raisesections\n@end ifinfo\n")
+   + not_fails
+   # "In info a part of a part is one level below it.".
+
+:- test manual_texinfo_has(Name, Str)
+   : (Name = 'main',
+      Str = "@ifinfo\n@lowersections\n@lowersections\n@end ifinfo\n@include a11.texic\n@ifinfo\n@raisesections\n@raisesections\n@end ifinfo\n@include b.texic\n")
+   + not_fails
+   # "And a part of that one, two levels; the next part is again at the
+      level of the first.".
+
+:- test manual_texinfo_has(Name, Str)
+   : (Name = 'a11', Str = "@node A11\n@chapter A11\n")
+   + not_fails
+   # "Every part is written as a chapter, as it is in pdf, with no
+      pointers in its node: makeinfo works them out.".
+
+:- pred manual_texinfo_has(Name, Str) # "The texinfo of the part
+   @var{Name} of a manual with the parts @tt{a} (with @tt{a1} below it,
+   and @tt{a11} below that one) and @tt{b} contains @var{Str}.".
+
+manual_texinfo_has(Name, Str) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(manual_texinfo_in(Dir, Name, Texinfo), Port),
+    rmtempdir(Dir),
+    port_call(Port),
+    append(_, Rest, Texinfo),
+    append(Str, _, Rest),
+    !.
+
+manual_texinfo_in(Dir, Name, Texinfo) :-
+    atom_codes(Dir, DirCs),
+    list_concat(["filepath := '", DirCs, "'."], Filepath),
+    write_lines(Dir, 'SETTINGS.pl',
+                [":- module(_, [], [doccfg]).",
+                 "output_name := 'man'.",
+                 Filepath,
+                 "doc_structure := 'main'-['a'-['a1'-['a11']], 'b']."]),
+    write_lines(Dir, 'main.md', ["\\title T", "", "Text."]),
+    write_lines(Dir, 'a.md', ["\\title A", "", "Text."]),
+    write_lines(Dir, 'a1.md', ["\\title A1", "", "Text."]),
+    write_lines(Dir, 'a11.md', ["\\title A11", "", "Text."]),
+    write_lines(Dir, 'b.md', ["\\title B", "", "Text."]),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    process_call(Lpdoc, ['-t', 'texi', 'SETTINGS.pl'],
+                 [cwd(Dir), stdout(null), stderr(null), status(0)]),
+    atom_concat(Name, '.texic', Base),
+    path_concat(Dir, 'man.cachedoc/texinfo', TexinfoDir),
+    path_concat(TexinfoDir, Base, File),
+    file_to_string(File, Texinfo).
+
+write_lines(Dir, Name, Lines) :-
+    lines_text(Lines, Text),
+    path_concat(Dir, Name, File),
+    string_to_file(Text, File).
+
+% ---------------------------------------------------------------------------
 
 :- pred texinfo_count(Lines, Str, N) # "@var{Str} occurs @var{N} times
    in the texinfo that @tt{lpdoc} generates for the text of a @tt{.md}

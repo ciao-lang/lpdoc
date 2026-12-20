@@ -343,7 +343,7 @@ rw_command(htmlcomment(C), _, NewCommand) :- !,
 %
 rw_command(section_env(SecProps, SectLabel, TitleR, Body), DocSt, R) :- !,
     fmt_section_env(SecProps, SectLabel, TitleR, Body, DocSt, R).
-rw_command(backend_include_component(_), _DocSt, nop) :- !.
+rw_command(backend_include_component(_,_), _DocSt, nop) :- !.
 rw_command(hfill, _DocSt, R) :- !, % vertical space
     % TODO: finish
     R = raw(" ").

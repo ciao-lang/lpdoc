@@ -24,6 +24,9 @@
 
 ### Fixed
 
+ - info: the parts of a manual nest as its menus show them (they were
+   all at the same level, so that "next" and "up" did not agree with
+   the menus), and the references have their entry in the main menu.
  - A reference to a title whose `--` or `---` markdown had turned
    into a dash did not find it.
  - Manual: its changelog left out the patch versions (`no_patches`, a

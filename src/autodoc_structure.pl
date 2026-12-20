@@ -110,4 +110,18 @@ all_component_specs := Cs :-
 
 component_spec(C) :- docstr_node(_, C, P, _), \+ P = '__root__'.
 
+:- export(component_depth/2).
+:- pred component_depth(+(atm, Mod), -(int, Depth))
+   # "@var{Depth} is the number of components above @var{Mod} in
+      @tt{doc_structure/1}, not counting the main one: 0 for its direct
+      components (and for anything that is not a component).".
+component_depth(Mod, Depth) :-
+    ( docstr_node(Mod, _, Parent, _),
+      docstr_node(Parent, _, ParentOfParent, _),
+      \+ ParentOfParent = '__root__' ->
+        component_depth(Parent, Depth0),
+        Depth is Depth0+1
+    ; Depth = 0
+    ).
+
 

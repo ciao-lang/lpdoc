@@ -404,9 +404,17 @@ rw_command(infoenv_onlytex(Cmd, Body), _DocSt, R) :- !,
 %
 rw_command(section_env(SecProps, SectLabel, TitleR, BodyR), DocSt, R) :- !,
     fmt_section_env(SecProps, SectLabel, TitleR, BodyR, DocSt, R).
-rw_command(backend_include_component(Name), _DocSt, R) :- !,
+% Each component is written as a chapter. In info, where the menus follow
+% the structure of the manual, its sections go as deep as its menu entry
+% (pdf keeps a chapter for each component).
+rw_command(backend_include_component(Name, Depth), _DocSt, R) :- !,
     atom_codes(Name, NameS),
-    R = infocmd("include", raw(NameS)).
+    IncludeR = infocmd("include", raw(NameS)),
+    ( Depth = 0 -> R = IncludeR
+    ; repeat_infocmd(Depth, "lowersections", LowerR),
+      repeat_infocmd(Depth, "raisesections", RaiseR),
+      R = [if(info, LowerR), IncludeR, if(info, RaiseR)]
+    ).
 rw_command(hfill, _DocSt, R) :- !, % vertical space
     %% some versions of makeinfo do not seem to like @hfill... 
     R = if(tex, infocmd("hfill")).
@@ -789,13 +797,6 @@ fmt_section_env(SecProps, TopSectLabel0, TitleR2, RestR, DocSt, ModR) :-
     ( section_prop(paper_opts(StartPage, PaperType), SecProps) -> true ; fail ),
     get_nodename(TopSectLabel0, TopSectLabel),
     %
-    ( docst_mvar_get(DocSt, nav, Nav) ->
-        true
-    ; throw(error(no_navigation, fmt_section_env/6))
-    ),
-    Nav = nav(_, Top, _Up, _Prev, Next),
-    nav_label(Next, Top, NextLabel2),
-    %
     % Version (if available)
     ( doctree_is_empty(GVersShortR) ->
         GVersShortRs = []
@@ -842,10 +843,7 @@ fmt_section_env(SecProps, TopSectLabel0, TitleR2, RestR, DocSt, ModR) :-
         CopyrightR,
         raw_nl,
         % The top node
-        infocmd("node", [raw("Top"), raw(", "),
-                         raw(NextLabel2), raw(", "),
-                         raw("(dir)"), raw(", "),
-                         raw("(dir)")]),
+        infocmd("node", raw("Top")),
         infocmd("top", raw(TopSectLabel))
       ]),
       RestR,
@@ -887,6 +885,13 @@ apply_emph([R|Rs0], [em(R)|Rs]) :- apply_emph(Rs0, Rs).
 
 fmt_cover_subtitle_extra(Rs, Rs2) :-
     map_infocmd(Rs, "subtitle", Rs2).
+
+:- pred repeat_infocmd(+(int, N), +(string, Command), -(doctree, R))
+   # "@var{R} is the info command @var{Command}, @var{N} times.".
+repeat_infocmd(0, _Command, []) :- !.
+repeat_infocmd(N, Command, [infocmd(Command)|Rs]) :-
+    N1 is N-1,
+    repeat_infocmd(N1, Command, Rs).
 
 % apply info Command to each R
 map_infocmd([],     _Command, []).
@@ -995,30 +1000,13 @@ fmt_section(SecProps, SectLabel0, TitleR, BodyR, DocSt, R) :-
                      AnchorR]
         ; SectR = [SR, AnchorR]
         )
-    ; ( docst_mvar_get(DocSt, nav, Nav) ->
-          true
-      ; throw(error(no_navigation, fmt_section/6))
-      ),
-      Nav = nav(_, Top, Up, Prev, Next),
-      retractall_fact(anchored(Base, _)), % (a file starts with its node)
+    ; retractall_fact(anchored(Base, _)), % (a file starts with its node)
       get_nodename(SectLabel0, SectLabel2), % TODO: missing escape of SectLabel0?
-      nav_label(Up, Top, UpLabel2),
-      nav_label(Prev, Top, PrevLabel2),
-      nav_label(Next, Top, NextLabel2),
-      SectR = [infocmd("node", [raw(SectLabel2), raw(", "),
-                                raw(NextLabel2), raw(", "),
-                                raw(PrevLabel2), raw(", "), 
-                                raw(UpLabel2)]),
-               backend_comment("node-name, next, previous, up"),
-               SR]
+      % (makeinfo works out the next, previous and up nodes)
+      SectR = [infocmd("node", raw(SectLabel2)), SR]
     ),
     fmt_structuring(SecProps, TitleR, SR),
     R = [SectR, BodyR].
-
-nav_label(no_link, _, SectLabel2) :- !, SectLabel2 = "".
-nav_label(Link, TopLink, SectLabel2) :- Link == TopLink, !, SectLabel2 = "Top". % Special case
-nav_label(link_to(_, SectLabel), _, SectLabel2) :-
-    get_nodename(SectLabel, SectLabel2).
 
 :- pred section_anchor(+(atm, Base), +(string, Title), -(string, Anchor))
    # "@var{Anchor} is the name of the anchor of the section @var{Title}
