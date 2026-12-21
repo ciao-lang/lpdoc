@@ -1349,23 +1349,37 @@ fmt_changes(Special, Changes, DocSt) := ChangesR :-
     ),
     ChangesR = ~nonbody_section(Special, 'changes', "Changelog", Changes2, DocSt).
 
-gen_changes([], _NoPatches, nop) :- !.
-gen_changes(Xs, NoPatches, R) :-
-    gen_changes_(Xs, NoPatches, Items),
-    R = description_env(Items).
+gen_changes(Xs0, NoPatches, R) :-
+    ( NoPatches = yes -> drop_old_patches(Xs0, Xs) ; Xs = Xs0 ),
+    ( Xs = [] -> R = nop
+    ; gen_changes_(Xs, Items),
+      R = description_env(Items)
+    ).
 
-gen_changes_([], _, []).
-gen_changes_([change(Version, ChangeTextR0)|Changes], NoPatches, Cs) :-
-    ( ( NoPatches = yes, version_patch(Version, 0)
-      ; NoPatches = no
-      ) ->
-        version_string(Version, VersionStr),
-        Cs = [C|Cs0],
-        mark_heading_only(ChangeTextR0, ChangeTextR),
-        C = [item(bf(string_esc("Version "||VersionStr))), ChangeTextR]
-    ; Cs = Cs0
-    ),
-    gen_changes_(Changes, NoPatches, Cs0).
+gen_changes_([], []).
+gen_changes_([change(Version, ChangeTextR0)|Changes], [C|Cs]) :-
+    version_string(Version, VersionStr),
+    mark_heading_only(ChangeTextR0, ChangeTextR),
+    C = [item(bf(string_esc("Version "||VersionStr))), ChangeTextR],
+    gen_changes_(Changes, Cs).
+
+:- pred drop_old_patches(+(list, Cs0), -(list, Cs)) # "@var{Cs} are the
+   changes in @var{Cs0}, which go from the newest to the oldest, without
+   those for patch versions older than the newest version with no patch
+   number (@em{X.Y.0}).".
+
+drop_old_patches([], []).
+drop_old_patches([C|Cs0], [C|Cs]) :-
+    ( change_with_no_patch(C) -> drop_patches(Cs0, Cs)
+    ; drop_old_patches(Cs0, Cs)
+    ).
+
+drop_patches([], []).
+drop_patches([C|Cs0], Cs) :-
+    ( change_with_no_patch(C) -> Cs = [C|Cs1] ; Cs = Cs1 ),
+    drop_patches(Cs0, Cs1).
+
+change_with_no_patch(change(Version, _)) :- version_patch(Version, 0).
 
 %% Version entries are rendered as items in a description (not as a
 %% section). The headings below ("### Added" etc.) are plain headings,

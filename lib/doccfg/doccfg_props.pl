@@ -202,7 +202,7 @@ option_comment(no_version, "Do not include version information.").
 option_comment(versioned_output, "Include version in the output name.").
 option_comment(no_lpdocack, "Do not include an ack of LPdoc in output.").
 option_comment(no_changelog, "Do not include change log.").
-option_comment(no_patches, "Do not include comments for patches.").
+option_comment(no_patches, "Do not include comments for patches older than the latest X.Y.0.").
 option_comment(no_pauses, "Ignore @pause: show every reveal step of a slide at once (html backend).").
 option_comment(no_interface, "Do not include the usage and interface block.").
 option_comment(no_imports, "Do not include the block listing the modules used.").

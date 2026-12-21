@@ -339,9 +339,11 @@ in @tt{doc_mainopts}, one of its defaults), it is possible to include
 in the manual the version changes but not the patch changes (which
 might on the other hand be included in an @index{internals manual}).
 This is useful, for example, to document separately internal from
-general changes. A manual whose patch versions are releases (e.g.,
-@em{5.0.1}, with fixes to @em{5.0.0}) should leave @tt{no_patches} out
-of @tt{doc_mainopts}, so that they are listed in its changelog.
+general changes. The patch versions after the latest version with no
+patch number (e.g., @em{5.0.1} after @em{5.0.0}) are included in any
+case, since their changes are not in any other version yet. A manual
+whose patch versions are releases should leave @tt{no_patches} out of
+@tt{doc_mainopts}, so that all of them are listed in its changelog.
 
 The changes can also be written in markdown, as in the usual
 @tt{CHANGELOG.md} files (see @href{https://common-changelog.org/}): a

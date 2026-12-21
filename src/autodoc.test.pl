@@ -1,20 +1,21 @@
 :- module('autodoc.test', _, [assertions, nativeprops]).
 
-:- doc(title, "Tests for the documentation of assertions").
+:- doc(title, "Tests for the documentation of modules").
 
 :- doc(module, "These tests run the @tt{lpdoc} command on small
    modules in a temporary directory, and check the text of the html
-   output. They cover how the fields of an assertion are described:
-   those of a @tt{prop} assertion, and so those of a @tt{regtype}, read
-   as those of a @tt{pred} assertion, each in an item of its own, while
-   the calls field of a @tt{success} assertion is a condition for its
-   success field.").
+   output. They cover the versions that the changelog lists, and how
+   the fields of an assertion are described: those of a @tt{prop}
+   assertion, and so those of a @tt{regtype}, read as those of a
+   @tt{pred} assertion, each in an item of its own, while the calls
+   field of a @tt{success} assertion is a condition for its success
+   field.").
 
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
 :- use_module(library(pathnames), [path_concat/3, path_splitext/3]).
 :- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
-:- use_module(library(lists), [append/3]).
+:- use_module(library(lists), [append/3, list_concat/2]).
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
 :- use_module(library(bundle/bundle_paths), [bundle_path/4]).
 
@@ -55,6 +56,70 @@
       Out = [])
    + not_fails
    # "Calls and success fields.".
+
+% ---------------------------------------------------------------------------
+:- doc(section, "The versions in the changelog").
+
+:- test changelog_versions(Opt, Versions, Listed)
+   : (Opt = no_bugs,
+      Versions = ["1*2+1", "1*2+0", "1*1+1", "1*1+0"],
+      Listed = ["1.2#1", "1.2", "1.1#1", "1.1"])
+   + not_fails
+   # "All of them, without @tt{no_patches}.".
+
+:- test changelog_versions(Opt, Versions, Listed)
+   : (Opt = no_patches,
+      Versions = ["1*2+2", "1*2+1", "1*2+0", "1*1+1", "1*1+0"],
+      Listed = ["1.2#2", "1.2#1", "1.2", "1.1"])
+   + not_fails
+   # "With it, the patches older than the latest version with no patch
+      number are left out.".
+
+:- test changelog_versions(Opt, Versions, Listed)
+   : (Opt = no_patches,
+      Versions = ["1*10+0", "1*9+1", "1*9+0"],
+      Listed = ["1.10", "1.9"])
+   + not_fails
+   # "And so are all of them, if that version is the latest one.".
+
+:- pred changelog_versions(Opt, Versions, Listed) # "The changelog in
+   the html documentation of a module with the versions @var{Versions},
+   made by the @tt{lpdoc} command with the option @var{Opt} for the main
+   module, lists exactly the versions @var{Listed}, in that order.".
+
+changelog_versions(Opt, Versions, Listed) :-
+    mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+    once_port_reify(changelog_versions_in(Dir, Opt, Versions, Listed0), Port),
+    rmtempdir(Dir),
+    port_call(Port),
+    Listed0 = Listed.
+
+changelog_versions_in(Dir, Opt, Versions, Listed) :-
+    version_lines(Versions, Lines),
+    lines_text([":- module(vers, [p/1], [assertions]).",
+                ":- doc(title, \"Versions\").", "p(_)."|Lines], Src),
+    path_concat(Dir, 'vers.pl', File),
+    string_to_file(Src, File),
+    atom_concat('--doc_mainopts=', Opt, OptArg),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    process_call(Lpdoc, ['-t', 'html', OptArg, 'vers.pl'],
+                 [cwd(Dir), stdout(null), stderr(null), status(0)]),
+    path_concat(Dir, 'vers.html/verschanges.html', HtmlFile),
+    file_to_string(HtmlFile, Text),
+    listed_versions(Text, Listed).
+
+version_lines([], []).
+version_lines([V|Vs], [L|Ls]) :-
+    list_concat([":- doc(version(", V, ",2026/03/04), \"Changes.\")."], L),
+    version_lines(Vs, Ls).
+
+% (each one is shown as "Version X.Y (date)")
+listed_versions(Text, Vs) :-
+    ( append(_, "Version "||Rest, Text), append(V, " ("||Rest1, Rest) ->
+        Vs = [V|Vs0],
+        listed_versions(Rest1, Vs0)
+    ; Vs = []
+    ).
 
 % ---------------------------------------------------------------------------
 :- doc(section, "The modules").
