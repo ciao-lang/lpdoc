@@ -18,9 +18,6 @@
    navigation bar and the sidebar of html pages, and the example
    documents. The advice against `:` and `,` in titles for info is
    gone, since lpdoc rewrites the names of info nodes.
- - The option `no_patches` (a default of `doc_mainopts`) still lists
-   the patch versions after the latest one with no patch number, such
-   as the 1.10.1 being prepared after 1.10.0.
  - html: the navigation bar, while it stays at the top of the window,
    has some space below its buttons, above the page that scrolls
    under it.
@@ -32,8 +29,11 @@
    the menus), and the references have their entry in the main menu.
  - A reference to a title whose `--` or `---` markdown had turned
    into a dash did not find it.
- - Manual: its changelog left out the patch versions (`no_patches`, a
-   default of `doc_mainopts`); it now lists them all.
+ - `no_patches` (a default of `doc_mainopts`) left out every patch
+   version of a changelog, also the one being prepared (e.g., 1.10.1
+   after 1.10.0); it now leaves out only those before the latest
+   version with no patch number.  lpdoc's manual, whose patch versions
+   are releases, lists them all.
  - info and pdf: a reference to a section within a chapter led
    nowhere (pdf printed it as undefined); such sections now have
    anchors.

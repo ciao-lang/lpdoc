@@ -123,5 +123,3 @@ component_depth(Mod, Depth) :-
         Depth is Depth0+1
     ; Depth = 0
     ).
-
-
