@@ -6,14 +6,15 @@
    @tt{.md} document, or on a small manual, in a temporary directory,
    and check the texinfo that it generates for it.").
 
+:- use_module(library(system), [copy_file/2, find_executable/2]).
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
 :- use_module(library(pathnames), [path_concat/3]).
 :- use_module(library(stream_utils), [string_to_file/2, file_to_string/2]).
-:- use_module(library(lists), [append/3, length/2, list_concat/2]).
+:- use_module(library(lists), [append/3, length/2, list_concat/2, member/2]).
 :- use_module(library(aggregates), [findall/3]).
 :- use_module(library(port_reify), [once_port_reify/2, port_call/1]).
-:- use_module(library(bundle/bundle_paths), [bundle_path/4]).
+:- use_module(library(bundle/bundle_paths), [bundle_path/3, bundle_path/4]).
 
 % ---------------------------------------------------------------------------
 :- doc(section, "Overlays").
@@ -216,6 +217,76 @@ write_lines(Dir, Name, Lines) :-
    + not_fails
    # "Only TeX gets the filling space: makeinfo does not know
       @tt{@@hfill}.".
+
+% ---------------------------------------------------------------------------
+
+:- doc(section, "Characters in TeX").
+
+:- test tex_shows(Chars, N)
+   : (Chars = "⁰⁹⁺ⁿ₀₉₋〈〉⟩⟦⟧⟪⟫《》「」①⑩❶❿▭⛶", N = 0)
+   + not_fails
+   # "The characters that @tt{lpdocboxchars.tex} adds to those of
+      @tt{texinfo.tex}.".
+
+:- test tex_shows(Chars, N)
+   : (Chars = "Жア⚡🐞", N = 4)
+   + not_fails
+   # "Any other character is a box with its code, and is still reported
+      in the log.".
+
+:- test tex_shows(Chars, N)
+   : (Chars = "aé→─✓", N = 0)
+   + not_fails
+   # "Those with a definition already keep it.".
+
+:- pred tex_shows(Chars, N) # "@tt{pdftex}, with the definitions of
+   @tt{lpdoc}, typesets each of the characters in the string @var{Chars}
+   as something that is not empty, with no errors, and reports @var{N} of
+   them as not defined. It is not checked if there is no @tt{pdftex}.".
+
+tex_shows(Chars, N) :-
+    ( find_executable(pdftex, _) ->
+        mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+        once_port_reify(tex_undefined(Dir, Chars, N0), Port),
+        rmtempdir(Dir),
+        port_call(Port),
+        N0 = N
+    ; true
+    ).
+
+:- pred tex_undefined(+Dir, +(string, Chars), -(int, N)) # "As
+   @pred{tex_shows/2}, in the directory @var{Dir}. An error makes it
+   fail, since then the status of @tt{pdftex} is not 0.".
+
+tex_undefined(Dir, Chars, N) :-
+    copy_tex_file('texinfo.tex', Dir),
+    copy_tex_file('lpdocboxchars.tex', Dir),
+    findall(L, (member(C, Chars), tex_nonempty(C, L)), Ls),
+    append(Ls, ["@end tex", "@bye"], Ls1),
+    lines_text(["\\input texinfo", "@tex", "\\input lpdocboxchars"|Ls1], Text),
+    path_concat(Dir, 'chars.tex', TexFile),
+    string_to_file(Text, TexFile),
+    process_call(path(pdftex), ['-interaction=nonstopmode', 'chars.tex'],
+                 [cwd(Dir), stdin(null), stdout(string(Out)), stderr(null),
+                  env(['max_print_line'='1000']), status(0)]),
+    findall(x, (append(_, Rest, Out), append("not defined for", _, Rest)), Xs),
+    length(Xs, N).
+
+:- pred copy_tex_file(+File, +Dir) # "Copies @var{File}, one of the TeX
+   files of @tt{lpdoc}, to @var{Dir}.".
+
+copy_tex_file(File, Dir) :-
+    path_concat('etc', File, Path),
+    bundle_path(lpdoc, Path, From),
+    path_concat(Dir, File, To),
+    copy_file(From, To).
+
+:- pred tex_nonempty(+(character_code, C), -(string, L)) # "@var{L} is a
+   line of TeX that gives an error if @var{C} is typeset as nothing.".
+
+tex_nonempty(C, L) :-
+    list_concat(["\\setbox0=\\hbox{", [C],
+                 "}\\ifdim\\wd0=0pt \\errmessage{Empty}\\fi"], L).
 
 % ---------------------------------------------------------------------------
 

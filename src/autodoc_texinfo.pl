@@ -970,8 +970,8 @@ fmt_header_and_cover(TitleR, PaperType, DocSt, R) :-
     R = [
       raw("\\raggedbottom"), raw_nl,
       raw("\\input texinfo @c -*- texinfo -*-"), raw_nl,
-      % Box-drawing characters, which texinfo.tex does not define (see
-      % etc/lpdocboxchars.tex), the font sizes (see
+      % Box-drawing and other characters that texinfo.tex does not define
+      % (see etc/lpdocboxchars.tex), the font sizes (see
       % etc/lpdocfontsizes.tex), centering (see etc/lpdoccenter.tex),
       % and formulas in arguments (see etc/lpdocmath.tex). Only the TeX
       % output needs them, hence the @tex: info and html keep the

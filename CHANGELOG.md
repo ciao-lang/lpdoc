@@ -43,6 +43,10 @@
    and `@@hfill` no longer gives an error.
  - pdf: a formula can be the label of an item in a description list
    (the item lost its label).
+ - pdf: superscript and subscript digits, circled digits, and brackets
+   such as `〈〉`, `⟦⟧`, and `「」` are shown (they were left out), and
+   any other character that TeX does not have appears as a small box
+   with its code.
 
 ## [5.0.0] - 2026-12-01
 

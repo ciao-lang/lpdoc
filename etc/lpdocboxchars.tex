@@ -1,4 +1,5 @@
-% lpdocboxchars.tex -- box-drawing and pointer characters for the TeX output
+% lpdocboxchars.tex -- box-drawing, pointer, and other characters for the
+% TeX output
 %
 
 % texinfo.tex defines a few hundred Unicode characters but nothing in
@@ -206,3 +207,134 @@
 \global\DeclareUnicodeCharacter{2714}{\leavevmode\hbox{\txiding\char52}}% HEAVY CHECK MARK
 \global\DeclareUnicodeCharacter{2717}{\leavevmode\hbox{\txiding\char55}}% BALLOT X
 \global\DeclareUnicodeCharacter{2718}{\leavevmode\hbox{\txiding\char56}}% HEAVY BALLOT X
+
+% texinfo.tex makes - active, and defines it as something else in @code, so
+% the dimensions below need it as an ordinary character.
+\begingroup
+\catcode`\-=12
+
+% Superscripts and subscripts, as texinfo.tex does for 1, 2, and 3.
+\global\DeclareUnicodeCharacter{2070}{$^0$}% SUPERSCRIPT ZERO
+\global\DeclareUnicodeCharacter{2071}{$^i$}% SUPERSCRIPT LATIN SMALL LETTER I
+\global\DeclareUnicodeCharacter{2074}{$^4$}% SUPERSCRIPT FOUR
+\global\DeclareUnicodeCharacter{2075}{$^5$}% SUPERSCRIPT FIVE
+\global\DeclareUnicodeCharacter{2076}{$^6$}% SUPERSCRIPT SIX
+\global\DeclareUnicodeCharacter{2077}{$^7$}% SUPERSCRIPT SEVEN
+\global\DeclareUnicodeCharacter{2078}{$^8$}% SUPERSCRIPT EIGHT
+\global\DeclareUnicodeCharacter{2079}{$^9$}% SUPERSCRIPT NINE
+\global\DeclareUnicodeCharacter{207A}{$^{+}$}% SUPERSCRIPT PLUS SIGN
+\global\DeclareUnicodeCharacter{207B}{$^{-}$}% SUPERSCRIPT MINUS
+\global\DeclareUnicodeCharacter{207C}{$^{=}$}% SUPERSCRIPT EQUALS SIGN
+\global\DeclareUnicodeCharacter{207D}{$^($}% SUPERSCRIPT LEFT PARENTHESIS
+\global\DeclareUnicodeCharacter{207E}{$^)$}% SUPERSCRIPT RIGHT PARENTHESIS
+\global\DeclareUnicodeCharacter{207F}{$^n$}% SUPERSCRIPT LATIN SMALL LETTER N
+\global\DeclareUnicodeCharacter{2080}{$_0$}% SUBSCRIPT ZERO
+\global\DeclareUnicodeCharacter{2081}{$_1$}% SUBSCRIPT ONE
+\global\DeclareUnicodeCharacter{2082}{$_2$}% SUBSCRIPT TWO
+\global\DeclareUnicodeCharacter{2083}{$_3$}% SUBSCRIPT THREE
+\global\DeclareUnicodeCharacter{2084}{$_4$}% SUBSCRIPT FOUR
+\global\DeclareUnicodeCharacter{2085}{$_5$}% SUBSCRIPT FIVE
+\global\DeclareUnicodeCharacter{2086}{$_6$}% SUBSCRIPT SIX
+\global\DeclareUnicodeCharacter{2087}{$_7$}% SUBSCRIPT SEVEN
+\global\DeclareUnicodeCharacter{2088}{$_8$}% SUBSCRIPT EIGHT
+\global\DeclareUnicodeCharacter{2089}{$_9$}% SUBSCRIPT NINE
+\global\DeclareUnicodeCharacter{208A}{$_{+}$}% SUBSCRIPT PLUS SIGN
+\global\DeclareUnicodeCharacter{208B}{$_{-}$}% SUBSCRIPT MINUS
+\global\DeclareUnicodeCharacter{208C}{$_{=}$}% SUBSCRIPT EQUALS SIGN
+\global\DeclareUnicodeCharacter{208D}{$_($}% SUBSCRIPT LEFT PARENTHESIS
+\global\DeclareUnicodeCharacter{208E}{$_)$}% SUBSCRIPT RIGHT PARENTHESIS
+
+% Brackets.
+\global\DeclareUnicodeCharacter{2329}{\ensuremath\langle}% LEFT-POINTING ANGLE BRACKET
+\global\DeclareUnicodeCharacter{232A}{\ensuremath\rangle}% RIGHT-POINTING ANGLE BRACKET
+\global\DeclareUnicodeCharacter{27E9}{\ensuremath\rangle}% MATHEMATICAL RIGHT ANGLE BRACKET
+\global\DeclareUnicodeCharacter{27E6}{\ensuremath{[\mkern-3mu[}}% MATHEMATICAL LEFT WHITE SQUARE BRACKET
+\global\DeclareUnicodeCharacter{27E7}{\ensuremath{]\mkern-3mu]}}% MATHEMATICAL RIGHT WHITE SQUARE BRACKET
+\global\DeclareUnicodeCharacter{27EA}{\ensuremath{\langle\mkern-5mu\langle}}% MATHEMATICAL LEFT DOUBLE ANGLE BRACKET
+\global\DeclareUnicodeCharacter{27EB}{\ensuremath{\rangle\mkern-5mu\rangle}}% MATHEMATICAL RIGHT DOUBLE ANGLE BRACKET
+\global\DeclareUnicodeCharacter{3008}{\ensuremath\langle}% LEFT ANGLE BRACKET
+\global\DeclareUnicodeCharacter{3009}{\ensuremath\rangle}% RIGHT ANGLE BRACKET
+\global\DeclareUnicodeCharacter{300A}{\ensuremath{\langle\mkern-5mu\langle}}% LEFT DOUBLE ANGLE BRACKET
+\global\DeclareUnicodeCharacter{300B}{\ensuremath{\rangle\mkern-5mu\rangle}}% RIGHT DOUBLE ANGLE BRACKET
+\global\DeclareUnicodeCharacter{300C}{\leavevmode\hbox{\kern.12em\vrule height.75em depth-.1em width.04em\vrule height.75em depth-.71em width.22em\kern.04em}}% LEFT CORNER BRACKET
+\global\DeclareUnicodeCharacter{300D}{\leavevmode\hbox{\kern.04em\vrule height-.06em depth.1em width.22em\vrule height.55em depth.1em width.04em\kern.12em}}% RIGHT CORNER BRACKET
+
+% Circled digits, which are also in ZapfDingbats.
+\global\DeclareUnicodeCharacter{2460}{\leavevmode\hbox{\txiding\char172}}% CIRCLED DIGIT ONE
+\global\DeclareUnicodeCharacter{2461}{\leavevmode\hbox{\txiding\char173}}% CIRCLED DIGIT TWO
+\global\DeclareUnicodeCharacter{2462}{\leavevmode\hbox{\txiding\char174}}% CIRCLED DIGIT THREE
+\global\DeclareUnicodeCharacter{2463}{\leavevmode\hbox{\txiding\char175}}% CIRCLED DIGIT FOUR
+\global\DeclareUnicodeCharacter{2464}{\leavevmode\hbox{\txiding\char176}}% CIRCLED DIGIT FIVE
+\global\DeclareUnicodeCharacter{2465}{\leavevmode\hbox{\txiding\char177}}% CIRCLED DIGIT SIX
+\global\DeclareUnicodeCharacter{2466}{\leavevmode\hbox{\txiding\char178}}% CIRCLED DIGIT SEVEN
+\global\DeclareUnicodeCharacter{2467}{\leavevmode\hbox{\txiding\char179}}% CIRCLED DIGIT EIGHT
+\global\DeclareUnicodeCharacter{2468}{\leavevmode\hbox{\txiding\char180}}% CIRCLED DIGIT NINE
+\global\DeclareUnicodeCharacter{2469}{\leavevmode\hbox{\txiding\char181}}% CIRCLED NUMBER TEN
+\global\DeclareUnicodeCharacter{2776}{\leavevmode\hbox{\txiding\char182}}% DINGBAT NEGATIVE CIRCLED DIGIT ONE
+\global\DeclareUnicodeCharacter{2777}{\leavevmode\hbox{\txiding\char183}}% DINGBAT NEGATIVE CIRCLED DIGIT TWO
+\global\DeclareUnicodeCharacter{2778}{\leavevmode\hbox{\txiding\char184}}% DINGBAT NEGATIVE CIRCLED DIGIT THREE
+\global\DeclareUnicodeCharacter{2779}{\leavevmode\hbox{\txiding\char185}}% DINGBAT NEGATIVE CIRCLED DIGIT FOUR
+\global\DeclareUnicodeCharacter{277A}{\leavevmode\hbox{\txiding\char186}}% DINGBAT NEGATIVE CIRCLED DIGIT FIVE
+\global\DeclareUnicodeCharacter{277B}{\leavevmode\hbox{\txiding\char187}}% DINGBAT NEGATIVE CIRCLED DIGIT SIX
+\global\DeclareUnicodeCharacter{277C}{\leavevmode\hbox{\txiding\char188}}% DINGBAT NEGATIVE CIRCLED DIGIT SEVEN
+\global\DeclareUnicodeCharacter{277D}{\leavevmode\hbox{\txiding\char189}}% DINGBAT NEGATIVE CIRCLED DIGIT EIGHT
+\global\DeclareUnicodeCharacter{277E}{\leavevmode\hbox{\txiding\char190}}% DINGBAT NEGATIVE CIRCLED DIGIT NINE
+\global\DeclareUnicodeCharacter{277F}{\leavevmode\hbox{\txiding\char191}}% DINGBAT NEGATIVE CIRCLED NUMBER TEN
+
+% Two icons, drawn with rules.
+\global\DeclareUnicodeCharacter{25AD}{\leavevmode\hbox{\kern.06em
+  \vrule height.5em width.04em
+  \vbox to.5em{\hrule height.04em width.8em\vfil\hrule height.04em}%
+  \vrule height.5em width.04em\kern.06em}}% WHITE RECTANGLE
+\global\DeclareUnicodeCharacter{26F6}{\leavevmode\hbox{\kern.06em
+  \vrule height.7em depth-.5em width.05em\vrule height.7em depth-.65em width.15em
+  \kern-.2em\vrule height.2em width.05em\vrule height.05em width.15em\kern.25em
+  \vrule height.7em depth-.65em width.15em\vrule height.7em depth-.5em width.05em
+  \kern-.2em\vrule height.05em width.15em\vrule height.2em width.05em
+  \kern.06em}}% SQUARE FOUR CORNERS
+
+% Any other character that texinfo.tex does not define was left out,
+% with just a message in the log. Now it also shows as a small box with
+% its hexadecimal code, as in web browsers. But not in the pdf outlines
+% (where texinfo.tex turns off the message), which are only text.
+\gdef\UTFviiiDefined#1{%
+  \ifx#1\relax
+    \ifutfviiidefinedwarning\lpdocnochar#1\fi
+  \else\expandafter#1\fi}
+% (#1 is \u8:BYTES. Protected so that it stays as it is in the names of
+% pdf links, which are expanded; plain tex has no \protected, nor links)
+\ifx\protected\thisisundefined\let\protected\relax\fi
+\protected\gdef\lpdocnochar#1{\leavevmode\begingroup
+  \message{\linenumber Unicode char \string #1 not defined for Texinfo}%
+  \expandafter\lpdoccodepoint\string#1\relax\relax\relax\end
+  \lpdochexfont
+  \ifnum\countUTFz>"FFFF
+    \lpdochexbox{\lpdochexdigit{100000}\lpdochexdigit{10000}\lpdochexdigit{1000}}%
+                {\lpdochexdigit{100}\lpdochexdigit{10}\lpdochexdigit{1}}%
+  \else
+    \lpdochexbox{\lpdochexdigit{1000}\lpdochexdigit{100}}%
+                {\lpdochexdigit{10}\lpdochexdigit{1}}%
+  \fi\endgroup}
+% Code point from UTF-8 bytes #5 to #8 (those missing are \relax)
+\gdef\lpdoccodepoint#1#2#3#4#5#6#7#8#9\end{%
+  \countUTFz=`#5\relax
+  \ifnum\countUTFz<"E0 \advance\countUTFz by-"C0 \lpdocutfbyte#6%
+  \else\ifnum\countUTFz<"F0 \advance\countUTFz by-"E0
+    \lpdocutfbyte#6\lpdocutfbyte#7%
+  \else \advance\countUTFz by-"F0
+    \lpdocutfbyte#6\lpdocutfbyte#7\lpdocutfbyte#8\fi\fi}
+\gdef\lpdocutfbyte#1{\multiply\countUTFz by64
+  \advance\countUTFz by`#1 \advance\countUTFz by-128\relax}
+% The digit of the code point for the power of 16 "#1
+\gdef\lpdochexdigit#1{\countUTFx=\countUTFz \divide\countUTFx by"#1\relax
+  \countUTFy=\countUTFx \divide\countUTFy by16 \multiply\countUTFy by16
+  \advance\countUTFx by-\countUTFy
+  \ifcase\countUTFx 0\or1\or2\or3\or4\or5\or6\or7\or8\or9\or
+    A\or B\or C\or D\or E\or F\fi}
+\global\font\lpdochexfont=cmtt8 at 4pt
+\gdef\lpdochexbox#1#2{\kern.6pt\lower1.6pt\hbox{\vrule width.25pt
+  \vbox{\offinterlineskip\hrule height.25pt\kern.7pt
+    \hbox{\kern.7pt#1\kern.7pt}\kern.9pt\hbox{\kern.7pt#2\kern.7pt}%
+    \kern.7pt\hrule height.25pt}\vrule width.25pt}\kern.6pt }
+
+\endgroup
