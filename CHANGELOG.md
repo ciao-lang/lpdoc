@@ -47,6 +47,9 @@
    such as `〈〉`, `⟦⟧`, and `「」` are shown (they were left out), and
    any other character that TeX does not have appears as a small box
    with its code.
+ - dvi and ps: `lpdoc -t ps` (or `dvi`) on a document whose settings do
+   not list that format (e.g., any single file) deleted the result, as
+   well as an `.info` made before, and left out the figures.
 
 ## [5.0.0] - 2026-12-01
 

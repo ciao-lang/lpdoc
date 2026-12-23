@@ -309,8 +309,8 @@ rw_command(email(Text, Address), _DocSt, NBody) :- !,
 %
 % They coexist in one directory, named relative to the .texi (see
 % info_img_dir/1), from which the rasters alone are copied next to the
-% .info (see copy_info_images/0). The eps is produced only when
-% something actually asks for dvi or ps as a document target.
+% .info (see copy_images_beside/1). The eps is produced only when
+% something actually asks for dvi or ps (see eps_images_needed/0).
 %
 % Note that a missing image is not an error for makeinfo: it falls back
 % to the alt text, which is why one is always passed.
@@ -342,13 +342,14 @@ rw_command(image_auto(IFile0, Opts0), DocSt, NBody) :- !,
         )
     ; IFileR = none
     ),
-    ( ( member(dvi, Formats) ; member(ps, Formats) ) ->
+    ( eps_images_needed ->
         img_locate(ImgDir, IFile0, ['.eps'], DocSt, IFileE)
     ; IFileE = none
     ),
-    ( IFileP = none, IFileR = none, IFileE = none ->
-        % Nothing was requested that needs an image (generating just the
-        % .texi, say), but the name still has to be written
+    ( IFileP = none, IFileR = none ->
+        % Nothing was requested that needs one of these (generating just
+        % the .texi, or a .ps, say), but the name still has to be
+        % written, and the size measured
         img_locate(ImgDir, IFile0, ['.png', '.jpg'], DocSt, IFileAny)
     ; IFileAny = none
     ),
@@ -1310,26 +1311,23 @@ autodoc_gen_alternative_hook(texinfo, Alt) :-
 texinfo_gen_alternative(dvi, TexiFile, FileBase) :- !,
     DVIFile = ~atom_concat(FileBase, '.dvi'),
     do_texi_to_dvi(TexiFile, DVIFile, FileBase),
-    clean_tex_intermediate(TexiFile).
+    copy_images_beside(dvi).
 %
 texinfo_gen_alternative(ps, TexiFile, FileBase) :- !,
-    DVIFile = ~atom_concat(FileBase, '.dvi'),
     PSFile = ~atom_concat(FileBase, '.ps'),
-    do_texi_to_dvi(TexiFile, DVIFile, FileBase),
-    do_dvi_to_ps(TexiFile, DVIFile, PSFile),
-    clean_tex_intermediate(TexiFile).
+    % (the .dvi stays in the cache)
+    run_tex_passes(~tex, TexiFile, FileBase),
+    do_dvi_to_ps(TexiFile, PSFile).
 %
 texinfo_gen_alternative(pdf, TexiFile, FileBase) :- !,
     PDFFile = ~atom_concat(FileBase, '.pdf'),
-    do_texi_to_pdf(TexiFile, PDFFile, FileBase),
-    clean_tex_intermediate(TexiFile).
+    do_texi_to_pdf(TexiFile, PDFFile, FileBase).
 %
 texinfo_gen_alternative(info, TexiFile, FileBase) :- !,
     InfoFile = ~atom_concat(FileBase, '.info'),
     InfoindexFile = ~atom_concat(FileBase, '.infoindex'),
     do_texi_to_info(TexiFile, InfoFile, InfoindexFile, FileBase),
-    copy_info_images.
-
+    copy_images_beside(info).
 %
 texinfo_gen_alternative(ascii, TexiFile, FileBase) :- !,
     AsciiFile = ~atom_concat(FileBase, '.ascii'),
@@ -1340,8 +1338,9 @@ texinfo_gen_alternative(ascii, TexiFile, FileBase) :- !,
 % directory the converted images went to, which is inside the cache
 % because that is where tex and makeinfo run, has to be left next to the
 % generated .info as well. From there the builder installs it beside the
-% info file, see install_doc/3.
-copy_info_images :-
+% info file, see install_doc/3. The same goes for a dvi (a ps or a pdf
+% contains its images).
+copy_images_beside(Alt) :-
     info_img_dir(ImgDir),
     get_cache_dir(texinfo, CacheDir),
     path_concat(CacheDir, ImgDir, From),
@@ -1349,30 +1348,31 @@ copy_info_images :-
         get_output_dir(texinfo, OutDir),
         path_concat(OutDir, ImgDir, To),
         mkpath(To),
-        copy_dir_images(From, To)
+        copy_dir_images(From, To, Alt)
     ; true % (this manual has no images)
     ).
 
-% Only what the info output can show: the .eps sitting in the same
-% directory is for tex alone, and is megabytes per figure.
-info_imgext('.png').
-info_imgext('.jpg').
+% Only what each output can show: an .eps is of no use to info, and is
+% megabytes per figure.
+beside_imgext(info, '.png').
+beside_imgext(info, '.jpg').
+beside_imgext(dvi, '.eps').
 
-copy_dir_images(From, To) :-
+copy_dir_images(From, To, Alt) :-
     directory_files(From, Fs),
-    copy_dir_images_(Fs, From, To).
+    copy_dir_images_(Fs, From, To, Alt).
 
-copy_dir_images_([], _, _).
-copy_dir_images_([F|Fs], From, To) :-
+copy_dir_images_([], _, _, _).
+copy_dir_images_([F|Fs], From, To, Alt) :-
     ( path_splitext(F, _, Ext),
-      info_imgext(Ext),
+      beside_imgext(Alt, Ext),
       path_concat(From, F, FromF),
       file_property(FromF, type(regular)) ->
         path_concat(To, F, ToF),
         warn_on_nosuccess(copy_file(FromF, ToF, [overwrite, timestamp]))
     ; true
     ),
-    copy_dir_images_(Fs, From, To).
+    copy_dir_images_(Fs, From, To, Alt).
 
 :- use_module(library(pathnames), [path_split/3, path_concat/3, path_splitext/3, path_basename/2]).
 :- use_module(library(glob), [glob/3]).
@@ -1483,7 +1483,7 @@ lpdoc_tex_style('lpdocmath.tex').
 
 %% Make sure it generates postscript fonts, not bitmaps (selecting
 %% -Ppdf often does the trick). -z preserves hypertext links.
-do_dvi_to_ps(TexiFile, _DVIFile, PSFile) :-
+do_dvi_to_ps(TexiFile, PSFile) :-
     autodoc_message(verbose, "Generating .ps using ~w", [~dvips]),
     cmd_logbase(texinfo, 'run_dvips', LogBase),
     path_split(TexiFile, TexiDir, TexiName),
@@ -1586,30 +1586,6 @@ autogen_warning("[This file was autogenerated by LPdoc, please do not edit.]\n\n
 :- use_module(library(system_extra), [del_files_nofail/1]).
 
 % ---------------------------------------------------------------------------
-
-% Clean the temporary files created by TeX
-clean_tex_intermediate(TexiFile) :-
-    texi_file_and_base(TexiFile, _, FileBase),
-    all_setting_values(docformat, Formats),
-    ( \+ member(dvi,Formats) -> 
-        del_file_nofail(~atom_concat(FileBase, '.dvi'))
-    ;  true), 
-    ( \+ member(ps,Formats) -> 
-        del_file_nofail(~atom_concat(FileBase, '.ps'))
-    ;  true), 
-    ( \+ member(info,Formats) -> 
-        del_file_nofail(~atom_concat(FileBase, '.info'))
-    ;  true), 
-%% infoindex needed
-%%     ( \+ member(texi,Formats) -> 
-%%         del_file_nofail(~atom_concat(FileBase, '.infoindex'))
-%%     ;  true), 
-%% texi needed for dependencies?
-%%     ( \+ member(texi,Formats) -> 
-%%         del_file_nofail(~atom_concat(FileBase, '.texi'))
-%%     ;  true), 
-    % (Rest of intermediate files stored in <main>.cachedoc/texinfo/ dir)
-    true.
 
 % % Clean the temporary files created by TeX
 % clean_tex_intermediate(TexiFile) :-

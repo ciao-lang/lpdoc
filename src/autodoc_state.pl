@@ -86,6 +86,24 @@ backend_alt_format(texinfo, ascii).
 parent_format('html', 'htmlmeta') :- !.
 parent_format(Format, Format).
 
+% The format being generated, which may not be one of the settings
+:- data asked_format/1.
+
+:- export(set_asked_format/1).
+:- pred set_asked_format(Format) # "Records that @var{Format} is being
+   generated (@tt{all} for those of the settings).".
+
+set_asked_format(Format) :- set_fact(asked_format(Format)).
+
+:- export(eps_images_needed/0).
+:- pred eps_images_needed # "The document is also generated in
+   @tt{dvi} or @tt{ps}, which can only show @tt{.eps} images.".
+
+eps_images_needed :-
+    ( Format = dvi ; Format = ps ),
+    ( asked_format(Format) ; setting_value(docformat, Format) ),
+    !.
+
 % ===========================================================================
 
 :- doc(section, "Documentation State for a Module").

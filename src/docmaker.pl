@@ -109,6 +109,7 @@ clean_tmp_db :-
     reset_output_dir_db.
 
 gen(Format) :-
+    set_asked_format(Format),
     load_doc_modules,
     clean_timing,
     % report_cmd('Starting', Format),
@@ -448,7 +449,11 @@ invalidate_on_opts_change_([Spec|Specs], Backend) :-
     ; Src = unknown
     ),
     cached_results_version(V),
-    format_to_string("~q.~n~q.~n~q.~n", [Opts, Src, results_version(V)], Text),
+    % (in texinfo, the images are located during the translation)
+    ( Backend = texinfo, eps_images_needed -> Images = "images(eps).\n"
+    ; Images = ""
+    ),
+    format_to_string("~q.~n~q.~n~q.~n~s", [Opts, Src, results_version(V), Images], Text),
     ( file_exists(File),
       file_to_string(File, Text0),
       Text0 == Text ->

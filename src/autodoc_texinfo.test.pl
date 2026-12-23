@@ -6,7 +6,7 @@
    @tt{.md} document, or on a small manual, in a temporary directory,
    and check the texinfo that it generates for it.").
 
-:- use_module(library(system), [copy_file/2, find_executable/2]).
+:- use_module(library(system), [copy_file/2, file_exists/1, find_executable/2]).
 :- use_module(library(system_extra), [mktempdir_in_tmp/2, rmtempdir/1]).
 :- use_module(library(process), [process_call/3]).
 :- use_module(library(pathnames), [path_concat/3]).
@@ -287,6 +287,53 @@ copy_tex_file(File, Dir) :-
 tex_nonempty(C, L) :-
     list_concat(["\\setbox0=\\hbox{", [C],
                  "}\\ifdim\\wd0=0pt \\errmessage{Empty}\\fi"], L).
+
+% ---------------------------------------------------------------------------
+
+:- doc(section, "Dvi and ps").
+
+:- test outputs_kept(Formats, Files)
+   : (Formats = [info, ps, dvi], Files = ['doc.info', 'doc.ps', 'doc.dvi'])
+   + not_fails
+   # "A document asked for in @tt{dvi} or @tt{ps} is left next to its
+      source, and its other outputs are not deleted.".
+
+:- test outputs_kept(Formats, Files)
+   : (Formats = [texi, dvi], Files = ['doc.dvi', 'doc-figs/fig_autofig.eps'])
+   + not_fails
+   # "The figures of a @tt{.dvi} are next to it, also when what was
+      generated before did not need them as @tt{.eps}.".
+
+:- pred outputs_kept(Formats, Files) # "After running @tt{lpdoc} for each
+   of the @var{Formats}, in that order, on a document with a figure, all
+   the @var{Files} exist. It is not checked if a tool that is needed is
+   not installed.".
+
+outputs_kept(Formats, Files) :-
+    ( member(Tool, [tex, dvips, makeinfo]), \+ find_executable(Tool, _) ->
+        true
+    ; mktempdir_in_tmp('lpdoc_test_XXXXXX', Dir),
+      once_port_reify(outputs_in(Dir, Formats, Files), Port),
+      rmtempdir(Dir),
+      port_call(Port)
+    ).
+
+outputs_in(Dir, Formats, Files) :-
+    write_lines(Dir, 'fig.eps',
+                ["%!PS-Adobe-3.0 EPSF-3.0", "%%BoundingBox: 0 0 40 30",
+                 "0 0 40 30 rectfill", "showpage", "%%EOF"]),
+    write_lines(Dir, 'doc.md', ["\\title Doc", "", "A figure:", "", "@image{fig}"]),
+    bundle_path(lpdoc, builddir, 'bin/lpdoc', Lpdoc),
+    ( member(Format, Formats),
+        % (the status is not 0 if there is no converter for the images)
+        process_call(Lpdoc, ['-t', Format, 'doc.md'],
+                     [cwd(Dir), stdout(null), stderr(null), status(_)]),
+        fail
+    ; true
+    ),
+    \+ ( member(File, Files),
+         path_concat(Dir, File, Path),
+         \+ file_exists(Path) ).
 
 % ---------------------------------------------------------------------------
 
