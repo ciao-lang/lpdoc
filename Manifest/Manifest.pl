@@ -1,5 +1,5 @@
 :- bundle(lpdoc).
-version('5.0.1').
+version('5.1.0').
 depends([core]).
 alias_paths([
     lpdoc = 'src',
